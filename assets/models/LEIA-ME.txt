@@ -1,0 +1,6 @@
+Coloque aqui o modelo de jogador em GLB (ex.: player.glb) e escreva o nome do arquivo em assets/config.js (playerModel).
+Requisitos: eixo Y para cima, 1,80 m de altura, de frente para +Z, origem nos pés, com esqueleto e animações:
+Idle/Parado, Walk/Caminhada, Run/Corrida, Sprint, Kick/Chute, Pass/Passe, Header/Cabeceio, Tackle/Desarme,
+Slide/Carrinho, Dive/Defesa, Throw/Lateral, Celebrate/Comemoracao, Fall/Queda.
+Materiais com nomes Shirt/Camisa, Shorts/Calcao, Socks/Meia e Skin/Pele recebem as cores dos times.
+Sem arquivo, o jogo usa os modelos humanos gerados por código.

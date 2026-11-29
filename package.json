@@ -1,0 +1,16 @@
+{
+  "name": "football-career-3d",
+  "version": "1.0.0",
+  "description": "Jogo de futebol 3D com carreira de jogador e de treinador (Babylon.js, Android)",
+  "private": true,
+  "scripts": {
+    "testar": "node tests/test_career.js && node tests/test_match.js",
+    "preparar": "node tools/preparar-apk.js",
+    "android": "node tools/preparar-apk.js && npx cap sync android && npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

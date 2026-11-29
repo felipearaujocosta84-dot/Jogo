@@ -1,0 +1,390 @@
+/* FOOTBALL CAREER 3D - cena 3D: motor Babylon, câmeras, sincronização com o motor da partida */
+(function (FC) {
+  'use strict';
+  const U = FC.U;
+  const H = () => FC.Humanoid;
+
+  const GK_COLORS = ['#2ecc71', '#f39c12', '#8e44ad', '#111111', '#00bcd4', '#e91e63'];
+
+  function kitsFor(home, away) {
+    const dist = U.colorDistance;
+    const hk = { shirt: home.c1, sleeve: home.c1, shorts: home.c2, socks: home.c1 };
+    let ak = { shirt: away.c1, sleeve: away.c1, shorts: away.c2, socks: away.c1 };
+    if (dist(home.c1, away.c1) < 0.45) {
+      ak = { shirt: away.c2, sleeve: away.c2, shorts: away.c1, socks: away.c2 };
+      if (dist(home.c1, away.c2) < 0.45) ak = dist(home.c1, '#ffffff') > 0.6 ? { shirt: '#ffffff', sleeve: '#ffffff', shorts: '#202020', socks: '#ffffff' } : { shirt: '#202020', sleeve: '#202020', shorts: '#202020', socks: '#202020' };
+    }
+    const gks = GK_COLORS.filter((c) => dist(c, hk.shirt) > 0.5 && dist(c, ak.shirt) > 0.5);
+    const g1 = gks[0] || '#111111', g2 = gks[1] || '#f39c12';
+    const ref = dist('#e5f230', hk.shirt) > 0.45 && dist('#e5f230', ak.shirt) > 0.45 ? '#e5f230' : '#151515';
+    return {
+      home: hk, away: ak,
+      gk: [{ shirt: g1, sleeve: g1, shorts: g1, socks: g1, gloves: '#f2f2f2' }, { shirt: g2, sleeve: g2, shorts: g2, socks: g2, gloves: '#f2f2f2' }],
+      ref: { shirt: ref, sleeve: ref, shorts: '#151515', socks: '#151515' }
+    };
+  }
+  FC.kitsFor = kitsFor;
+
+  function ballTexture(scene) {
+    const tex = new BABYLON.DynamicTexture('ballTex', { width: 256, height: 128 }, scene, true);
+    const ctx = tex.getContext();
+    ctx.fillStyle = '#f7f7f7'; ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#1b1b1b';
+    const spots = [[32, 20], [96, 20], [160, 20], [224, 20], [0, 64], [64, 64], [128, 64], [192, 64], [256, 64], [32, 108], [96, 108], [160, 108], [224, 108]];
+    for (const [x, y] of spots) {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; ctx.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13 * 0.9); }
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5;
+    for (let x = 0; x < 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 16, 128); ctx.stroke(); }
+    tex.update();
+    return tex;
+  }
+
+  const View = {
+    engine: null, scene: null, stadium: null, cam: null, settings: null,
+    mode: 'menu', camMode: 0, rigs: [], match: null, last: 0,
+    camPos: null, camTgt: null, showcase: null,
+
+    init(canvas, settings) {
+      this.settings = settings;
+      const q = settings.quality;
+      const aa = q === 'high';
+      const engine = new BABYLON.Engine(canvas, aa, { preserveDrawingBuffer: false, stencil: false, powerPreference: 'high-performance', antialias: aa, alpha: false, premultipliedAlpha: false }, false);
+      engine.enableOfflineSupport = false;
+      this.engine = engine;
+      this.applyQuality(settings);
+      const scene = new BABYLON.Scene(engine);
+      this.scene = scene;
+      scene.skipPointerMovePicking = true;
+      scene.autoClearDepthAndStencil = true;
+      // o jogo usa seus próprios controles: desliga a detecção de toques da cena 3D
+      try { if (scene.detachControl) scene.detachControl(); } catch (e) { /* */ }
+      scene.skipFrustumClipping = false;
+      scene.ambientColor = new BABYLON.Color3(0.25, 0.25, 0.25);
+      FC.Humanoid.init(scene).lowDetail = q !== 'high';
+      this.stadium = FC.Stadium.build(scene, { quality: q, tod: 0.92 });
+      if (this.stadium.warnings.length) setTimeout(() => FC.App.reportError(new Error(this.stadium.warnings.join(' | ')), 'estádio'), 500);
+      const cam = new BABYLON.UniversalCamera('cam', new BABYLON.Vector3(0, 30, -90), scene);
+      cam.minZ = 0.3; cam.maxZ = 2600; cam.fov = 0.8; cam.inputs.clear && cam.inputs.clear();
+      cam.setTarget(BABYLON.Vector3.Zero());
+      this.cam = cam;
+      this.camPos = cam.position.clone(); this.camTgt = new BABYLON.Vector3(0, 0, 0);
+      // bola
+      const ball = BABYLON.MeshBuilder.CreateSphere('ball', { diameter: 0.22, segments: 12 }, scene);
+      const bm = new BABYLON.StandardMaterial('ballMat', scene);
+      bm.diffuseTexture = ballTexture(scene); bm.specularColor = new BABYLON.Color3(0.25, 0.25, 0.25); bm.emissiveColor = new BABYLON.Color3(0.12, 0.12, 0.12);
+      ball.material = bm; ball.rotationQuaternion = BABYLON.Quaternion.Identity(); ball.isPickable = false;
+      ball.setEnabled(false);
+      this.ball = ball;
+      // marcadores do jogador controlado
+      const ring = BABYLON.MeshBuilder.CreateTorus('ctrlRing', { diameter: 1.1, thickness: 0.07, tessellation: 28 }, scene);
+      const rm = new BABYLON.StandardMaterial('ringMat', scene); rm.emissiveColor = new BABYLON.Color3(1, 0.82, 0.2); rm.disableLighting = true; ring.material = rm;
+      ring.position.y = 0.04; ring.isPickable = false; ring.setEnabled(false);
+      const arrow = BABYLON.MeshBuilder.CreateCylinder('ctrlArrow', { height: 0.38, diameterTop: 0.3, diameterBottom: 0, tessellation: 4 }, scene);
+      const am = new BABYLON.StandardMaterial('arrowMat', scene); am.emissiveColor = new BABYLON.Color3(1, 0.82, 0.2); am.disableLighting = true; arrow.material = am;
+      arrow.isPickable = false; arrow.setEnabled(false);
+      this.ring = ring; this.arrow = arrow; this.ringMat = rm; this.arrowMat = am;
+      this.ballShadow = null;
+      this.setupShadows();
+      try { this.menuMode(); } catch (e) { FC.App.reportError(e, 'jogador do menu'); }
+      // laço de renderização com limite de FPS
+      this.last = performance.now();
+      engine.runRenderLoop(() => {
+        const now = performance.now();
+        const fps = this.settings.fps || 30;
+        if (now - this.last < 1000 / fps - 2) return;
+        const dt = Math.min(0.1, (now - this.last) / 1000);
+        this.last = now;
+        this.perf(dt, fps);
+        try {
+          if (FC.Game && FC.Game.tick) FC.Game.tick(dt);
+          this.update(dt);
+          scene.render();
+        } catch (e) { console.error(e); if (FC.Game && FC.Game.onError) FC.Game.onError(e); }
+      });
+      window.addEventListener('resize', () => engine.resize());
+      return true;
+    },
+
+    // resolução adaptativa: se o celular não aguenta, reduz a resolução até ficar fluido
+    perf(dt, fps) {
+      const P = this.pf || (this.pf = { t: 0, n: 0, good: 0 });
+      P.t += dt; P.n++;
+      if (P.t < 2) return;
+      const real = P.n / P.t;
+      P.t = 0; P.n = 0;
+      this.realFps = real;
+      const target = fps * 0.85;
+      if (real < target && this.level < 2.4) { this.level = Math.min(2.4, this.level + (real < target * 0.7 ? 0.3 : 0.15)); this.engine.setHardwareScalingLevel(this.level); P.good = 0; }
+      else if (real >= fps * 0.97 && this.level > this.baseLevel) { if (++P.good >= 3) { this.level = Math.max(this.baseLevel, this.level - 0.1); this.engine.setHardwareScalingLevel(this.level); P.good = 0; } }
+      const el = document.getElementById('fpsMeter');
+      if (el) { el.hidden = !this.settings.fpsMeter; if (this.settings.fpsMeter) el.textContent = Math.round(real) + ' FPS · res ' + Math.round(100 / this.level) + '%'; }
+    },
+
+    applyQuality(s) {
+      this.settings = s;
+      const dpr = window.devicePixelRatio || 1;
+      const lvl = s.quality === 'low' ? 1.35 : s.quality === 'high' ? 1 / Math.min(dpr, 2) : 1;
+      this.baseLevel = lvl; this.level = lvl;
+      this.engine.setHardwareScalingLevel(lvl);
+      if (this.scene) this.setupShadows();
+    },
+
+    setupShadows() {
+      const s = this.settings;
+      const real = s.shadows === 2 && s.quality === 'high';
+      if (real && !this.shadowGen) {
+        this.shadowGen = new BABYLON.ShadowGenerator(1024, this.stadium.sun);
+        this.shadowGen.usePercentageCloserFiltering = true;
+        this.shadowGen.bias = 0.002;
+        for (const r of this.rigs) this.addCasters(r.rig);
+        this.shadowGen.addShadowCaster(this.ball);
+      } else if (!real && this.shadowGen) { this.shadowGen.dispose(); this.shadowGen = null; }
+      const blob = s.shadows >= 1 && !real;
+      for (const r of this.rigs) if (r.rig.shadow) r.rig.shadow.setEnabled(blob && r.visible !== false);
+      this.blob = blob;
+    },
+    addCasters(rig) { if (!this.shadowGen) return; for (const p of rig.parts) this.shadowGen.addShadowCaster(p, false); },
+
+    // ---------------- modos ----------------
+    menuMode() {
+      if (!this.scene) return;
+      this.mode = 'menu';
+      this.clearRigs();
+      this.ball.setEnabled(false); this.ring.setEnabled(false); this.arrow.setEnabled(false);
+      FC.Stadium.setTimeOfDay(this.stadium, 0.92);
+      this.cam.fov = 0.75;
+      this.menuT = 0;
+      if (!this.showcase) {
+        this.showcase = FC.Humanoid.create({ skin: 1, hairColor: 0, hair: 0, height: 1.82 }, { shirt: '#c8102e', sleeve: '#c8102e', shorts: '#ffffff', socks: '#c8102e' }, { detail: true });
+      }
+      FC.Humanoid.setVisible(this.showcase, true);
+      this.showcase.root.position.set(0, 0, 0);
+      this.showcaseBall = true;
+      this.ball.setEnabled(true);
+    },
+
+    previewMode(look, kit) {
+      if (!this.scene) return;
+      if (this.mode !== 'preview') { this.mode = 'preview'; this.previewT = 0; }
+      if (!this.showcase) this.menuMode();
+      this.mode = 'preview';
+      FC.Humanoid.restyle(this.showcase, look, kit || this.showcase.kit);
+      FC.Humanoid.setVisible(this.showcase, true);
+      this.cam.fov = 0.55;
+    },
+
+    clearRigs() {
+      for (const r of this.rigs) FC.Humanoid.dispose(r.rig);
+      this.rigs = [];
+      this.match = null;
+    },
+
+    startMatch(match, teamsInfo) {
+      this.clearRigs();
+      if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
+      this.mode = 'match';
+      this.match = match;
+      const kits = kitsFor(teamsInfo[0], teamsInfo[1]);
+      this.kits = kits;
+      FC.Stadium.setCrowd(this.stadium, [teamsInfo[0].c1, teamsInfo[0].c2], [teamsInfo[1].c1, teamsInfo[1].c2]);
+      const s = this.settings;
+      this.todStart = s.timeOfDay === 'day' ? 0.08 : s.timeOfDay === 'night' ? 0.95 : 0.4;
+      this.todEnd = s.timeOfDay === 'auto' ? 0.92 : this.todStart;
+      FC.Stadium.setTimeOfDay(this.stadium, this.todStart);
+      for (const t of match.teams) {
+        for (const p of t.players) {
+          const kit = p.isGK ? kits.gk[t.idx] : (t.idx === 0 ? kits.home : kits.away);
+          const rig = FC.Humanoid.create(p.look || {}, kit);
+          this.addCasters(rig);
+          this.rigs.push({ p, rig, ver: p.version || 0, kit, visible: true });
+        }
+      }
+      // árbitro e assistentes
+      this.officials = [];
+      for (let i = 0; i < 3; i++) {
+        const rig = FC.Humanoid.create({ skin: i % 3, hairColor: 0, hair: 1, height: 1.8 }, kits.ref);
+        this.addCasters(rig);
+        const o = { rig, x: i === 0 ? -6 : i === 1 ? 20 : -20, z: i === 0 ? 8 : i === 1 ? 35.8 : -35.8, fx: 0, fz: 1, speed: 0, line: i };
+        this.officials.push(o);
+        this.rigs.push({ p: null, rig, official: o, visible: true });
+      }
+      this.ball.setEnabled(true);
+      this.setupShadows();
+      this.camPos = new BABYLON.Vector3(10, 3.6, -39.5);
+      this.camTgt = new BABYLON.Vector3(0, 1.4, -36);
+    },
+
+    endMatch() {
+      this.clearRigs();
+      this.ring.setEnabled(false); this.arrow.setEnabled(false);
+      this.menuMode();
+    },
+
+    cycleCamera() { this.camMode = (this.camMode + 1) % 3; return this.camMode; },
+    camName() { return ['Transmissão', 'Jogador', 'Panorâmica'][this.camMode]; },
+
+    // direção do joystick (tela) para o mundo
+    screenToWorld(jx, jy) {
+      const c = this.cam;
+      const t = c.getTarget ? c.getTarget() : this.camTgt;
+      let fx = t.x - c.position.x, fz = t.z - c.position.z;
+      const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+      const rx = fz, rz = -fx;
+      return { x: rx * jx + fx * jy, z: rz * jx + fz * jy };
+    },
+
+    // ---------------- atualização por quadro ----------------
+    update(dt) {
+      const S = this.stadium;
+      FC.Stadium.update(S, dt);
+      const time = performance.now() / 1000;
+      if (this.mode === 'menu' || this.mode === 'preview') {
+        const r = this.showcase;
+        if (r) {
+          this.menuT += dt;
+          const juggle = this.mode === 'menu';
+          FC.Humanoid.pose(r, { speed: 0, dt, time, anim: juggle ? { type: 'pass', t: (this.menuT % 1.4) * 0.5, dur: 0.7, hit: 0.3 } : null });
+          r.root.rotation.y = this.mode === 'preview' ? Math.sin(time * 0.6) * 0.5 + 0.35 : 0.9;
+          if (r.shadow) { r.shadow.position.set(r.root.position.x, 0.02, r.root.position.z); }
+          if (juggle) {
+            const ph = (this.menuT % 1.4) / 1.4;
+            const yb = 0.25 + Math.sin(ph * Math.PI) * 1.2;
+            const f = r.root.rotation.y;
+            this.ball.position.set(Math.sin(f) * 0.45, yb, Math.cos(f) * 0.45);
+            this.ball.setEnabled(true);
+          } else this.ball.setEnabled(false);
+        }
+        if (this.mode === 'menu') {
+          const a = this.menuT * 0.07 + 2.4;
+          this.setCam(new BABYLON.Vector3(Math.cos(a) * 26, 7 + Math.sin(this.menuT * 0.1) * 2, Math.sin(a) * 26), new BABYLON.Vector3(0, 2.2, 0), dt, 1.5, 0.75);
+        } else {
+          const land = window.innerWidth > window.innerHeight * 1.1;
+          this.setCam(new BABYLON.Vector3(1.4, 1.6, 3.6), land ? new BABYLON.Vector3(0.78, 1.05, -0.3) : new BABYLON.Vector3(0, 1.05, 0), dt, 4, 0.55);
+        }
+        return;
+      }
+      if (this.mode !== 'match' || !this.match) return;
+      const m = this.match;
+      // céu dinâmico ao longo da partida
+      const prog = U.clamp(m.clock / 5400, 0, 1);
+      const tod = U.lerp(this.todStart, this.todEnd, prog);
+      if (Math.abs(tod - S.tod) > 0.01) FC.Stadium.setTimeOfDay(S, tod);
+      // jogadores
+      const b = m.ball;
+      for (const rr of this.rigs) {
+        if (rr.official) { this.updateOfficial(rr, dt, time); continue; }
+        const p = rr.p;
+        if ((p.version || 0) !== rr.ver) { rr.ver = p.version || 0; FC.Humanoid.restyle(rr.rig, p.look || {}, rr.kit); this.addCasters(rr.rig); }
+        const vis = !p.sentOff || p.onPitch;
+        if (vis !== rr.visible) { rr.visible = vis; FC.Humanoid.setVisible(rr.rig, vis); if (rr.rig.shadow) rr.rig.shadow.setEnabled(vis && this.blob); }
+        if (!vis) continue;
+        const r = rr.rig;
+        const restartTaker = m.state === 'restart' && m.restart && m.restart.taker === p;
+        FC.Humanoid.pose(r, {
+          speed: p.speed, dt, time, anim: p.anim, turn: p.turnRate,
+          gkReady: p.isGK && Math.abs(b.x - (p.x)) < 35 && m.state === 'play' && !(b.owner === p),
+          holding: b.owner === p && b.hold,
+          overhead: (b.owner === p && b.throwHold) || (restartTaker && m.restart.type === 'throwin' && Math.hypot(p.x - m.restart.x, p.z - m.restart.z) < 1.2)
+        });
+        const ox = p.fz * r.offR, oz = -p.fx * r.offR;
+        r.root.position.set(p.x + ox, r.offY, p.z + oz);
+        r.root.rotation.y = Math.atan2(p.fx, p.fz);
+        if (r.shadow) { r.shadow.position.set(p.x + ox, 0.025, p.z + oz); }
+      }
+      // bola
+      const bm = this.ball;
+      const px = bm.position.x, pz = bm.position.z;
+      bm.position.set(b.x, b.y, b.z);
+      const dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz);
+      if (d > 0.0005 && d < 5) {
+        const ax = new BABYLON.Vector3(dz / d, 0, -dx / d);
+        const q = BABYLON.Quaternion.RotationAxis(ax, d / 0.11);
+        bm.rotationQuaternion = q.multiply(bm.rotationQuaternion);
+      }
+      // marcador
+      const ctrl = m.ctrl && m.human.mode !== 'none' ? m.ctrl : null;
+      this.ring.setEnabled(!!ctrl); this.arrow.setEnabled(!!ctrl);
+      if (ctrl) {
+        this.ring.position.set(ctrl.x, 0.05, ctrl.z);
+        const hgt = ((ctrl.look && ctrl.look.height) || 1.8) + 0.45;
+        this.arrow.position.set(ctrl.x, hgt + Math.sin(time * 5) * 0.06, ctrl.z);
+        this.arrow.rotation.y += dt * 2;
+        const col = m.human.mode === 'player' ? new BABYLON.Color3(0.25, 0.9, 1) : new BABYLON.Color3(1, 0.82, 0.2);
+        this.ringMat.emissiveColor = col; this.arrowMat.emissiveColor = col;
+      }
+      this.updateCamera(dt);
+    },
+
+    updateOfficial(rr, dt, time) {
+      const m = this.match, b = m.ball, o = rr.official;
+      let tx, tz;
+      if (o.line === 0) {
+        tx = b.x - 7 * Math.sign(b.x || 1) * 0.5 - 4; tz = b.z * 0.4 + (b.z > 0 ? -10 : 10);
+      } else {
+        const right = o.line === 1;
+        const defending = m.teams.find((t) => t.dir === (right ? -1 : 1));
+        const xs = m.active(defending).map((p) => p.x).sort((a, c) => (right ? c - a : a - c));
+        let line = xs.length > 1 ? xs[1] : 0;
+        if (right) line = Math.max(line, b.x); else line = Math.min(line, b.x);
+        tx = right ? U.clamp(line, 0, 52.5) : U.clamp(line, -52.5, 0);
+        tz = right ? 35.8 : -35.8;
+      }
+      if (m.state === 'intro') { tx = (o.line - 1) * 1.5; tz = -30 + m.stateT * 3.3; if (tz > 0) tz = 0; }
+      const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz);
+      const want = d < 0.4 ? 0 : Math.min(7, d * 1.3);
+      const vx = d > 0 ? dx / d * want : 0, vz = d > 0 ? dz / d * want : 0;
+      o.speed = U.smooth(o.speed, want, 4, dt);
+      o.x += vx * dt; o.z += vz * dt;
+      let fx = b.x - o.x, fz = b.z - o.z;
+      if (o.line > 0 && want > 2) { fx = vx; fz = vz; }
+      const l = Math.hypot(fx, fz) || 1;
+      o.fx = fx / l; o.fz = fz / l;
+      const r = rr.rig;
+      FC.Humanoid.pose(r, { speed: o.speed, dt, time, anim: null });
+      r.root.position.set(o.x, 0, o.z);
+      r.root.rotation.y = Math.atan2(o.fx, o.fz);
+      if (r.shadow) r.shadow.position.set(o.x, 0.025, o.z);
+    },
+
+    setCam(pos, tgt, dt, rate, fov) {
+      this.camPos.x = U.smooth(this.camPos.x, pos.x, rate, dt);
+      this.camPos.y = U.smooth(this.camPos.y, pos.y, rate, dt);
+      this.camPos.z = U.smooth(this.camPos.z, pos.z, rate, dt);
+      this.camTgt.x = U.smooth(this.camTgt.x, tgt.x, rate * 1.4, dt);
+      this.camTgt.y = U.smooth(this.camTgt.y, tgt.y, rate * 1.4, dt);
+      this.camTgt.z = U.smooth(this.camTgt.z, tgt.z, rate * 1.4, dt);
+      this.cam.position.copyFrom(this.camPos);
+      this.cam.setTarget(this.camTgt);
+      if (fov) this.cam.fov = U.smooth(this.cam.fov, fov, 3, dt);
+    },
+
+    updateCamera(dt) {
+      const m = this.match, b = m.ball;
+      const V = BABYLON.Vector3;
+      if (m.state === 'intro') {
+        const mz = -36 + Math.min(m.stateT, 9) * 3.5;
+        return this.setCam(new V(10, 3.6 + Math.min(m.stateT, 9) * 0.55, Math.max(mz - 9, -39.5)), new V(0, 1.4, mz), dt, 2, 0.7);
+      }
+      if (m.state === 'goal' && m.stateT < 3.8) {
+        const sc = m.teams[m.lastGoalTeam].players.find((p) => p.anim && p.anim.type === 'celebrate') || m.teams[m.lastGoalTeam].players[0];
+        return this.setCam(new V(U.clamp(sc.x - 4, -54, 54), 3.2, Math.max(sc.z - 9, -37)), new V(sc.x, 1.3, sc.z), dt, 2.2, 0.62);
+      }
+      const focus = this.camMode === 1 ? (m.ctrl && m.human.mode !== 'none' ? m.ctrl : (b.owner || null)) : null;
+      if (this.camMode === 0) {
+        const cx = U.clamp(b.x * 0.86, -40, 40);
+        return this.setCam(new V(cx, 21, -54 + b.z * 0.1), new V(U.clamp(b.x * 0.93, -50, 50), 0.6, b.z * 0.55 - 3), dt, 2.6, 0.58);
+      }
+      if (this.camMode === 1) {
+        const tgt = focus || { x: b.x, z: b.z };
+        const dir = focus ? focus.team.dir : (b.lastTeam >= 0 ? m.teams[b.lastTeam].dir : 1);
+        const px = tgt.x - dir * 11, pz = tgt.z * 0.92;
+        return this.setCam(new V(px, 6.2, pz), new V(tgt.x + dir * 7, 0.8, tgt.z * 0.96 + (b.z - tgt.z) * 0.2), dt, 3.2, 0.82);
+      }
+      return this.setCam(new V(b.x * 0.35, 50, -66), new V(b.x * 0.45, 0, -2), dt, 2, 0.88);
+    }
+  };
+  FC.View = View;
+})(window.FC = window.FC || {});

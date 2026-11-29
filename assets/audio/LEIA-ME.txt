@@ -1,0 +1,3 @@
+Sons opcionais em MP3. Coloque aqui e preencha os nomes em assets/config.js (audio):
+apito.mp3, chute.mp3, torcida.mp3 (ambiente em loop) e gol.mp3 (comemoração).
+Sem arquivos, o jogo usa sons sintetizados.

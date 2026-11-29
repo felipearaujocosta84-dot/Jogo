@@ -1,0 +1,4 @@
+Pasta para uso OFFLINE.
+Baixe https://cdn.jsdelivr.net/npm/babylonjs@8.22.2/babylon.js e salve aqui com o nome babylon.js.
+Depois mude localBabylon para true em assets/config.js. Sem isso, o jogo baixa o motor da internet.
+(Para o APK, o comando "npm run android" faz isso sozinho.)

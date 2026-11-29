@@ -1,0 +1,50 @@
+# Gera o APK beta do Football Career 3D automaticamente a cada envio neste ramo.
+# O APK aparece em "Releases" do repositório (baixe pelo celular).
+name: Gerar APK Football Career 3D
+on:
+  push:
+    branches: [football-career-3d]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Testes automáticos
+        run: node tests/test_career.js && node tests/test_match.js
+      - name: Instalar Capacitor
+        run: npm install --no-audit --no-fund
+      - name: Preparar jogo offline (www + Babylon.js local)
+        run: node tools/preparar-apk.js
+      - name: Criar projeto Android
+        run: npx cap add android && npx cap sync android
+      - name: Horizontal e tela cheia
+        run: |
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          sed -i -E 's#(<style name="AppTheme.NoActionBar"[^>]*>)#\1<item name="android:windowFullscreen">true</item>#' android/app/src/main/res/values/styles.xml || true
+      - name: Compilar APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Nomear APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk FootballCareer3D-beta.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FootballCareer3D-beta
+          path: FootballCareer3D-beta.apk
+      - name: Publicar em Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="fc3d-beta-${{ github.run_number }}"
+          gh release create "$TAG" FootballCareer3D-beta.apk --target "${{ github.sha }}" --prerelease \
+            --title "Football Career 3D — beta ${{ github.run_number }}" \
+            --notes "APK de teste (beta). No celular: baixe o arquivo FootballCareer3D-beta.apk, toque nele e permita instalar de fontes desconhecidas."
