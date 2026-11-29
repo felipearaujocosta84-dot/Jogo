@@ -258,8 +258,9 @@
           } else this.ball.setEnabled(false);
         }
         if (this.mode === 'menu') {
-          const a = this.menuT * 0.07 + 2.4;
-          this.setCam(new BABYLON.Vector3(Math.cos(a) * 26, 7 + Math.sin(this.menuT * 0.1) * 2, Math.sin(a) * 26), new BABYLON.Vector3(0, 2.2, 0), dt, 1.5, 0.75);
+          const a = this.menuT * 0.12 + 2.4;
+          const land = window.innerWidth > window.innerHeight * 1.1;
+          this.setCam(new BABYLON.Vector3(Math.cos(a) * 6.5, 2.4 + Math.sin(this.menuT * 0.2) * 0.4, Math.sin(a) * 6.5), new BABYLON.Vector3(land ? Math.sin(a) * 1.6 : 0, 1.2, land ? -Math.cos(a) * 1.6 : 0), dt, 1.5, 0.75);
         } else {
           const land = window.innerWidth > window.innerHeight * 1.1;
           this.setCam(new BABYLON.Vector3(1.4, 1.6, 3.6), land ? new BABYLON.Vector3(0.78, 1.05, -0.3) : new BABYLON.Vector3(0, 1.05, 0), dt, 4, 0.55);
@@ -383,7 +384,7 @@
         const px = tgt.x - dir * 11, pz = tgt.z * 0.92;
         return this.setCam(new V(px, 6.2, pz), new V(tgt.x + dir * 7, 0.8, tgt.z * 0.96 + (b.z - tgt.z) * 0.2), dt, 3.2, 0.82);
       }
-      return this.setCam(new V(b.x * 0.35, 50, -66), new V(b.x * 0.45, 0, -2), dt, 2, 0.88);
+      return this.setCam(new V(b.x * 0.35, 40, -45), new V(b.x * 0.45, 0, 6), dt, 2, 0.9);
     }
   };
   FC.View = View;
