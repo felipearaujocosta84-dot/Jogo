@@ -59,7 +59,7 @@
   }
 
   const SQUAD = ['GK', 'GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'LB', 'LB', 'RB', 'RB', 'DM', 'DM', 'CM', 'CM', 'CM', 'AM', 'LM', 'RM', 'LW', 'RW', 'ST', 'ST'];
-  const NAT_KEYS = () => Object.keys(FC.NATIONS);
+  const NAT_KEYS = () => FC.CORE_NATIONS || Object.keys(FC.NATIONS);
 
   const DB = {
     ATTRS, calcOvr, genAttrs, marketValue, fairWage,
@@ -89,9 +89,14 @@
 
     emptySeason() { return { apps: 0, goals: 0, assists: 0, rsum: 0, yel: 0, red: 0, cs: 0, motm: 0 }; },
 
-    createWorld(seed, year) {
+    // mode: 'real' (clubes reais do banco OpenFootball) ou 'fictional' (mundo clássico fictício)
+    // focus: países cujos clubes já nascem com elenco completo (os outros carregam sob demanda)
+    createWorld(seed, year, opts) {
+      opts = opts || {};
+      const mode = opts.mode || (FC.WORLD_REAL ? 'real' : 'fictional');
+      if (mode === 'real' && FC.WORLD_REAL) return DB.createRealWorld(seed, year, opts);
       const rng = FC.makeRng(seed);
-      const world = { seed, year: year || 2026, nextId: 1, players: {}, clubs: {}, leagues: {}, news: [], champions: {} };
+      const world = { seed, year: year || 2026, v: 3, mode: 'fictional', nextId: 1, players: {}, clubs: {}, leagues: {}, news: [], champions: {}, runnersUp: {} };
       for (const lg of FC.LEAGUES) {
         const L = { id: lg.id, name: lg.name, country: lg.country, tier: lg.tier, strength: lg.strength, wealth: lg.wealth, clubIds: [], noLeague: !!lg.noLeague,
           down: lg.down || 0, lower: lg.lower || null, up: lg.up || 0, upper: lg.upper || null };
@@ -109,6 +114,8 @@
             stadium: 'Estádio ' + c[0].replace(/^(Esporte Clube|Clube Atlético|Sport Club|Associação|Grêmio|União|Real|Atlético|Ferroviário|AC|US|FC|SV|SC|VfB|TSV|AS|RC|CD|UD|SD|VV|Sporting|Olympique|Stade|Racing|Deportivo|Desportivo de|Académico de|União de|Vitória de|Atlético de|Virtus|Eintracht|Fortuna|Union|Rapid|Victoria|SS|Club|Operário|Clube Náutico|América de|Independente|Sociedade Esportiva)\s+/, '').replace(/\s+(Futebol Clube|FC|United|City|Rovers|Athletic|Town|Albion|County|Wanderers|Borough|CF|Calcio|SC|Club)$/, ''),
             trophies: [], budget: 0, wageBudget: 0
           };
+          club.str = Math.round(avg); club.full = true;
+          club.kits = DB.makeKits(club.c1, club.c2, rng);
           const wealth = lg.wealth * (0.5 + 0.5 * q);
           club.budget = Math.round(Math.pow(club.rep / 100, 3) * 160e6 * (0.3 + lg.wealth) / 1e5) * 1e5;
           world.clubs[id] = club;
@@ -132,14 +139,114 @@
           club.wageBudget = Math.round(DB.wageBill(world, club) * 1.12 / 1000) * 1000;
         });
       }
-      DB.ensureNationalPools(world, rng);
+      DB.ensureNationalPools(world, rng, FC.CORE_NATIONS);
       return world;
     },
 
-    ensureNationalPools(world, rng) {
+    createRealWorld(seed, year, opts) {
+      const R = FC.WORLD_REAL;
+      const rng = FC.makeRng(seed);
+      const world = { seed, year: year || 2026, v: 3, mode: 'real', nextId: 1, players: {}, clubs: {}, leagues: {}, news: [], champions: {}, runnersUp: {}, lastTables: {},
+        source: R.source, dataSeasons: {} };
+      const focus = new Set(opts.focus || []);
+      for (const lg of R.leagues) {
+        const L = { id: lg.id, name: lg.name, country: lg.country, tier: lg.tier, strength: lg.strength, wealth: lg.wealth, clubIds: [], noLeague: false,
+          down: lg.down || 0, lower: lg.lower || null, up: lg.up || 0, upper: lg.upper || null, code: lg.code };
+        world.leagues[lg.id] = L;
+        world.dataSeasons[lg.id] = lg.season;
+        const base = ((R.lastTables[lg.id] || {}).order || []).filter((id) => lg.clubs.indexOf(id) >= 0);
+        const order = base.concat(lg.clubs.filter((id) => base.indexOf(id) < 0));
+        world.lastTables[lg.id] = order.slice();
+        const n = order.length;
+        order.forEach((cid, i) => {
+          const d = R.clubs[cid];
+          const q = n > 1 ? 1 - i / (n - 1) : 1;
+          const avg = 40 + 44 * lg.strength * (0.8 + 0.2 * q) + rng.gauss() * 0.8;
+          const cols = d.colors || DB.fallbackColors(d.name);
+          const club = {
+            id: cid, name: d.name, short: d.abbr, shortName: d.short, nat: d.country, leagueId: lg.id, city: d.city || '', founded: d.founded || 0,
+            rep: Math.round(U.clamp(30 + 65 * lg.strength * (0.75 + 0.25 * q) + rng.gauss() * 2, 20, 99)),
+            str: Math.round(avg), playerIds: [], formation: rng.pick(['4-4-2', '4-3-3', '4-2-3-1', '4-3-3', '4-2-3-1', '4-1-4-1', '3-5-2']),
+            tactics: { mentality: 1, marking: 0, pressing: 1 },
+            stadium: d.stadium || (d.city ? 'Estádio em ' + d.city : 'Estádio do clube'), stadiumKnown: !!d.stadium,
+            c1: cols[0], c2: cols[1], officialColors: !!d.colors, trophies: [], budget: 0, wageBudget: 0
+          };
+          club.kits = DB.makeKits(club.c1, club.c2);
+          club.budget = Math.round(Math.pow(club.rep / 100, 3) * 160e6 * (0.3 + lg.wealth) / 1e5) * 1e5;
+          world.clubs[cid] = club;
+          L.clubIds.push(cid);
+        });
+      }
+      for (const id in world.clubs) if (focus.has(world.clubs[id].nat)) DB.ensureSquad(world, id);
+      return world;
+    },
+
+    // cores neutras e estáveis para clubes sem cores registradas no banco (editáveis no jogo)
+    fallbackColors(name) {
+      let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+      const pal = ['#1d4fa0', '#c8102e', '#0f7a3c', '#111111', '#f2c200', '#6a1b9a', '#ff7a00', '#00838f', '#7f1d1d', '#0b2a5b', '#ffffff', '#5d4037'];
+      const a = pal[h % pal.length]; let b = pal[(h >>> 4) % pal.length];
+      if (b === a) b = a === '#ffffff' ? '#111111' : '#ffffff';
+      return [a, b];
+    },
+
+    // uniformes titular, reserva e alternativo (só cores; nenhum desenho oficial é copiado)
+    makeKits(c1, c2, rng) {
+      const light = (hex) => { const c = U.hexToRgb(hex); return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 0.6; };
+      const home = { shirt: c1, shorts: U.colorDistance(c1, c2) > 0.25 ? c2 : (light(c1) ? '#111111' : '#ffffff'), socks: c1 };
+      const away = light(c1) ? { shirt: c2 && !light(c2) ? c2 : '#1b1b1b', shorts: c1, socks: c2 && !light(c2) ? c2 : '#1b1b1b' } : { shirt: '#ffffff', shorts: c1, socks: '#ffffff' };
+      const thirds = ['#2b2b2b', '#e9e4d4', '#0e6655', '#5b2c83', '#f2a900', '#103a6b'].filter((x) => U.colorDistance(x, home.shirt) > 0.35 && U.colorDistance(x, away.shirt) > 0.35);
+      let hh = 0; const key = String(c1) + String(c2); for (let i = 0; i < key.length; i++) hh = (hh * 31 + key.charCodeAt(i)) >>> 0;
+      const t = thirds.length ? thirds[rng ? rng.int(0, thirds.length - 1) : hh % thirds.length] : '#808080';
+      return { home, away, third: { shirt: t, shorts: light(t) ? '#202020' : '#f2f2f2', socks: t } };
+    },
+    kitsOf(club) {
+      if (!club) return null;
+      if (club.customKits) return club.customKits;
+      if (!club.kits) club.kits = DB.makeKits(club.c1, club.c2);
+      return club.kits;
+    },
+
+    // carrega o elenco de um clube na primeira vez que ele é necessário (gera jogadores fictícios para clubes reais)
+    ensureSquad(world, clubOrId) {
+      const club = typeof clubOrId === 'string' ? world.clubs[clubOrId] : clubOrId;
+      if (!club || club.isNation) return club;
+      if (club.full || club.playerIds.length >= 16) { club.full = true; return club; }
+      let h = world.seed >>> 0; for (let i = 0; i < club.id.length; i++) h = (Math.imul(h, 31) + club.id.charCodeAt(i)) >>> 0;
+      const rng = FC.makeRng((h ^ (world.year * 2654435761)) >>> 0);
+      const L = world.leagues[club.leagueId] || { wealth: 0.3, strength: 0.6 };
+      const avg = club.str || 60;
+      const conf = FC.NATION_CONF[club.nat];
+      const localShare = { BRA: 0.88, ARG: 0.85, COL: 0.85, MEX: 0.7, JPN: 0.85, CHN: 0.8, EGY: 0.9, MAR: 0.88, ALG: 0.9, AUS: 0.8, USA: 0.55, ENG: 0.42, ESP: 0.6, ITA: 0.48, GER: 0.5, FRA: 0.55 }[club.nat] || (conf === 'UEFA' ? 0.6 : 0.75);
+      const foreign = Object.keys(FC.NATIONS).filter((n) => FC.NATIONS[n][4] >= 68);
+      const home = FC.NATIONS[club.nat] ? club.nat : 'BRA';
+      const qTop = (club.rep || 50) >= 80;
+      SQUAD.forEach((pos, k) => {
+        const firstChoice = k === 0 || (k >= 3 && k <= 4) || k === 7 || k === 9 || k === 11 || k === 13 || k === 14 || k >= 16 && k <= 21;
+        const age = U.clamp(Math.round(26 + rng.gauss() * 4.2), 17, 36);
+        const ageAdj = age < 21 ? -(21 - age) * 1.6 : age > 32 ? -(age - 32) * 1.2 : 0;
+        let ovr = avg + (firstChoice ? 1.5 : -3.5) + rng.gauss() * 3 + ageAdj + (rng() < 0.06 ? 5 + (qTop ? 2 : 0) : 0);
+        if (pos === 'GK' && k > 0) ovr -= 4;
+        const nat = rng() < localShare ? home : rng.weighted(foreign, (n) => FC.NATIONS[n][4] - 60);
+        const p = DB.newPlayer(world, rng, { pos, age, ovr, nat, clubId: club.id, wealth: L.wealth });
+        club.playerIds.push(p.id);
+      });
+      DB.assignNumbers(world, club);
+      club.wageBudget = Math.round(DB.wageBill(world, club) * 1.12 / 1000) * 1000;
+      club.full = true;
+      return club;
+    },
+    isLite(world, club) { if (!club) return true; return club.isNation ? club.playerIds.length < 14 : !(club.full || club.playerIds.length >= 14); },
+    // força do time para simulação sem elenco carregado
+    liteStrength(world, club) {
+      if (club.isNation) return FC.Comps ? FC.Comps.nationPower(world, club.nat) - 6 : 70;
+      return club.str || 55;
+    },
+
+    ensureNationalPools(world, rng, onlyNats) {
       const need = { GK: 3, DF: 8, MF: 7, FW: 5 };
       const all = Object.values(world.players);
-      for (const nat of Object.keys(FC.NATIONS)) {
+      for (const nat of onlyNats || Object.keys(FC.NATIONS)) {
         for (const grp of Object.keys(need)) {
           let have = all.filter((p) => p.nat === nat && FC.POS_GROUP[p.pos] === grp).length;
           if (have >= need[grp] + 1) continue;

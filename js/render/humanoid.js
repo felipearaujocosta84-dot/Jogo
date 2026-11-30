@@ -34,6 +34,7 @@
       case 'neck': m = bake(MB.CreateCylinder(part, { height: 0.13, diameter: 0.11, tessellation: 8 }, scene), 0, 0.05, 0); break;
       case 'head': m = bake(MB.CreateSphere(part, { diameter: 0.23, segments: 10 }, scene), 0, 0.11, 0, 0.95, 1.12, 1); break;
       case 'eye': m = bake(MB.CreateSphere(part, { diameter: 0.026, segments: 4 }, scene), 0, 0, 0); break;
+      case 'jaw': m = bake(MB.CreateSphere(part, { diameter: 0.2, segments: 10 }, scene), 0, 0.055, 0.025, 0.86, 0.62, 0.92); break;
       case 'nose': m = bake(MB.CreateSphere(part, { diameter: 0.04, segments: 4 }, scene), 0, 0, 0, 0.8, 1.2, 1); break;
       case 'hair0': m = bake(MB.CreateSphere(part, { diameter: 0.245, segments: 10 }, scene), 0, 0.165, -0.03, 0.98, 0.82, 1.05); break;
       case 'hair1': m = bake(MB.CreateSphere(part, { diameter: 0.236, segments: 10 }, scene), 0, 0.14, -0.022, 0.97, 0.9, 1.02); break;
@@ -158,7 +159,8 @@
 
     // kit: {shirt, sleeve, shorts, socks, boots, gloves}
     create(look, kit, opts) {
-      if (FC.ModelLibrary.available && !(opts && opts.procedural)) { const g = Humanoid.createGLB(look, kit, opts); if (g) return g; }
+      // LOD por qualidade: no modo Baixo só o jogador do usuário usa o modelo GLB (os outros usam o corpo gerado, mais leve)
+      if (FC.ModelLibrary.available && !(opts && opts.procedural) && (!lib.lowDetail || (opts && opts.detail))) { const g = Humanoid.createGLB(look, kit, opts); if (g) return g; }
       const scene = lib.scene;
       const id = ++lib.count;
       const root = new BABYLON.TransformNode('pl' + id, scene);
@@ -207,12 +209,10 @@
       N.knL.position.y = N.knR.position.y = -0.45 * B.legs;
       const fs = [[1, 1, 1], [1.07, 0.95, 1.04], [0.93, 1.1, 0.97], [1.07, 1, 1.02], [0.9, 1.03, 0.95]][L.face] || [1, 1, 1];
       N.skull.scaling.set(fs[0], fs[1], fs[2]);
-      // ---- uniforme ----
-      const shortsY = [1, 0.8, 1.25][L.shortsLen] || 1;
-      add('shorts', k.shorts, 'hips', 0, -0.07 * (shortsY - 1), 0, B.w, shortsY, B.d);
-      add('torso', k.shirt, 'spine', 0, 0, 0, B.w * B.shoulder * 0.98, B.torso, B.d);
-      add('neck', skin, 'neck', 0, 0, 0, B.neck, 1, B.neck);
+      // ---- corpo contínuo com esqueleto (tronco, braços, mãos, pernas e uniforme pintado por região) ----
+      FC.BodyMesh.build(r, scene, r.opts.detail ? 2 : lib.lowDetail ? 0 : 1);
       add('head', skin, 'skull');
+      add('jaw', skin, 'skull', 0, 0, 0, [1, 1.1, 0.9, 1.08, 0.88][L.face] || 1, 1, 1);
       // ---- rosto ----
       if (detail) {
         const es = [[1, 1, 1], [1.2, 1.25, 1], [0.8, 0.8, 1], [1.18, 0.62, 1]][L.eyes] || [1, 1, 1];
@@ -242,26 +242,7 @@
       // ---- cabelo ----
       if (L.hair !== 7) add('hair' + (L.hair | 0), L.hair === 1 ? Humanoid.mix(hairC, skin, 0.35) : hairC, 'skull');
       if (L.headband) add('headband', L.headbandColor, 'skull', 0, 0.175, -0.01);
-      // ---- braços ----
-      const longS = L.sleeves === 1;
-      const armC = longS ? k.sleeve || k.shirt : (L.compression ? L.compressionColor : skin);
       for (const s of ['L', 'R']) {
-        const side = s === 'L' ? -1 : 1;
-        add('sleeve', k.sleeve || k.shirt, 'sh' + s, 0, 0, 0, B.arm * 1.02, 1, B.arm * 1.02);
-        add('arm', armC, 'sh' + s, 0, 0, 0, B.arm, 1, B.arm);
-        add('forearm', armC, 'el' + s, 0, 0, 0, B.arm * 0.97, 1, B.arm * 0.97);
-        add('hand', L.gloves ? L.glovesColor : (k.gloves || skin), 'el' + s, 0, -0.27, 0);
-        if (L.wrist === 3 || (L.wrist === 1 && side < 0) || (L.wrist === 2 && side > 0)) add('wrist', L.wristColor, 'el' + s, 0, -0.215, 0, B.arm, 1, B.arm);
-        if (L.captain && side < 0) add('armband', '#ffd23f', 'sh' + s, 0, -0.1, 0, B.arm, 1, B.arm);
-        // ---- pernas ----
-        add('thigh', skin, 'hi' + s, 0, 0, 0, B.leg, B.legs, B.leg);
-        const sockC = k.socks;
-        if (L.socks === 0) add('shin', sockC, 'kn' + s, 0, 0, 0, B.calf, B.legs, B.calf);
-        else {
-          add('shin', skin, 'kn' + s, 0, 0, 0, B.calf * 0.97, B.legs, B.calf * 0.97);
-          add(L.socks === 1 ? 'sockMid' : 'sockLow', sockC, 'kn' + s, 0, 0, 0, B.calf, B.legs, B.calf);
-        }
-        if (L.tape && L.socks === 0) add('tape', L.tapeColor, 'kn' + s, 0, -0.07 * B.legs, 0, B.calf, 1, B.calf);
         const footY = -0.43 * B.legs;
         add(L.bootModel === 1 ? 'bootModern' : 'boot', L.bootColor || '#151515', 'kn' + s, 0, footY, 0);
         add('sole', L.bootColor2 || '#f2f2f2', 'kn' + s, 0, footY, 0);
@@ -340,8 +321,9 @@
     },
 
     dispose(r) {
+      FC.BodyMesh.dispose(r);
       if (r.back) { try { r.back.material.diffuseTexture.dispose(); r.back.material.dispose(); r.back.dispose(); } catch (e) { /* */ } }
-      if (r.glb) { try { r.inst.inst.animationGroups.forEach((g) => g.dispose()); r.root.dispose(false, false); } catch (e) { /* */ } if (r.shadow) r.shadow.dispose(); return; }
+      if (r.glb) { try { r.inst.inst.animationGroups.forEach((g) => g.dispose()); (r.inst.inst.skeletons || []).forEach((k) => k.dispose()); r.root.dispose(false, false); } catch (e) { /* */ } if (r.shadow) r.shadow.dispose(); return; }
       for (const p of r.parts) p.dispose();
       if (r.shadow) r.shadow.dispose();
       for (const k of Object.keys(JOINTS)) r.n[k].dispose();
@@ -388,6 +370,8 @@
       N.shL.rotation.z = (N.shL.rotation.z || 0) - 0.1 - 0.06 * a; N.shR.rotation.z = (N.shR.rotation.z || 0) + 0.1 + 0.06 * a;
       // inclinação nas curvas
       r.root.rotation.z = U.clamp(-(st.turn || 0) * 0.05 * a, -0.28, 0.28);
+      // movimento lateral, aceleração/freada, marcação e proteção da bola
+      if (FC.AnimLib) FC.AnimLib.locomotion(r, N, st, a);
       if (st.holding) { N.shL.rotation.x = -1.2; N.shR.rotation.x = -1.2; N.elL.rotation.x = -0.9; N.elR.rotation.x = -0.9; N.shL.rotation.z = 0.25; N.shR.rotation.z = -0.25; }
       if (st.overhead) { N.shL.rotation.x = -2.95; N.shR.rotation.x = -2.95; N.elL.rotation.x = -1.0; N.elR.rotation.x = -1.0; N.shL.rotation.z = 0.15; N.shR.rotation.z = -0.15; }
       // ---- ações ----
@@ -491,9 +475,20 @@
             N.shL.rotation.x = -1.4 * e; N.shR.rotation.x = -1.4 * e; N.knL.rotation.x = 0.4 * e; N.knR.rotation.x = 0.6 * e;
             break;
           }
-          default: break;
+          default: {
+            const o = FC.AnimLib ? FC.AnimLib.action(r, N, an, u, st, a) : null;
+            if (o) {
+              offR = o.offR; offY = o.offY;
+              if (o.rootX != null) r.root.rotation.x = o.rootX;
+              if (o.rootZ != null) r.root.rotation.z = o.rootZ;
+            }
+          }
         }
+        // pé encontra a bola no instante do chute (IK de duas articulações)
+        if (FC.AnimLib) FC.AnimLib.kickIK(r, N, an, u, st);
       }
+      // transição suave quando a animação muda
+      if (FC.AnimLib) FC.AnimLib.blend(r, N, st);
       r.offR = offR; r.offY = offY;
     }
   };
@@ -504,6 +499,95 @@
     slide: ['slide', 'carrinho', 'tackle'], tackle: ['tackle', 'desarme'], dive: ['dive', 'defesa', 'save'], catch: ['catch', 'defesa', 'idle'],
     throw: ['throw', 'lateral'], gkthrow: ['throw', 'reposi'], celebrate: ['celebr', 'comemor', 'cheer'], skill: ['dribble', 'drible', 'run'], fall: ['fall', 'queda']
   };
+  // ---------------- retargeting: animações do jogo em qualquer GLB com esqueleto humano ----------------
+  // nomes aceitos (Mixamo, Unreal, Blender/Rigify e variações); o prefixo "mixamorig:" etc. é ignorado
+  const RT_NAMES = {
+    Hips: ['hips', 'pelvis', 'root_hips'], Spine: ['spine', 'spine_01', 'spine01'], Spine1: ['spine1', 'spine_02', 'spine02', 'chest'], Spine2: ['spine2', 'spine_03', 'spine03', 'upperchest', 'upper_chest'],
+    Neck: ['neck', 'neck_01'], Head: ['head'], HeadTop: ['headtop_end', 'head_end', 'headtop'],
+    LeftArm: ['leftarm', 'upperarm_l', 'upper_arm.l', 'l_upperarm', 'arm_l', 'leftupperarm'], LeftForeArm: ['leftforearm', 'lowerarm_l', 'forearm.l', 'l_forearm', 'forearm_l', 'leftlowerarm'], LeftHand: ['lefthand', 'hand_l', 'hand.l', 'l_hand'],
+    RightArm: ['rightarm', 'upperarm_r', 'upper_arm.r', 'r_upperarm', 'arm_r', 'rightupperarm'], RightForeArm: ['rightforearm', 'lowerarm_r', 'forearm.r', 'r_forearm', 'forearm_r', 'rightlowerarm'], RightHand: ['righthand', 'hand_r', 'hand.r', 'r_hand'],
+    LeftUpLeg: ['leftupleg', 'thigh_l', 'thigh.l', 'l_thigh', 'leftupperleg'], LeftLeg: ['leftleg', 'calf_l', 'shin.l', 'l_calf', 'leftlowerleg'], LeftFoot: ['leftfoot', 'foot_l', 'foot.l', 'l_foot'],
+    RightUpLeg: ['rightupleg', 'thigh_r', 'thigh.r', 'r_thigh', 'rightupperleg'], RightLeg: ['rightleg', 'calf_r', 'shin.r', 'r_calf', 'rightlowerleg'], RightFoot: ['rightfoot', 'foot_r', 'foot.r', 'r_foot']
+  };
+  // osso -> [filho para direção, articulação procedural de origem, destino (ou deslocamento no nó de origem)]
+  const RT_CHAIN = [
+    ['Spine', 'Spine1|Spine2|Neck', 'spine', 'chest'], ['Spine1', 'Spine2|Neck', 'spine', 'chest'], ['Spine2', 'Neck', 'chest', 'neck'],
+    ['Neck', 'Head', 'neck', 'head'], ['Head', 'HeadTop', 'head', [0, 0.2, 0]],
+    ['LeftArm', 'LeftForeArm', 'shL', 'elL'], ['LeftForeArm', 'LeftHand', 'elL', [0, -0.27, 0]],
+    ['RightArm', 'RightForeArm', 'shR', 'elR'], ['RightForeArm', 'RightHand', 'elR', [0, -0.27, 0]],
+    ['LeftUpLeg', 'LeftLeg', 'hiL', 'knL'], ['LeftLeg', 'LeftFoot', 'knL', [0, -0.43, 0]],
+    ['RightUpLeg', 'RightLeg', 'hiR', 'knR'], ['RightLeg', 'RightFoot', 'knR', [0, -0.43, 0]]
+  ];
+  const canon = (name) => String(name || '').toLowerCase().replace(/^.*[:|]/, '').replace(/^glb\d+_/, '').replace(/^(mixamorig|bip01|bip|armature|def)[_ .-]?/, '').replace(/\s+/g, '');
+  const Retarget = {
+    find(nodes) {
+      const map = {};
+      for (const nd of nodes) {
+        const c = canon(nd.name);
+        for (const k in RT_NAMES) if (!map[k] && RT_NAMES[k].indexOf(c) >= 0) map[k] = nd;
+      }
+      const need = ['Hips', 'Spine', 'Head', 'LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg'];
+      return need.every((k) => map[k]) ? map : null;
+    },
+    // prepara: alinha a frente do modelo com a do jogo, normaliza a altura e guarda a pose de repouso
+    setup(r, map) {
+      const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion;
+      const glbRoot = r.inst.root;
+      const wp = (n) => { n.computeWorldMatrix(true); return n.getAbsolutePosition().clone(); };
+      r.root.computeWorldMatrix(true);
+      // frente: o lado direito do modelo deve ficar em +x (como no jogo)
+      const right = wp(map.RightArm).subtract(wp(map.LeftArm));
+      const yaw = Math.atan2(right.z, right.x);
+      const holder = new BABYLON.TransformNode('rtHold' + r.id, lib.scene);
+      holder.parent = r.root; glbRoot.parent = holder;
+      holder.rotation.y = yaw;
+      // altura: do pé à cabeça = 1,85 (mesma escala do modelo do jogo)
+      const top = map.HeadTop ? wp(map.HeadTop).y : wp(map.Head).y + 0.12 * Math.abs(wp(map.Head).y - wp(map.Hips).y) / 0.6;
+      const foot = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y) - 0.06;
+      const h = Math.max(0.2, top - foot);
+      const sc = 1.85 / h;
+      holder.scaling.set(sc, sc, sc);
+      holder.computeWorldMatrix(true);
+      const footAfter = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y) - 0.06 * sc;
+      holder.position.y = -(footAfter - r.root.getAbsolutePosition().y) / (r.root.scaling.y || 1);
+      // pose de repouso de cada osso usado
+      const rest = [];
+      for (const [bn, kids, pa, pb] of RT_CHAIN) {
+        const node = map[bn]; if (!node) continue;
+        if (!node.rotationQuaternion) node.rotationQuaternion = Q.FromEulerAngles(node.rotation.x, node.rotation.y, node.rotation.z);
+        let child = null; for (const k of kids.split('|')) if (map[k]) { child = map[k]; break; }
+        let c;
+        if (child && child.parent === node) c = child.position.clone();
+        else if (child) { const inv = node.computeWorldMatrix(true).clone().invert(); c = V3.TransformCoordinates(wp(child), inv); }
+        else c = new V3(0, 0.1, 0);
+        if (c.length() < 1e-5) c = new V3(0, 0.1, 0);
+        rest.push({ node, R0: node.rotationQuaternion.clone(), c: c.normalize(), pa, pb });
+      }
+      r.rt = { map, rest, holder, tmpQ: new Q(), tmpQ2: new Q(), tmpV: new V3(), tmpS: new V3(), tmpP: new V3() };
+    },
+    // aplica a pose procedural (já calculada em r.proc) ao esqueleto do GLB
+    apply(r) {
+      const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion;
+      const P = r.proc.n, rt = r.rt;
+      r.root.computeWorldMatrix(true);
+      for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'shR', 'elR', 'hiL', 'knL', 'hiR', 'knR']) P[k].computeWorldMatrix(true);
+      for (const e of rt.rest) {
+        const a = P[e.pa].getAbsolutePosition();
+        const b = Array.isArray(e.pb) ? V3.TransformCoordinates(new V3(e.pb[0], e.pb[1], e.pb[2]), P[e.pa].getWorldMatrix()) : P[e.pb].getAbsolutePosition();
+        const t = b.subtract(a); if (t.length() < 1e-6) continue; t.normalize();
+        // direção desejada no espaço do pai (funciona mesmo com espelhamento na raiz do GLB)
+        const parent = e.node.parent;
+        const inv = parent ? parent.computeWorldMatrix(true).clone().invert() : BABYLON.Matrix.Identity();
+        const tl = V3.TransformNormal(t, inv).normalize();
+        const v = e.c.rotateByQuaternionToRef(e.R0, rt.tmpV).normalize();
+        const Qd = Q.FromUnitVectorsToRef(v, tl, rt.tmpQ2);
+        e.node.rotationQuaternion.copyFrom(e.R0.multiply(Qd));
+        e.node.computeWorldMatrix(true);
+      }
+    }
+  };
+  FC.Retarget = Retarget;
+
   Object.assign(Humanoid, {
     createGLB(look, kit, opts) {
       const id = ++lib.count;
@@ -511,16 +595,26 @@
       if (!inst || !inst.root) return null;
       const root = new BABYLON.TransformNode('plg' + id, lib.scene);
       inst.root.parent = root;
-      const r = { glb: true, id, root, inst, groups: inst.groups, cur: null, n: {}, parts: inst.root.getChildMeshes ? inst.root.getChildMeshes() : [], look: Object.assign({}, look), kit: Object.assign({}, kit), offR: 0, offY: 0, phase: 0 };
+      const all = inst.root.getChildMeshes ? inst.root.getChildMeshes(false) : [];
+      const r = { glb: true, id, root, inst, groups: inst.groups, cur: null, n: {}, parts: all, look: Object.assign({}, look), kit: Object.assign({}, kit), offR: 0, offY: 0, phase: Math.random() * 6, opts: opts || {} };
+      // esqueleto invisível do jogo: recebe a animação procedural e é copiado para os ossos do modelo
+      const nodes = inst.root.getDescendants ? inst.root.getDescendants(false) : [];
+      const map = Retarget.find(nodes);
+      if (map) {
+        const pn = {};
+        for (const k of Object.keys(JOINTS)) { const j = JOINTS[k]; const nd = new BABYLON.TransformNode('pj' + k + id, lib.scene); nd.parent = j[0] ? pn[j[0]] : root; nd.position.set(j[1], j[2], j[3]); pn[k] = nd; }
+        r.proc = { id, root, n: pn, hipY: JOINTS.hips[2], phase: r.phase, look: r.look, offR: 0, offY: 0 };
+        try { Retarget.setup(r, map); for (const g of Object.values(r.groups)) g.stop(); } catch (e) { console.warn('Retargeting indisponível para este modelo', e); r.proc = null; r.rt = null; }
+      }
       Humanoid.tintGLB(r);
-      if (!(opts && opts.noShadow)) { const sh = shadowSource(lib.scene).createInstance('sh' + id); sh.isPickable = false; r.shadow = sh; }
+      if (!(opts && opts.noShadow)) { const sh = shadowSource(lib.scene).createInstance('sh' + id); sh.isPickable = false; sh.alwaysSelectAsActiveMesh = true; r.shadow = sh; }
       Humanoid.setLook(r, look);
       return r;
     },
     // pinta materiais chamados shirt/camisa, shorts/calcao, socks/meia, skin/pele
     tintGLB(r) {
       const col = (hex) => { const c = U.hexToRgb(hex); return new BABYLON.Color3(c[0], c[1], c[2]); };
-      const skin = SKIN[(r.look && r.look.skin) | 0] || SKIN[1];
+      const skin = FC.Appearance.SKIN[FC.Appearance.normalize(r.look || {}).skin] || FC.Appearance.SKIN[2];
       for (const m of r.parts) {
         if (!m.material) continue;
         const n = (m.material.name || '').toLowerCase();
@@ -576,6 +670,14 @@
       }
     },
     poseGLB(r, st) {
+      if (r.rt && r.proc) {
+        r.proc.look = r.look;
+        Humanoid.pose(r.proc, st);
+        r.phase = r.proc.phase;
+        Retarget.apply(r);
+        r.offR = r.proc.offR; r.offY = r.proc.offY;
+        return;
+      }
       const g = r.groups; const keys = Object.keys(g);
       const find = (tokens) => { for (const t of tokens) { const k = keys.find((x) => x.indexOf(t) >= 0); if (k) return k; } return null; };
       let name, loop = true, ratio = 1;

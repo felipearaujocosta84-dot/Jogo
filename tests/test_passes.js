@@ -2,7 +2,7 @@
 const env = require('./node_env');
 env.load('match/engine.js');
 const FC = env.FC;
-const world = FC.DB.createWorld(321, 2026);
+const world = FC.DB.createWorld(321, 2026, { mode: 'fictional' });
 const team = (id) => { const c = world.clubs[id]; return FC.Career.matchTeam(id, FC.DB.autoLineup(world, c, c.formation), { world }); };
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? '  OK   ' : '  FALHA ') + msg); if (!ok) fails++; };

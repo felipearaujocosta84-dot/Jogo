@@ -1,6 +1,9 @@
-# FOOTBALL CAREER 3D — versão 1.1 beta
+# FOOTBALL CAREER 3D — versão 3.0 beta
 
-Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3. Todos os clubes, jogadores, patrocinadores e competições são **fictícios** (os nomes podem ser trocados no banco de dados editável).
+Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+
+**Novo na 3.0:** banco mundial com **clubes reais** (606 clubes, 32 ligas de 23 países, com divisões, cidades e estádios) vindos do OpenFootball (dados abertos de domínio público), **catálogo de competições reais** (Champions League, Libertadores, Copa do Mundo, copas nacionais etc.) com formatos configuráveis, **corpo dos jogadores com esqueleto e pele (skinning)**, **novas animações** com transições suaves e IK do pé na bola, e **suporte a modelos GLB realistas** (padrão Mixamo) que recebem todas as animações do jogo.
+Os **jogadores** dos elencos continuam sendo gerados pelo jogo (o banco aberto não traz elencos e o uso de nomes reais de atletas depende de licença). **Escudos oficiais não são usados**: cada clube tem um distintivo genérico e você pode criar ou enviar o seu. O mundo fictício clássico continua disponível.
 
 ---
 
@@ -53,6 +56,13 @@ football-career-3d/
 ```
 
 ---
+
+## 2b. Banco mundial e atualização por temporada
+- `js/data/world-real.js` é **gerado** pelo importador `tools/importar-openfootball.py` a partir de github.com/openfootball (domínio público, CC0). Não edite à mão.
+- Para atualizar (nova temporada, acessos e rebaixamentos, estádios): em um computador com git e Python 3, rode `python3 tools/importar-openfootball.py` na pasta do projeto. Ele baixa os dados, descarta clubes duplicados entre divisões, aplica rebaixamentos quando a divisão de baixo ainda está com dados da temporada anterior e grava o arquivo novo. Depois rode `npm run testar`.
+- `tools/dados-extras.json` (editável) guarda: nomes em português das ligas e países, federações, força de cada liga, regras de acesso/rebaixamento, seleções (122), **cores dos clubes** e apelidos. Para incluir uma liga nova basta acrescentá-la ali (código do OpenFootball, ex.: `ch.1`) e rodar o importador.
+- Cada clube tem: identificador único, nome oficial, nome curto, sigla, país, cidade, estádio, ano de fundação (quando o banco informa), cores, divisão e liga. Uniformes titular, reserva e alternativo são gerados só com as cores (nenhum desenho oficial é copiado).
+- Para não pesar no celular, **os elencos são carregados sob demanda**: no início só os clubes do país da sua carreira têm jogadores; os outros são simulados pela força do clube e ganham elenco quando você joga contra eles, abre a página do clube ou recebe proposta. O salvamento fica em torno de 0,8 a 1 MB.
 
 ## 3. Controles
 
@@ -108,11 +118,32 @@ Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, O e
 
 **Carreira de treinador**: criação, escolha de clube, elenco com detalhes, escalação de titulares e reservas em campo tático, 6 formações, mentalidade, marcação e pressão, instruções individuais, substituições e mudanças táticas durante a partida (ou assumir o controle do time), mercado com filtros e propostas, venda de jogadores, dispensa, orçamento e folha salarial, janelas de transferência, objetivos da diretoria, confiança, reputação, demissão e propostas de emprego.
 
-**Ligas e competições (fictícias, editáveis)**: Brasil Série A e B, Inglaterra 1ª e 2ª divisão, Espanha, Itália, Alemanha, França, Portugal, Holanda, Arábia Saudita e Estados Unidos (248 clubes, cerca de 5.700 jogadores), mais clubes convidados sul-americanos. Pontos corridos, mata-mata, calendário, classificação com zonas, artilharia, assistências, acesso e rebaixamento. Copas continentais (equivalentes à Champions, Europa League, Libertadores e Sul-Americana), Mundial de Clubes e Copa Mundial de Seleções. Os outros jogos são simulados estatisticamente.
+**Ligas e mundos**: ao criar a carreira você escolhe **Mundo real** (32 ligas reais de 23 países, 606 clubes, agrupadas por continente) ou **Mundo fictício** (o mundo clássico das versões anteriores, 248 clubes). Os dois usam o mesmo motor de competições descrito acima. Os jogos que não são seus são simulados estatisticamente.
 
 **Salvamento**: automático no aparelho após cada rodada, contratação e mudança de configuração, com cópia de segurança. Backup manual por texto (Opções → Copiar backup / Restaurar backup).
 
+**Competições (3.0)** — motor genérico com regras por competição: pontos corridos, fase de liga (modelo suíço da Champions), fase de grupos com melhores terceiros, mata-mata em jogo único ou ida e volta (agregado e pênaltis), final única em campo neutro, folgas para cabeças de chave, sorteio por potes, classificação, artilharia, acesso/rebaixamento, vagas continentais pela tabela e histórico de campeões.
+- Europa: UEFA Champions League, Europa League, Conference League, Supercopa da UEFA.
+- América do Sul: Libertadores, Sul-Americana, Recopa.
+- América do Norte e Central: Concacaf Champions Cup, Leagues Cup.
+- Ásia: AFC Champions League Elite e Two. África: CAF Champions League e Confederation Cup.
+- Mundial: Copa Intercontinental (anual) e Copa do Mundo de Clubes (a cada 4 anos).
+- Copas nacionais de 22 países (FA Cup, Copa del Rey, DFB-Pokal, Coppa Italia, Copa do Brasil, Copa Argentina...) e supercopas (a partir da 2ª temporada, quando já existem campeão da liga e da copa; Espanha e Itália com 4 clubes).
+- Seleções: Copa do Mundo (48 seleções; 2030 com as sedes classificadas), eliminatórias, Eurocopa 2028 com eliminatórias, Copa América 2028 (10 da CONMEBOL + 6 da CONCACAF), Copa Africana de Nações (2027, 2028 e depois a cada 4 anos), Copa da Ásia 2027, Copa Ouro e Liga das Nações (Liga A).
+- Na aba **Mundo**: catálogo de competições (o que acontece nesta temporada, próxima edição, último campeão), catálogo de clubes por continente/país/liga, página de cada clube (cidade, estádio, fundação, uniformes, títulos, elenco), rankings de clubes e seleções e histórico de campeões. Também há o **editor de uniformes e escudo** de qualquer clube (cores dos 3 uniformes, escudo desenhado ou imagem sua).
+
+**Jogadores 3D e animações (3.0)**
+- Corpo contínuo gerado em código com **esqueleto de 12 ossos e skinning** (pesos suaves nas articulações), mãos com 5 dedos, proporções do editor, e o uniforme pintado por região na própria malha (1 desenho por jogador). Rosto, cabelo e chuteiras são peças presas aos ossos.
+- Animações novas: pedalada, corte, finta de corpo, condução em velocidade, passe de calcanhar, passe/finalização de primeira, cruzamento, voleio, bicicleta, cobertura (com trajetória própria), bloqueio, interceptação esticando a perna, disputa de ombro, recuperação de equilíbrio, goleiro com defesa de uma mão, duas mãos, espalmada, postura no pênalti, saída do gol, defesa de cruzamento e reposição com os pés, 4 comemorações, reação à falta (no chão), discussão com o árbitro e aquecimento.
+- Sistema de animação: transição suave (blend) entre animações, velocidade da passada pela velocidade real, inclinação em curvas, aceleração e freada, movimento lateral, postura de marcação, proteção da bola, **IK de duas articulações** que leva o pé até a posição real da bola no instante do chute, e escolha da animação pela situação (altura da bola, posição do goleiro, direção do companheiro, velocidade).
+- **Modelos GLB realistas com retargeting**: um GLB com esqueleto humano (nomes do Mixamo, Unreal ou Blender) recebe todas essas animações, sincronizadas com a bola, sem precisar de arquivos de animação. Veja a seção 6.
+
 ## 5. Simplificações desta versão (honestamente)
+- **Realismo dos jogadores:** o corpo gerado em código é contínuo e articulado, mas é estilizado (sem texturas de pele, músculos esculpidos ou expressões faciais). Jogadores realistas (rosto detalhado, cabelo modelado, tecido, mãos esculpidas) **dependem de um modelo GLB feito por artista** — o jogo já está pronto para recebê-lo (seção 6). O arquivo `assets/models/teste-mixamo.glb` é só um boneco de teste do sistema, não um modelo final.
+- **Dados reais:** ligas sem dados abertos atuais (Saudi Pro League, K League, Suíça, Dinamarca e outras), futebol feminino, base, Jogos Olímpicos e estaduais ainda não entram. Ligas inferiores usam a temporada anterior do banco com os rebaixamentos aplicados. Com só 3 países sul-americanos e 3 africanos no banco, Libertadores, Sul-Americana e as copas africanas redistribuem as vagas entre esses países (a Sul-Americana usa 16 clubes). A AFC Champions League Elite tem só a região Leste (falta a Oeste). MLS e Liga MX sem playoffs.
+- **Eliminatórias** de seleções usam grupos simplificados por confederação. Seleções sem jogadores carregados são simuladas pela força.
+- No **jogo de volta** jogado em 3D, se o agregado empatar, os pênaltis são simulados (no jogo único há disputa de pênaltis).
+- Cores cadastradas para cerca de 350 clubes; os outros recebem cores genéricas (editáveis no editor de uniformes).
 - Os modelos humanos são feitos em código (sem arquivo GLB). Cada opção do editor tem peça 3D própria, mas o rosto é estilizado (olhos, nariz, boca e orelhas simples, sem textura de pele). Rostos realistas dependem de um modelo GLB com morph targets (veja assets/models/LEIA-ME.txt).
 - Em qualidade Baixa, os outros jogadores em campo aparecem sem os detalhes do rosto (o seu jogador sempre aparece completo). O sistema para modelos GLB com esqueleto e animações está pronto, mas só é ativado quando você colocar o arquivo (veja a seção 6).
 - Sons são sintetizados pelo próprio jogo (apito, chute, torcida, trave, rede). Dá para trocar por MP3.
@@ -121,6 +152,7 @@ Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, O e
 - Os gráficos não foram ajustados olhando a tela de um celular real: o motor 3D foi verificado por testes automáticos de código, mas o visual (iluminação, proporções, animações) precisa ser conferido por você no aparelho.
 
 ## 6. Arquivos externos opcionais
+**Jogadores realistas (GLB):** coloque o arquivo em `assets/models/` e escreva o nome em `assets/config.js` (`playerModel: 'player.glb'`). Funciona com personagens do **Mixamo** (exporte em FBX e converta para GLB no Blender: Arquivo → Exportar → glTF 2.0 binário) ou qualquer GLB com esqueleto humano. O jogo reconhece os ossos pelo nome, alinha a frente e a altura sozinho e aplica todas as animações do jogo por retargeting. Em qualidade Baixa só o seu jogador usa o GLB (LOD por qualidade); níveis de detalhe extras dentro do GLB (extensão MSFT_lod) também são usados. Use texturas de até 1024 px para o celular.
 O editor também funciona com GLB: malhas e morph targets nomeados `hair_3`, `beard_2`, `face_1`, `muscle` etc. seguem as escolhas do editor (detalhes em `assets/models/LEIA-ME.txt`).
 
 Edite `assets/config.js` depois de colocar os arquivos:
@@ -129,20 +161,19 @@ Edite `assets/config.js` depois de colocar os arquivos:
 - **Offline sem APK**: baixe https://cdn.jsdelivr.net/npm/babylonjs@8.22.2/babylon.js, salve como `libs/babylon.js` e mude `localBabylon` para `true` em `assets/config.js`.
 
 ## 7. Como editar o banco de dados
-- Ligas e clubes: `js/data/leagues.js` (nome, sigla de 3 letras, duas cores; a ordem define a força inicial). Se você tiver licença para usar nomes oficiais, troque aqui.
+- Mundo real: edite `tools/dados-extras.json` (ligas, força, acesso/rebaixamento, cores, nomes em português) e rode o importador (seção 2b). Formatos e vagas das competições: `js/game/competitions.js` (cada competição tem participantes, fases, ida e volta, datas e regras próprias).
+- Mundo fictício: `js/data/leagues.js` (nome, sigla de 3 letras, duas cores; a ordem define a força inicial).
 - Nomes e nacionalidades: `js/data/names.js`. Formações: `js/data/formations.js`.
 - Depois de editar, comece uma nova carreira para ver as mudanças.
 
 ## 8. Como testar
-- Testes automáticos (precisa Node.js): `npm run testar` — simula 3 temporadas de carreira de jogador e 2 de treinador, 7 partidas completas e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
+- Testes automáticos (precisa Node.js): `npm run testar` — confere o banco mundial (ligas, clubes, duplicados), simula 3 temporadas de carreira de jogador e 2 de treinador no mundo real com todas as competições (cada uma precisa terminar com campeão), o mundo fictício, a migração de saves antigos, salvamento/carregamento compacto, 7 partidas completas e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
 - Teste manual sugerido: Partida rápida → Pular entrada → mover, passar, chutar, trocar câmera, pausar, fazer substituição → intervalo → fim de jogo. Depois: Nova carreira de jogador → Avançar → Jogar partida 3D → Continuar → fechar o navegador → Continuar carreira.
 
 ## 9. Próximas etapas sugeridas
-1. Ajustes visuais no aparelho (proporções, cores, iluminação) a partir dos seus prints.
-2. Modelos GLB com animações capturadas (Mixamo ou similar) usando o sistema já pronto.
-3. Fase de grupos e ida e volta nas copas continentais; playoffs da liga dos EUA.
-4. Replay do gol e câmera lenta.
-5. Narração e sons gravados.
-6. Treinos interativos (minijogos) na carreira de jogador.
-7. Mais formações, bolas paradas ensaiadas e perfis táticos por clube.
-8. Editor de clubes e escudos dentro do jogo.
+1. Modelo GLB realista do jogador (Mixamo ou artista): o retargeting já está pronto — basta o arquivo.
+2. Ajustes visuais no aparelho (proporções, cores, iluminação) a partir dos seus prints.
+3. Mais ligas no banco quando o OpenFootball publicar (Arábia Saudita, Coreia, Suíça, Dinamarca...).
+4. Futebol feminino e categorias de base (precisa de fonte de dados e de elencos sub-17/sub-20/sub-23).
+5. Playoffs da MLS e Apertura/Clausura da Liga MX.
+6. Replay do gol, câmera lenta, narração e sons gravados.

@@ -6,14 +6,16 @@
 
   const GK_COLORS = ['#2ecc71', '#f39c12', '#8e44ad', '#111111', '#00bcd4', '#e91e63'];
 
+  // mandante usa o titular; visitante usa titular, reserva ou alternativo — o primeiro que contrasta
   function kitsFor(home, away) {
     const dist = U.colorDistance;
-    const hk = { shirt: home.c1, sleeve: home.c1, shorts: home.c2, socks: home.c1 };
-    let ak = { shirt: away.c1, sleeve: away.c1, shorts: away.c2, socks: away.c1 };
-    if (dist(home.c1, away.c1) < 0.45) {
-      ak = { shirt: away.c2, sleeve: away.c2, shorts: away.c1, socks: away.c2 };
-      if (dist(home.c1, away.c2) < 0.45) ak = dist(home.c1, '#ffffff') > 0.6 ? { shirt: '#ffffff', sleeve: '#ffffff', shorts: '#202020', socks: '#ffffff' } : { shirt: '#202020', sleeve: '#202020', shorts: '#202020', socks: '#202020' };
-    }
+    const K = (t) => t.kits || { home: { shirt: t.c1, shorts: t.c2, socks: t.c1 }, away: { shirt: t.c2, shorts: t.c1, socks: t.c2 }, third: { shirt: '#ffffff', shorts: '#202020', socks: '#ffffff' } };
+    const mk = (k) => ({ shirt: k.shirt, sleeve: k.shirt, shorts: k.shorts, socks: k.socks });
+    const hk = mk(K(home).home);
+    const ka = K(away);
+    let ak = null;
+    for (const k of [ka.home, ka.away, ka.third]) if (k && dist(hk.shirt, k.shirt) >= 0.45) { ak = mk(k); break; }
+    if (!ak) ak = dist(hk.shirt, '#ffffff') > 0.6 ? { shirt: '#ffffff', sleeve: '#ffffff', shorts: '#202020', socks: '#ffffff' } : { shirt: '#202020', sleeve: '#202020', shorts: '#202020', socks: '#202020' };
     const gks = GK_COLORS.filter((c) => dist(c, hk.shirt) > 0.5 && dist(c, ak.shirt) > 0.5);
     const g1 = gks[0] || '#111111', g2 = gks[1] || '#f39c12';
     const ref = dist('#e5f230', hk.shirt) > 0.45 && dist('#e5f230', ak.shirt) > 0.45 ? '#e5f230' : '#151515';
@@ -301,8 +303,29 @@
         if (!vis) continue;
         const r = rr.rig;
         const restartTaker = m.state === 'restart' && m.restart && m.restart.taker === p;
+        // estado físico para o sistema de animação
+        const spd = p.speed || 0;
+        const side = spd > 0.5 ? (p.vx * p.fz - p.vz * p.fx) / Math.max(spd, 1) : 0;
+        rr.acc = U.lerp(rr.acc || 0, dt > 0 ? (spd - (rr.lastSpd || 0)) / dt : 0, 0.15); rr.lastSpd = spd;
+        const own = b.owner;
+        let jockey = false, shield = 0;
+        if (own && own.tIdx !== p.tIdx && !p.isGK && Math.hypot(own.x - p.x, own.z - p.z) < 4 && m.state === 'play') jockey = true;
+        if (own === p && spd < 3.2) {
+          let best = 9, bx = 0;
+          for (const q of m.teams[1 - p.tIdx].players) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < best) { best = d; bx = (q.x - p.x) * p.fz - (q.z - p.z) * p.fx; } }
+          if (best < 1.7) shield = bx > 0 ? 1 : -1;
+        }
+        let anim = p.anim;
+        if (!anim && p.isGK && m.state === 'restart' && m.restart && m.restart.type === 'penalty' && m.restart.team !== p.tIdx) anim = { type: 'penaltyReady', t: 0, dur: 1 };
+        if (!anim && p.isGK && m.state === 'play' && spd > 3.5 && !own && Math.hypot(b.x - p.x, b.z - p.z) < 16 && ((b.x - p.x) * p.vx + (b.z - p.z) * p.vz) > 0) anim = { type: 'rush', t: 0, dur: 1 };
+        if (!anim && m.state === 'intro' && !p.isGK && (p.id % 3) === 0) anim = { type: 'warmup', t: 0, dur: 1 };
+        let ballLocal = null;
+        if (anim && anim.hit != null) {
+          const dx = b.x - p.x, dz = b.z - p.z, sc = r.root.scaling.y || 1;
+          ballLocal = { x: (dx * p.fz - dz * p.fx) / sc, y: b.y / sc, z: (dx * p.fx + dz * p.fz) / sc };
+        }
         FC.Humanoid.pose(r, {
-          speed: p.speed, dt, time, anim: p.anim, turn: p.turnRate,
+          speed: spd, dt, time, anim, turn: p.turnRate, side, accel: rr.acc, jockey, shield, ballLocal,
           gkReady: p.isGK && Math.abs(b.x - (p.x)) < 35 && m.state === 'play' && !(b.owner === p),
           holding: b.owner === p && b.hold,
           overhead: (b.owner === p && b.throwHold) || (restartTaker && m.restart.type === 'throwin' && Math.hypot(p.x - m.restart.x, p.z - m.restart.z) < 1.2)
@@ -387,7 +410,7 @@
         return this.setCam(new V(10, 3.6 + Math.min(m.stateT, 9) * 0.55, Math.max(mz - 9, -39.5)), new V(0, 1.4, mz), dt, 2, 0.7);
       }
       if (m.state === 'goal' && m.stateT < 3.8) {
-        const sc = m.teams[m.lastGoalTeam].players.find((p) => p.anim && p.anim.type === 'celebrate') || m.teams[m.lastGoalTeam].players[0];
+        const sc = m.teams[m.lastGoalTeam].players.find((p) => p.anim && (p.anim.type === 'celebrate' || p.anim.celebrate)) || m.teams[m.lastGoalTeam].players[0];
         return this.setCam(new V(U.clamp(sc.x - 4, -54, 54), 3.2, Math.max(sc.z - 9, -37)), new V(sc.x, 1.3, sc.z), dt, 2.2, 0.62);
       }
       const focus = this.camMode === 1 ? (m.ctrl && m.human.mode !== 'none' ? m.ctrl : (b.owner || null)) : null;

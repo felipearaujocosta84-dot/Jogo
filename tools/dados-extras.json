@@ -1,0 +1,2987 @@
+{
+ "countries": {
+  "ENG": {
+   "code3": "ENG",
+   "code2": "en",
+   "name": "Inglaterra",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "The Football Association",
+   "clubsDirs": [
+    "europe/england",
+    "europe/wales"
+   ],
+   "alsoCountries": [
+    "WAL"
+   ]
+  },
+  "WAL": {
+   "code3": "WAL",
+   "code2": "wa",
+   "name": "País de Gales",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Football Association of Wales",
+   "clubsDirs": [
+    "europe/wales"
+   ]
+  },
+  "ESP": {
+   "code3": "ESP",
+   "code2": "es",
+   "name": "Espanha",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Real Federación Española de Fútbol",
+   "clubsDirs": [
+    "europe/spain"
+   ]
+  },
+  "GER": {
+   "code3": "GER",
+   "code2": "de",
+   "name": "Alemanha",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Deutscher Fußball-Bund",
+   "clubsDirs": [
+    "europe/germany"
+   ]
+  },
+  "ITA": {
+   "code3": "ITA",
+   "code2": "it",
+   "name": "Itália",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Federazione Italiana Giuoco Calcio",
+   "clubsDirs": [
+    "europe/italy"
+   ]
+  },
+  "FRA": {
+   "code3": "FRA",
+   "code2": "fr",
+   "name": "França",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Fédération Française de Football",
+   "clubsDirs": [
+    "europe/france",
+    "europe/monaco"
+   ],
+   "alsoCountries": [
+    "MON"
+   ]
+  },
+  "MON": {
+   "code3": "MON",
+   "code2": "mc",
+   "name": "Mônaco",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "—",
+   "clubsDirs": [
+    "europe/monaco"
+   ]
+  },
+  "POR": {
+   "code3": "POR",
+   "code2": "pt",
+   "name": "Portugal",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Federação Portuguesa de Futebol",
+   "clubsDirs": [
+    "europe/portugal"
+   ]
+  },
+  "NED": {
+   "code3": "NED",
+   "code2": "nl",
+   "name": "Holanda",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Koninklijke Nederlandse Voetbalbond",
+   "clubsDirs": [
+    "europe/netherlands"
+   ]
+  },
+  "BEL": {
+   "code3": "BEL",
+   "code2": "be",
+   "name": "Bélgica",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Royal Belgian Football Association",
+   "clubsDirs": [
+    "europe/belgium"
+   ]
+  },
+  "AUT": {
+   "code3": "AUT",
+   "code2": "at",
+   "name": "Áustria",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Österreichischer Fußball-Bund",
+   "clubsDirs": [
+    "europe/austria"
+   ]
+  },
+  "SCO": {
+   "code3": "SCO",
+   "code2": "sc",
+   "name": "Escócia",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Scottish Football Association",
+   "clubsDirs": [
+    "europe/scotland"
+   ]
+  },
+  "TUR": {
+   "code3": "TUR",
+   "code2": "tr",
+   "name": "Turquia",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Türkiye Futbol Federasyonu",
+   "clubsDirs": [
+    "europe/turkey"
+   ]
+  },
+  "GRE": {
+   "code3": "GRE",
+   "code2": "gr",
+   "name": "Grécia",
+   "conf": "UEFA",
+   "cont": "EU",
+   "fed": "Hellenic Football Federation",
+   "clubsDirs": [
+    "europe/greece"
+   ]
+  },
+  "BRA": {
+   "code3": "BRA",
+   "code2": "br",
+   "name": "Brasil",
+   "conf": "CONMEBOL",
+   "cont": "SA",
+   "fed": "Confederação Brasileira de Futebol",
+   "clubsDirs": [
+    "south-america/brazil"
+   ]
+  },
+  "ARG": {
+   "code3": "ARG",
+   "code2": "ar",
+   "name": "Argentina",
+   "conf": "CONMEBOL",
+   "cont": "SA",
+   "fed": "Asociación del Fútbol Argentino",
+   "clubsDirs": [
+    "south-america/argentina"
+   ]
+  },
+  "COL": {
+   "code3": "COL",
+   "code2": "co",
+   "name": "Colômbia",
+   "conf": "CONMEBOL",
+   "cont": "SA",
+   "fed": "Federación Colombiana de Fútbol",
+   "clubsDirs": [
+    "south-america/colombia"
+   ]
+  },
+  "MEX": {
+   "code3": "MEX",
+   "code2": "mx",
+   "name": "México",
+   "conf": "CONCACAF",
+   "cont": "NA",
+   "fed": "Federación Mexicana de Fútbol",
+   "clubsDirs": [
+    "north-america/mexico"
+   ]
+  },
+  "USA": {
+   "code3": "USA",
+   "code2": "us",
+   "name": "Estados Unidos",
+   "conf": "CONCACAF",
+   "cont": "NA",
+   "fed": "U.S. Soccer Federation",
+   "clubsDirs": [
+    "north-america/united-states"
+   ],
+   "alsoCountries": [
+    "CAN"
+   ]
+  },
+  "CAN": {
+   "code3": "CAN",
+   "code2": "ca",
+   "name": "Canadá",
+   "conf": "CONCACAF",
+   "cont": "NA",
+   "fed": "Canada Soccer",
+   "clubsDirs": [
+    "north-america/canada"
+   ]
+  },
+  "JPN": {
+   "code3": "JPN",
+   "code2": "jp",
+   "name": "Japão",
+   "conf": "AFC",
+   "cont": "AS",
+   "fed": "Japan Football Association",
+   "clubsDirs": [
+    "asia/japan"
+   ]
+  },
+  "CHN": {
+   "code3": "CHN",
+   "code2": "cn",
+   "name": "China",
+   "conf": "AFC",
+   "cont": "AS",
+   "fed": "Chinese Football Association",
+   "clubsDirs": [
+    "asia/china"
+   ]
+  },
+  "AUS": {
+   "code3": "AUS",
+   "code2": "au",
+   "name": "Austrália",
+   "conf": "AFC",
+   "cont": "OC",
+   "fed": "Football Australia",
+   "clubsDirs": [
+    "pacific/australia",
+    "pacific/new-zealand"
+   ],
+   "alsoCountries": [
+    "NZL"
+   ]
+  },
+  "NZL": {
+   "code3": "NZL",
+   "code2": "nz",
+   "name": "Nova Zelândia",
+   "conf": "OFC",
+   "cont": "OC",
+   "fed": "New Zealand Football",
+   "clubsDirs": [
+    "pacific/new-zealand"
+   ]
+  },
+  "EGY": {
+   "code3": "EGY",
+   "code2": "eg",
+   "name": "Egito",
+   "conf": "CAF",
+   "cont": "AF",
+   "fed": "Egyptian Football Association",
+   "clubsDirs": [
+    "africa/egypt"
+   ]
+  },
+  "MAR": {
+   "code3": "MAR",
+   "code2": "ma",
+   "name": "Marrocos",
+   "conf": "CAF",
+   "cont": "AF",
+   "fed": "Fédération Royale Marocaine de Football",
+   "clubsDirs": [
+    "africa/morocco"
+   ]
+  },
+  "ALG": {
+   "code3": "ALG",
+   "code2": "dz",
+   "name": "Argélia",
+   "conf": "CAF",
+   "cont": "AF",
+   "fed": "Fédération Algérienne de Football",
+   "clubsDirs": []
+  }
+ },
+ "leagues": [
+  {
+   "id": "ENG1",
+   "code": "en.1",
+   "name": "Premier League",
+   "country": "ENG",
+   "tier": 1,
+   "strength": 0.97,
+   "wealth": 1.0,
+   "down": 3,
+   "lower": "ENG2"
+  },
+  {
+   "id": "ENG2",
+   "code": "en.2",
+   "name": "EFL Championship",
+   "country": "ENG",
+   "tier": 2,
+   "strength": 0.78,
+   "wealth": 0.42,
+   "up": 3,
+   "upper": "ENG1",
+   "down": 3,
+   "lower": "ENG3"
+  },
+  {
+   "id": "ENG3",
+   "code": "en.3",
+   "name": "EFL League One",
+   "country": "ENG",
+   "tier": 3,
+   "strength": 0.66,
+   "wealth": 0.2,
+   "up": 3,
+   "upper": "ENG2",
+   "down": 4,
+   "lower": "ENG4"
+  },
+  {
+   "id": "ENG4",
+   "code": "en.4",
+   "name": "EFL League Two",
+   "country": "ENG",
+   "tier": 4,
+   "strength": 0.58,
+   "wealth": 0.12,
+   "up": 4,
+   "upper": "ENG3"
+  },
+  {
+   "id": "ESP1",
+   "code": "es.1",
+   "name": "LaLiga",
+   "country": "ESP",
+   "tier": 1,
+   "strength": 0.93,
+   "wealth": 0.82,
+   "down": 3,
+   "lower": "ESP2"
+  },
+  {
+   "id": "ESP2",
+   "code": "es.2",
+   "name": "LaLiga Hypermotion (Segunda División)",
+   "country": "ESP",
+   "tier": 2,
+   "strength": 0.72,
+   "wealth": 0.22,
+   "up": 3,
+   "upper": "ESP1"
+  },
+  {
+   "id": "GER1",
+   "code": "de.1",
+   "name": "Bundesliga",
+   "country": "GER",
+   "tier": 1,
+   "strength": 0.9,
+   "wealth": 0.78,
+   "down": 2,
+   "lower": "GER2"
+  },
+  {
+   "id": "GER2",
+   "code": "de.2",
+   "name": "2. Bundesliga",
+   "country": "GER",
+   "tier": 2,
+   "strength": 0.72,
+   "wealth": 0.26,
+   "up": 2,
+   "upper": "GER1"
+  },
+  {
+   "id": "ITA1",
+   "code": "it.1",
+   "name": "Serie A",
+   "country": "ITA",
+   "tier": 1,
+   "strength": 0.9,
+   "wealth": 0.72,
+   "down": 3,
+   "lower": "ITA2"
+  },
+  {
+   "id": "ITA2",
+   "code": "it.2",
+   "name": "Serie B",
+   "country": "ITA",
+   "tier": 2,
+   "strength": 0.7,
+   "wealth": 0.2,
+   "up": 3,
+   "upper": "ITA1"
+  },
+  {
+   "id": "FRA1",
+   "code": "fr.1",
+   "name": "Ligue 1",
+   "country": "FRA",
+   "tier": 1,
+   "strength": 0.86,
+   "wealth": 0.6,
+   "down": 2,
+   "lower": "FRA2"
+  },
+  {
+   "id": "FRA2",
+   "code": "fr.2",
+   "name": "Ligue 2",
+   "country": "FRA",
+   "tier": 2,
+   "strength": 0.68,
+   "wealth": 0.18,
+   "up": 2,
+   "upper": "FRA1"
+  },
+  {
+   "id": "POR1",
+   "code": "pt.1",
+   "name": "Primeira Liga",
+   "country": "POR",
+   "tier": 1,
+   "strength": 0.8,
+   "wealth": 0.4
+  },
+  {
+   "id": "NED1",
+   "code": "nl.1",
+   "name": "Eredivisie",
+   "country": "NED",
+   "tier": 1,
+   "strength": 0.8,
+   "wealth": 0.4
+  },
+  {
+   "id": "BEL1",
+   "code": "be.1",
+   "name": "Pro League",
+   "country": "BEL",
+   "tier": 1,
+   "strength": 0.76,
+   "wealth": 0.34
+  },
+  {
+   "id": "TUR1",
+   "code": "tr.1",
+   "name": "Süper Lig",
+   "country": "TUR",
+   "tier": 1,
+   "strength": 0.76,
+   "wealth": 0.42
+  },
+  {
+   "id": "SCO1",
+   "code": "sco.1",
+   "name": "Scottish Premiership",
+   "country": "SCO",
+   "tier": 1,
+   "strength": 0.68,
+   "wealth": 0.26
+  },
+  {
+   "id": "AUT1",
+   "code": "at.1",
+   "name": "Bundesliga (Áustria)",
+   "country": "AUT",
+   "tier": 1,
+   "strength": 0.7,
+   "wealth": 0.24,
+   "down": 1,
+   "lower": "AUT2"
+  },
+  {
+   "id": "AUT2",
+   "code": "at.2",
+   "name": "2. Liga (Áustria)",
+   "country": "AUT",
+   "tier": 2,
+   "strength": 0.56,
+   "wealth": 0.08,
+   "up": 1,
+   "upper": "AUT1"
+  },
+  {
+   "id": "GRE1",
+   "code": "gr.1",
+   "name": "Super League Greece",
+   "country": "GRE",
+   "tier": 1,
+   "strength": 0.7,
+   "wealth": 0.26
+  },
+  {
+   "id": "BRA1",
+   "code": "br.1",
+   "name": "Brasileirão Série A",
+   "country": "BRA",
+   "tier": 1,
+   "strength": 0.82,
+   "wealth": 0.5,
+   "down": 4,
+   "lower": "BRA2"
+  },
+  {
+   "id": "BRA2",
+   "code": "br.2",
+   "name": "Brasileirão Série B",
+   "country": "BRA",
+   "tier": 2,
+   "strength": 0.66,
+   "wealth": 0.16,
+   "up": 4,
+   "upper": "BRA1"
+  },
+  {
+   "id": "ARG1",
+   "code": "ar.1",
+   "name": "Liga Profesional (Argentina)",
+   "country": "ARG",
+   "tier": 1,
+   "strength": 0.77,
+   "wealth": 0.28
+  },
+  {
+   "id": "COL1",
+   "code": "co.1",
+   "name": "Primera A (Colômbia)",
+   "country": "COL",
+   "tier": 1,
+   "strength": 0.68,
+   "wealth": 0.16
+  },
+  {
+   "id": "MEX1",
+   "code": "mx.1",
+   "name": "Liga MX",
+   "country": "MEX",
+   "tier": 1,
+   "strength": 0.74,
+   "wealth": 0.48
+  },
+  {
+   "id": "USA1",
+   "code": "mls",
+   "name": "Major League Soccer",
+   "country": "USA",
+   "tier": 1,
+   "strength": 0.72,
+   "wealth": 0.62
+  },
+  {
+   "id": "JPN1",
+   "code": "jp.1",
+   "name": "J1 League",
+   "country": "JPN",
+   "tier": 1,
+   "strength": 0.7,
+   "wealth": 0.36
+  },
+  {
+   "id": "CHN1",
+   "code": "cn.1",
+   "name": "Chinese Super League",
+   "country": "CHN",
+   "tier": 1,
+   "strength": 0.62,
+   "wealth": 0.4
+  },
+  {
+   "id": "AUS1",
+   "code": "au.1",
+   "name": "A-League Men",
+   "country": "AUS",
+   "tier": 1,
+   "strength": 0.6,
+   "wealth": 0.2
+  },
+  {
+   "id": "EGY1",
+   "code": "eg.1",
+   "name": "Egyptian Premier League",
+   "country": "EGY",
+   "tier": 1,
+   "strength": 0.6,
+   "wealth": 0.16
+  },
+  {
+   "id": "MAR1",
+   "code": "ma.1",
+   "name": "Botola Pro",
+   "country": "MAR",
+   "tier": 1,
+   "strength": 0.6,
+   "wealth": 0.14
+  },
+  {
+   "id": "ALG1",
+   "code": "dz.1",
+   "name": "Ligue Professionnelle 1",
+   "country": "ALG",
+   "tier": 1,
+   "strength": 0.58,
+   "wealth": 0.12
+  }
+ ],
+ "continents": {
+  "EU": "Europa",
+  "SA": "América do Sul",
+  "NA": "América do Norte e Central",
+  "AS": "Ásia",
+  "AF": "África",
+  "OC": "Oceania"
+ },
+ "confederations": {
+  "UEFA": [
+   "Union of European Football Associations",
+   "EU"
+  ],
+  "CONMEBOL": [
+   "Confederación Sudamericana de Fútbol",
+   "SA"
+  ],
+  "CONCACAF": [
+   "Confederation of North, Central America and Caribbean Association Football",
+   "NA"
+  ],
+  "AFC": [
+   "Asian Football Confederation",
+   "AS"
+  ],
+  "CAF": [
+   "Confédération Africaine de Football",
+   "AF"
+  ],
+  "OFC": [
+   "Oceania Football Confederation",
+   "OC"
+  ]
+ },
+ "nations": {
+  "BRA": [
+   "Brasil",
+   "br",
+   "#f7d116",
+   "#1d4fa0",
+   86,
+   "CONMEBOL"
+  ],
+  "ARG": [
+   "Argentina",
+   "es",
+   "#7cc4f2",
+   "#ffffff",
+   87,
+   "CONMEBOL"
+  ],
+  "URU": [
+   "Uruguai",
+   "es",
+   "#6cb4ee",
+   "#111111",
+   79,
+   "CONMEBOL"
+  ],
+  "COL": [
+   "Colômbia",
+   "es",
+   "#fcd116",
+   "#1d3f8f",
+   78,
+   "CONMEBOL"
+  ],
+  "ECU": [
+   "Equador",
+   "es",
+   "#ffdd00",
+   "#034ea2",
+   76,
+   "CONMEBOL"
+  ],
+  "PAR": [
+   "Paraguai",
+   "es",
+   "#d52b1e",
+   "#ffffff",
+   72,
+   "CONMEBOL"
+  ],
+  "CHI": [
+   "Chile",
+   "es",
+   "#d52b1e",
+   "#1f3f8f",
+   71,
+   "CONMEBOL"
+  ],
+  "PER": [
+   "Peru",
+   "es",
+   "#ffffff",
+   "#d91023",
+   70,
+   "CONMEBOL"
+  ],
+  "VEN": [
+   "Venezuela",
+   "es",
+   "#7b1e3a",
+   "#ffffff",
+   70,
+   "CONMEBOL"
+  ],
+  "BOL": [
+   "Bolívia",
+   "es",
+   "#007934",
+   "#ffffff",
+   65,
+   "CONMEBOL"
+  ],
+  "FRA": [
+   "França",
+   "fr",
+   "#1f3f8f",
+   "#ffffff",
+   87,
+   "UEFA"
+  ],
+  "ENG": [
+   "Inglaterra",
+   "en",
+   "#ffffff",
+   "#1b2a5c",
+   86,
+   "UEFA"
+  ],
+  "ESP": [
+   "Espanha",
+   "es",
+   "#c8102e",
+   "#1b2a5c",
+   87,
+   "UEFA"
+  ],
+  "GER": [
+   "Alemanha",
+   "de",
+   "#ffffff",
+   "#111111",
+   84,
+   "UEFA"
+  ],
+  "POR": [
+   "Portugal",
+   "pt",
+   "#9e1b32",
+   "#0f6b3a",
+   85,
+   "UEFA"
+  ],
+  "NED": [
+   "Holanda",
+   "nl",
+   "#f36c21",
+   "#ffffff",
+   83,
+   "UEFA"
+  ],
+  "ITA": [
+   "Itália",
+   "it",
+   "#1f5fbf",
+   "#ffffff",
+   82,
+   "UEFA"
+  ],
+  "BEL": [
+   "Bélgica",
+   "fr",
+   "#c8102e",
+   "#111111",
+   80,
+   "UEFA"
+  ],
+  "CRO": [
+   "Croácia",
+   "hr",
+   "#e8e8e8",
+   "#c8102e",
+   80,
+   "UEFA"
+  ],
+  "SUI": [
+   "Suíça",
+   "de",
+   "#d52b1e",
+   "#ffffff",
+   77,
+   "UEFA"
+  ],
+  "DEN": [
+   "Dinamarca",
+   "nr",
+   "#c8102e",
+   "#ffffff",
+   78,
+   "UEFA"
+  ],
+  "AUT": [
+   "Áustria",
+   "de",
+   "#ed2939",
+   "#ffffff",
+   77,
+   "UEFA"
+  ],
+  "TUR": [
+   "Turquia",
+   "tr",
+   "#e30a17",
+   "#ffffff",
+   77,
+   "UEFA"
+  ],
+  "POL": [
+   "Polônia",
+   "sl",
+   "#ffffff",
+   "#dc143c",
+   74,
+   "UEFA"
+  ],
+  "SRB": [
+   "Sérvia",
+   "hr",
+   "#c6363c",
+   "#0c4076",
+   74,
+   "UEFA"
+  ],
+  "UKR": [
+   "Ucrânia",
+   "sl",
+   "#ffd500",
+   "#005bbb",
+   75,
+   "UEFA"
+  ],
+  "SWE": [
+   "Suécia",
+   "nr",
+   "#ffcd00",
+   "#004b87",
+   74,
+   "UEFA"
+  ],
+  "NOR": [
+   "Noruega",
+   "nr",
+   "#ba0c2f",
+   "#ffffff",
+   76,
+   "UEFA"
+  ],
+  "SCO": [
+   "Escócia",
+   "en",
+   "#1b2a5c",
+   "#ffffff",
+   72,
+   "UEFA"
+  ],
+  "WAL": [
+   "País de Gales",
+   "en",
+   "#c8102e",
+   "#ffffff",
+   71,
+   "UEFA"
+  ],
+  "CZE": [
+   "República Tcheca",
+   "sl",
+   "#d7141a",
+   "#ffffff",
+   73,
+   "UEFA"
+  ],
+  "GRE": [
+   "Grécia",
+   "gr",
+   "#0d5eaf",
+   "#ffffff",
+   72,
+   "UEFA"
+  ],
+  "HUN": [
+   "Hungria",
+   "sl",
+   "#cd2a3e",
+   "#ffffff",
+   72,
+   "UEFA"
+  ],
+  "IRL": [
+   "Irlanda",
+   "en",
+   "#169b62",
+   "#ffffff",
+   69,
+   "UEFA"
+  ],
+  "MEX": [
+   "México",
+   "es",
+   "#0f6b3a",
+   "#ffffff",
+   76,
+   "CONCACAF"
+  ],
+  "USA": [
+   "Estados Unidos",
+   "en",
+   "#ffffff",
+   "#1b2a5c",
+   77,
+   "CONCACAF"
+  ],
+  "CAN": [
+   "Canadá",
+   "en",
+   "#d52b1e",
+   "#ffffff",
+   74,
+   "CONCACAF"
+  ],
+  "CRC": [
+   "Costa Rica",
+   "es",
+   "#d52b1e",
+   "#1d3f8f",
+   68,
+   "CONCACAF"
+  ],
+  "PAN": [
+   "Panamá",
+   "es",
+   "#d21034",
+   "#ffffff",
+   68,
+   "CONCACAF"
+  ],
+  "JAM": [
+   "Jamaica",
+   "en",
+   "#ffd200",
+   "#009b3a",
+   66,
+   "CONCACAF"
+  ],
+  "HON": [
+   "Honduras",
+   "es",
+   "#ffffff",
+   "#0073cf",
+   65,
+   "CONCACAF"
+  ],
+  "JPN": [
+   "Japão",
+   "ja",
+   "#1b2f7a",
+   "#ffffff",
+   79,
+   "AFC"
+  ],
+  "KOR": [
+   "Coreia do Sul",
+   "ko",
+   "#c8102e",
+   "#111111",
+   76,
+   "AFC"
+  ],
+  "IRN": [
+   "Irã",
+   "ar",
+   "#ffffff",
+   "#da0000",
+   74,
+   "AFC"
+  ],
+  "AUS": [
+   "Austrália",
+   "en",
+   "#ffcd00",
+   "#00843d",
+   72,
+   "AFC"
+  ],
+  "KSA": [
+   "Arábia Saudita",
+   "ar",
+   "#ffffff",
+   "#0f6b3a",
+   70,
+   "AFC"
+  ],
+  "QAT": [
+   "Catar",
+   "ar",
+   "#8a1538",
+   "#ffffff",
+   68,
+   "AFC"
+  ],
+  "UZB": [
+   "Uzbequistão",
+   "ar",
+   "#ffffff",
+   "#1eb53a",
+   68,
+   "AFC"
+  ],
+  "IRQ": [
+   "Iraque",
+   "ar",
+   "#ffffff",
+   "#007a3d",
+   66,
+   "AFC"
+  ],
+  "CHN": [
+   "China",
+   "zh",
+   "#de2910",
+   "#ffffff",
+   63,
+   "AFC"
+  ],
+  "MAR": [
+   "Marrocos",
+   "ar",
+   "#c1272d",
+   "#0f6b3a",
+   80,
+   "CAF"
+  ],
+  "SEN": [
+   "Senegal",
+   "wa",
+   "#ffffff",
+   "#0f8a3c",
+   77,
+   "CAF"
+  ],
+  "NGA": [
+   "Nigéria",
+   "wa",
+   "#0f8a3c",
+   "#ffffff",
+   75,
+   "CAF"
+  ],
+  "EGY": [
+   "Egito",
+   "ar",
+   "#ce1126",
+   "#ffffff",
+   73,
+   "CAF"
+  ],
+  "ALG": [
+   "Argélia",
+   "ar",
+   "#ffffff",
+   "#006233",
+   73,
+   "CAF"
+  ],
+  "CIV": [
+   "Costa do Marfim",
+   "wa",
+   "#ff8200",
+   "#ffffff",
+   75,
+   "CAF"
+  ],
+  "CMR": [
+   "Camarões",
+   "wa",
+   "#007a5e",
+   "#ce1126",
+   72,
+   "CAF"
+  ],
+  "GHA": [
+   "Gana",
+   "wa",
+   "#ffffff",
+   "#111111",
+   71,
+   "CAF"
+  ],
+  "TUN": [
+   "Tunísia",
+   "ar",
+   "#e70013",
+   "#ffffff",
+   70,
+   "CAF"
+  ],
+  "MLI": [
+   "Mali",
+   "wa",
+   "#fcd116",
+   "#14b53a",
+   70,
+   "CAF"
+  ],
+  "RSA": [
+   "África do Sul",
+   "en",
+   "#ffb612",
+   "#007749",
+   67,
+   "CAF"
+  ],
+  "NZL": [
+   "Nova Zelândia",
+   "en",
+   "#ffffff",
+   "#111111",
+   64,
+   "OFC"
+  ],
+  "SVK": [
+   "Eslováquia",
+   "sl",
+   "#ffffff",
+   "#0b4ea2",
+   71,
+   "UEFA"
+  ],
+  "SVN": [
+   "Eslovênia",
+   "sl",
+   "#ffffff",
+   "#005ce5",
+   70,
+   "UEFA"
+  ],
+  "ROU": [
+   "Romênia",
+   "sl",
+   "#fcd116",
+   "#002b7f",
+   71,
+   "UEFA"
+  ],
+  "ALB": [
+   "Albânia",
+   "sl",
+   "#e41e20",
+   "#111111",
+   68,
+   "UEFA"
+  ],
+  "GEO": [
+   "Geórgia",
+   "sl",
+   "#ffffff",
+   "#e8112d",
+   70,
+   "UEFA"
+  ],
+  "FIN": [
+   "Finlândia",
+   "nr",
+   "#ffffff",
+   "#002f6c",
+   67,
+   "UEFA"
+  ],
+  "ISL": [
+   "Islândia",
+   "nr",
+   "#02529c",
+   "#ffffff",
+   66,
+   "UEFA"
+  ],
+  "BIH": [
+   "Bósnia e Herzegovina",
+   "hr",
+   "#002395",
+   "#fecb00",
+   68,
+   "UEFA"
+  ],
+  "MKD": [
+   "Macedônia do Norte",
+   "sl",
+   "#d20000",
+   "#ffe600",
+   65,
+   "UEFA"
+  ],
+  "MNE": [
+   "Montenegro",
+   "hr",
+   "#c40308",
+   "#d4af37",
+   65,
+   "UEFA"
+  ],
+  "NIR": [
+   "Irlanda do Norte",
+   "en",
+   "#00843d",
+   "#ffffff",
+   65,
+   "UEFA"
+  ],
+  "ISR": [
+   "Israel",
+   "ar",
+   "#ffffff",
+   "#0038b8",
+   66,
+   "UEFA"
+  ],
+  "BUL": [
+   "Bulgária",
+   "sl",
+   "#ffffff",
+   "#00966e",
+   64,
+   "UEFA"
+  ],
+  "KOS": [
+   "Kosovo",
+   "sl",
+   "#244aa5",
+   "#d0a650",
+   64,
+   "UEFA"
+  ],
+  "LUX": [
+   "Luxemburgo",
+   "fr",
+   "#ed2939",
+   "#00a1de",
+   60,
+   "UEFA"
+  ],
+  "UAE": [
+   "Emirados Árabes Unidos",
+   "ar",
+   "#ffffff",
+   "#00732f",
+   66,
+   "AFC"
+  ],
+  "OMA": [
+   "Omã",
+   "ar",
+   "#db161b",
+   "#ffffff",
+   63,
+   "AFC"
+  ],
+  "JOR": [
+   "Jordânia",
+   "ar",
+   "#ffffff",
+   "#ce1126",
+   67,
+   "AFC"
+  ],
+  "BHR": [
+   "Bahrein",
+   "ar",
+   "#ce1126",
+   "#ffffff",
+   62,
+   "AFC"
+  ],
+  "SYR": [
+   "Síria",
+   "ar",
+   "#ce1126",
+   "#ffffff",
+   61,
+   "AFC"
+  ],
+  "PLE": [
+   "Palestina",
+   "ar",
+   "#ffffff",
+   "#007a3d",
+   61,
+   "AFC"
+  ],
+  "KUW": [
+   "Kuwait",
+   "ar",
+   "#0057b8",
+   "#ffffff",
+   59,
+   "AFC"
+  ],
+  "IND": [
+   "Índia",
+   "en",
+   "#0055a4",
+   "#ff9933",
+   57,
+   "AFC"
+  ],
+  "THA": [
+   "Tailândia",
+   "zh",
+   "#241d4f",
+   "#ffffff",
+   60,
+   "AFC"
+  ],
+  "VIE": [
+   "Vietnã",
+   "zh",
+   "#da251d",
+   "#ffff00",
+   60,
+   "AFC"
+  ],
+  "KGZ": [
+   "Quirguistão",
+   "sl",
+   "#e8112d",
+   "#ffef00",
+   58,
+   "AFC"
+  ],
+  "TJK": [
+   "Tadjiquistão",
+   "sl",
+   "#ffffff",
+   "#cc0000",
+   58,
+   "AFC"
+  ],
+  "LBN": [
+   "Líbano",
+   "ar",
+   "#ed1c24",
+   "#ffffff",
+   58,
+   "AFC"
+  ],
+  "IDN": [
+   "Indonésia",
+   "zh",
+   "#ce1126",
+   "#ffffff",
+   61,
+   "AFC"
+  ],
+  "MAS": [
+   "Malásia",
+   "zh",
+   "#ffc50a",
+   "#010066",
+   57,
+   "AFC"
+  ],
+  "BFA": [
+   "Burkina Faso",
+   "wa",
+   "#009e49",
+   "#ef2b2d",
+   68,
+   "CAF"
+  ],
+  "COD": [
+   "RD Congo",
+   "wa",
+   "#007fff",
+   "#ce1021",
+   69,
+   "CAF"
+  ],
+  "GUI": [
+   "Guiné",
+   "wa",
+   "#ce1126",
+   "#fcd116",
+   66,
+   "CAF"
+  ],
+  "ZAM": [
+   "Zâmbia",
+   "wa",
+   "#198a00",
+   "#ef7d00",
+   64,
+   "CAF"
+  ],
+  "CPV": [
+   "Cabo Verde",
+   "pt",
+   "#003893",
+   "#ffffff",
+   67,
+   "CAF"
+  ],
+  "GAB": [
+   "Gabão",
+   "wa",
+   "#fcd116",
+   "#009e60",
+   64,
+   "CAF"
+  ],
+  "ANG": [
+   "Angola",
+   "pt",
+   "#cc092f",
+   "#111111",
+   64,
+   "CAF"
+  ],
+  "MOZ": [
+   "Moçambique",
+   "pt",
+   "#d21034",
+   "#007168",
+   61,
+   "CAF"
+  ],
+  "UGA": [
+   "Uganda",
+   "wa",
+   "#fcdc04",
+   "#111111",
+   63,
+   "CAF"
+  ],
+  "KEN": [
+   "Quênia",
+   "wa",
+   "#bb0000",
+   "#006600",
+   61,
+   "CAF"
+  ],
+  "TAN": [
+   "Tanzânia",
+   "wa",
+   "#1eb53a",
+   "#00a3dd",
+   61,
+   "CAF"
+  ],
+  "BEN": [
+   "Benin",
+   "wa",
+   "#fcd116",
+   "#008751",
+   62,
+   "CAF"
+  ],
+  "EQG": [
+   "Guiné Equatorial",
+   "wa",
+   "#e32118",
+   "#3e9a00",
+   63,
+   "CAF"
+  ],
+  "MTN": [
+   "Mauritânia",
+   "ar",
+   "#00a95c",
+   "#ffd700",
+   61,
+   "CAF"
+  ],
+  "SDN": [
+   "Sudão",
+   "ar",
+   "#d21034",
+   "#ffffff",
+   60,
+   "CAF"
+  ],
+  "ZIM": [
+   "Zimbábue",
+   "wa",
+   "#fcd116",
+   "#006400",
+   61,
+   "CAF"
+  ],
+  "COM": [
+   "Comores",
+   "ar",
+   "#3a75c4",
+   "#ffffff",
+   59,
+   "CAF"
+  ],
+  "SLV": [
+   "El Salvador",
+   "es",
+   "#0047ab",
+   "#ffffff",
+   61,
+   "CONCACAF"
+  ],
+  "GUA": [
+   "Guatemala",
+   "es",
+   "#4997d0",
+   "#ffffff",
+   62,
+   "CONCACAF"
+  ],
+  "HAI": [
+   "Haiti",
+   "es",
+   "#00209f",
+   "#d21034",
+   63,
+   "CONCACAF"
+  ],
+  "TRI": [
+   "Trinidad e Tobago",
+   "en",
+   "#ce1126",
+   "#111111",
+   61,
+   "CONCACAF"
+  ],
+  "CUW": [
+   "Curaçao",
+   "nl",
+   "#002b7f",
+   "#f9e814",
+   63,
+   "CONCACAF"
+  ],
+  "SUR": [
+   "Suriname",
+   "nl",
+   "#377e3f",
+   "#b40a2d",
+   61,
+   "CONCACAF"
+  ],
+  "NCA": [
+   "Nicarágua",
+   "es",
+   "#0067c6",
+   "#ffffff",
+   58,
+   "CONCACAF"
+  ],
+  "CUB": [
+   "Cuba",
+   "es",
+   "#cf142b",
+   "#002a8f",
+   56,
+   "CONCACAF"
+  ],
+  "GLP": [
+   "Guadalupe",
+   "fr",
+   "#e0001b",
+   "#ffffff",
+   58,
+   "CONCACAF"
+  ],
+  "FIJ": [
+   "Fiji",
+   "en",
+   "#ffffff",
+   "#68bfe5",
+   52,
+   "OFC"
+  ],
+  "NCL": [
+   "Nova Caledônia",
+   "fr",
+   "#808080",
+   "#e4002b",
+   52,
+   "OFC"
+  ],
+  "TAH": [
+   "Taiti",
+   "fr",
+   "#ce1126",
+   "#ffffff",
+   50,
+   "OFC"
+  ],
+  "SOL": [
+   "Ilhas Salomão",
+   "en",
+   "#0051ba",
+   "#fcd116",
+   51,
+   "OFC"
+  ]
+ },
+ "colors": {
+  "Arsenal FC": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "Coventry City FC": [
+   "#7cc4f2",
+   "#ffffff"
+  ],
+  "Hull City AFC": [
+   "#f5a12d",
+   "#111111"
+  ],
+  "Manchester United FC": [
+   "#da291c",
+   "#ffffff"
+  ],
+  "Ipswich Town FC": [
+   "#1d4fa0",
+   "#ffffff"
+  ],
+  "Sunderland AFC": [
+   "#eb172b",
+   "#ffffff"
+  ],
+  "Nottingham Forest FC": [
+   "#dd0000",
+   "#ffffff"
+  ],
+  "Leeds United FC": [
+   "#ffffff",
+   "#1d428a"
+  ],
+  "Everton FC": [
+   "#003399",
+   "#ffffff"
+  ],
+  "Crystal Palace FC": [
+   "#1b458f",
+   "#c4122e"
+  ],
+  "Brentford FC": [
+   "#e30613",
+   "#ffffff"
+  ],
+  "Tottenham Hotspur FC": [
+   "#ffffff",
+   "#132257"
+  ],
+  "Manchester City FC": [
+   "#6cabdd",
+   "#ffffff"
+  ],
+  "AFC Bournemouth": [
+   "#da291c",
+   "#111111"
+  ],
+  "Brighton & Hove Albion FC": [
+   "#0057b8",
+   "#ffffff"
+  ],
+  "Aston Villa FC": [
+   "#670e36",
+   "#95bfe5"
+  ],
+  "Newcastle United FC": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Liverpool FC": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "Fulham FC": [
+   "#ffffff",
+   "#111111"
+  ],
+  "Chelsea FC": [
+   "#034694",
+   "#ffffff"
+  ],
+  "Wolverhampton Wanderers FC": [
+   "#fdb913",
+   "#111111"
+  ],
+  "Blackburn Rovers FC": [
+   "#009ee0",
+   "#ffffff"
+  ],
+  "Bolton Wanderers FC": [
+   "#ffffff",
+   "#263c7e"
+  ],
+  "Preston North End FC": [
+   "#ffffff",
+   "#0b2a5b"
+  ],
+  "Norwich City FC": [
+   "#fff200",
+   "#00a650"
+  ],
+  "West Bromwich Albion FC": [
+   "#122f67",
+   "#ffffff"
+  ],
+  "Bristol City FC": [
+   "#e21b23",
+   "#ffffff"
+  ],
+  "Millwall FC": [
+   "#001e5e",
+   "#ffffff"
+  ],
+  "Middlesbrough FC": [
+   "#e11b22",
+   "#ffffff"
+  ],
+  "Lincoln City FC": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Stoke City FC": [
+   "#e03a3e",
+   "#ffffff"
+  ],
+  "Swansea City AFC": [
+   "#ffffff",
+   "#111111"
+  ],
+  "Charlton Athletic FC": [
+   "#d4021d",
+   "#ffffff"
+  ],
+  "Derby County FC": [
+   "#ffffff",
+   "#111111"
+  ],
+  "Portsmouth FC": [
+   "#001489",
+   "#ffffff"
+  ],
+  "Queens Park Rangers FC": [
+   "#1d5ba4",
+   "#ffffff"
+  ],
+  "Sheffield United FC": [
+   "#ee2737",
+   "#ffffff"
+  ],
+  "Birmingham City FC": [
+   "#0000ff",
+   "#ffffff"
+  ],
+  "Watford FC": [
+   "#fbee23",
+   "#c8102e"
+  ],
+  "Southampton FC": [
+   "#d71920",
+   "#ffffff"
+  ],
+  "Burnley FC": [
+   "#6c1d45",
+   "#99d6ea"
+  ],
+  "West Ham United FC": [
+   "#7a263a",
+   "#1bb1e7"
+  ],
+  "Cardiff City FC": [
+   "#0070b5",
+   "#ffffff"
+  ],
+  "Wrexham AFC": [
+   "#e4002b",
+   "#ffffff"
+  ],
+  "Leicester City": [
+   "#003090",
+   "#fdbe11"
+  ],
+  "Sheffield Wednesday FC": [
+   "#1e4fa0",
+   "#ffffff"
+  ],
+  "Luton Town": [
+   "#f78f1e",
+   "#0b2a5b"
+  ],
+  "Reading FC": [
+   "#0b2a5b",
+   "#ffffff"
+  ],
+  "Huddersfield Town": [
+   "#0e63ad",
+   "#ffffff"
+  ],
+  "Plymouth Argyle": [
+   "#00553a",
+   "#ffffff"
+  ],
+  "Oxford United": [
+   "#ffd700",
+   "#0b2a5b"
+  ],
+  "Wigan Athletic": [
+   "#1d59af",
+   "#ffffff"
+  ],
+  "Barnsley FC": [
+   "#d71920",
+   "#ffffff"
+  ],
+  "Bradford City": [
+   "#7a1c2e",
+   "#fdb913"
+  ],
+  "Blackpool FC": [
+   "#f68712",
+   "#ffffff"
+  ],
+  "Peterborough United": [
+   "#0047ab",
+   "#ffffff"
+  ],
+  "Real Madrid CF": [
+   "#ffffff",
+   "#febe10"
+  ],
+  "FC Barcelona": [
+   "#a50044",
+   "#004d98"
+  ],
+  "Club Atlético de Madrid": [
+   "#cb3524",
+   "#ffffff"
+  ],
+  "Sevilla FC": [
+   "#ffffff",
+   "#d71920"
+  ],
+  "Real Betis Balompié": [
+   "#0bb363",
+   "#ffffff"
+  ],
+  "Villarreal CF": [
+   "#ffe667",
+   "#005187"
+  ],
+  "Athletic Club": [
+   "#ee2523",
+   "#ffffff"
+  ],
+  "Real Sociedad de Fútbol": [
+   "#0067b1",
+   "#ffffff"
+  ],
+  "Valencia CF": [
+   "#ffffff",
+   "#111111"
+  ],
+  "RC Celta de Vigo": [
+   "#8ac3ee",
+   "#ffffff"
+  ],
+  "CA Osasuna": [
+   "#d91a21",
+   "#0a346f"
+  ],
+  "Getafe CF": [
+   "#005999",
+   "#ffffff"
+  ],
+  "Rayo Vallecano de Madrid": [
+   "#ffffff",
+   "#e53027"
+  ],
+  "RCD Espanyol de Barcelona": [
+   "#007fc8",
+   "#ffffff"
+  ],
+  "Deportivo Alavés": [
+   "#0761af",
+   "#ffffff"
+  ],
+  "Levante UD": [
+   "#b4053f",
+   "#0a51a1"
+  ],
+  "Elche CF": [
+   "#ffffff",
+   "#05642c"
+  ],
+  "Málaga CF": [
+   "#0c66b2",
+   "#ffffff"
+  ],
+  "RC Deportivo La Coruña": [
+   "#0070b8",
+   "#ffffff"
+  ],
+  "Real Racing Club de Santander": [
+   "#ffffff",
+   "#1e7a3e"
+  ],
+  "Girona FC": [
+   "#cd2534",
+   "#ffffff"
+  ],
+  "RCD Mallorca": [
+   "#e20613",
+   "#111111"
+  ],
+  "Real Oviedo": [
+   "#0c4a9e",
+   "#ffffff"
+  ],
+  "UD Las Palmas": [
+   "#ffe400",
+   "#0f5ea8"
+  ],
+  "Real Valladolid": [
+   "#921b88",
+   "#ffffff"
+  ],
+  "CD Leganés": [
+   "#ffffff",
+   "#0a4c97"
+  ],
+  "Real Zaragoza": [
+   "#ffffff",
+   "#0a3b8c"
+  ],
+  "Sporting Gijón": [
+   "#e30613",
+   "#ffffff"
+  ],
+  "Granada CF": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "Cádiz CF": [
+   "#fde100",
+   "#0045a5"
+  ],
+  "UD Almería": [
+   "#ee1119",
+   "#ffffff"
+  ],
+  "SD Eibar": [
+   "#a50034",
+   "#004c97"
+  ],
+  "FC Bayern München": [
+   "#dc052d",
+   "#ffffff"
+  ],
+  "Borussia Dortmund": [
+   "#fde100",
+   "#111111"
+  ],
+  "Bayer 04 Leverkusen": [
+   "#e32221",
+   "#111111"
+  ],
+  "RB Leipzig": [
+   "#ffffff",
+   "#dd0741"
+  ],
+  "VfB Stuttgart": [
+   "#ffffff",
+   "#e32219"
+  ],
+  "Eintracht Frankfurt": [
+   "#111111",
+   "#e1000f"
+  ],
+  "SC Freiburg": [
+   "#111111",
+   "#e2001a"
+  ],
+  "TSG 1899 Hoffenheim": [
+   "#1961b5",
+   "#ffffff"
+  ],
+  "1. FSV Mainz 05": [
+   "#c3141e",
+   "#ffffff"
+  ],
+  "Borussia Mönchengladbach": [
+   "#ffffff",
+   "#111111"
+  ],
+  "SV Werder Bremen": [
+   "#1d9053",
+   "#ffffff"
+  ],
+  "FC Augsburg": [
+   "#ffffff",
+   "#ba3733"
+  ],
+  "1. FC Union Berlin": [
+   "#eb1923",
+   "#ffffff"
+  ],
+  "1. FC Köln": [
+   "#ffffff",
+   "#ed1c24"
+  ],
+  "Hamburger SV": [
+   "#ffffff",
+   "#0a3f86"
+  ],
+  "FC Schalke 04": [
+   "#004d9d",
+   "#ffffff"
+  ],
+  "SV 07 Elversberg": [
+   "#111111",
+   "#ffffff"
+  ],
+  "SC Paderborn 07": [
+   "#005ca9",
+   "#111111"
+  ],
+  "VfL Wolfsburg": [
+   "#65b32e",
+   "#ffffff"
+  ],
+  "FC St. Pauli": [
+   "#624839",
+   "#ffffff"
+  ],
+  "1. FC Heidenheim 1846": [
+   "#e2001a",
+   "#003b79"
+  ],
+  "Hertha BSC": [
+   "#005ca9",
+   "#ffffff"
+  ],
+  "1. FC Nürnberg": [
+   "#aa1124",
+   "#111111"
+  ],
+  "VfL Bochum": [
+   "#005ca9",
+   "#ffffff"
+  ],
+  "Fortuna Düsseldorf": [
+   "#da251d",
+   "#ffffff"
+  ],
+  "Hannover 96": [
+   "#009d3d",
+   "#111111"
+  ],
+  "1. FC Kaiserslautern": [
+   "#e30613",
+   "#ffffff"
+  ],
+  "Karlsruher SC": [
+   "#004b9c",
+   "#ffffff"
+  ],
+  "FC Internazionale Milano": [
+   "#0068a8",
+   "#111111"
+  ],
+  "AC Milan": [
+   "#fb090b",
+   "#111111"
+  ],
+  "Juventus FC": [
+   "#ffffff",
+   "#111111"
+  ],
+  "SSC Napoli": [
+   "#12a0d7",
+   "#ffffff"
+  ],
+  "AS Roma": [
+   "#8e1f2f",
+   "#f0bc42"
+  ],
+  "SS Lazio": [
+   "#87d8f7",
+   "#ffffff"
+  ],
+  "Atalanta BC": [
+   "#1e71b8",
+   "#111111"
+  ],
+  "ACF Fiorentina": [
+   "#482e92",
+   "#ffffff"
+  ],
+  "Bologna FC 1909": [
+   "#1a2f48",
+   "#a21c26"
+  ],
+  "Torino FC": [
+   "#881f19",
+   "#ffffff"
+  ],
+  "Udinese Calcio": [
+   "#ffffff",
+   "#111111"
+  ],
+  "Genoa CFC": [
+   "#ad1919",
+   "#002d72"
+  ],
+  "Cagliari Calcio": [
+   "#a6192e",
+   "#002350"
+  ],
+  "Como 1907": [
+   "#1a3c6e",
+   "#ffffff"
+  ],
+  "Parma Calcio 1913": [
+   "#ffffff",
+   "#ffd200"
+  ],
+  "US Lecce": [
+   "#ffed00",
+   "#d71920"
+  ],
+  "US Sassuolo Calcio": [
+   "#00a752",
+   "#111111"
+  ],
+  "AC Monza": [
+   "#e3001b",
+   "#ffffff"
+  ],
+  "Venezia FC": [
+   "#111111",
+   "#f58220"
+  ],
+  "Frosinone Calcio": [
+   "#ffe400",
+   "#0055a4"
+  ],
+  "Hellas Verona": [
+   "#002f6c",
+   "#ffd200"
+  ],
+  "Pisa SC": [
+   "#111111",
+   "#0067b1"
+  ],
+  "US Cremonese": [
+   "#a6192e",
+   "#9ea2a2"
+  ],
+  "Sampdoria": [
+   "#1b5497",
+   "#ffffff"
+  ],
+  "Palermo FC": [
+   "#f8b6c8",
+   "#111111"
+  ],
+  "Paris Saint-Germain FC": [
+   "#004170",
+   "#da291c"
+  ],
+  "Olympique de Marseille": [
+   "#ffffff",
+   "#2faee0"
+  ],
+  "Olympique Lyonnais": [
+   "#ffffff",
+   "#da0812"
+  ],
+  "AS Monaco FC": [
+   "#e7182b",
+   "#ffffff"
+  ],
+  "Lille OSC": [
+   "#e01e13",
+   "#20325f"
+  ],
+  "OGC Nice": [
+   "#c6111a",
+   "#111111"
+  ],
+  "Racing Club de Lens": [
+   "#ffd100",
+   "#e30613"
+  ],
+  "Stade Rennais FC 1901": [
+   "#e13327",
+   "#111111"
+  ],
+  "RC Strasbourg Alsace": [
+   "#009fe3",
+   "#ffffff"
+  ],
+  "Stade Brestois 29": [
+   "#e30613",
+   "#ffffff"
+  ],
+  "Toulouse FC": [
+   "#5b2d82",
+   "#ffffff"
+  ],
+  "FC Lorient": [
+   "#f58025",
+   "#111111"
+  ],
+  "Le Havre AC": [
+   "#5b9ad5",
+   "#0b2a5b"
+  ],
+  "Angers SCO": [
+   "#111111",
+   "#ffffff"
+  ],
+  "AJ Auxerre": [
+   "#ffffff",
+   "#0055a4"
+  ],
+  "Paris FC": [
+   "#002e5d",
+   "#ffffff"
+  ],
+  "FC Nantes": [
+   "#fcd405",
+   "#00804b"
+  ],
+  "FC Metz": [
+   "#8b1a36",
+   "#ffffff"
+  ],
+  "AS Saint-Étienne": [
+   "#009a44",
+   "#ffffff"
+  ],
+  "Montpellier HSC": [
+   "#f37021",
+   "#002b5c"
+  ],
+  "Stade de Reims": [
+   "#ee2223",
+   "#ffffff"
+  ],
+  "Sport Lisboa e Benfica": [
+   "#e83030",
+   "#ffffff"
+  ],
+  "FC Porto": [
+   "#003893",
+   "#ffffff"
+  ],
+  "Sporting Clube de Portugal": [
+   "#008057",
+   "#ffffff"
+  ],
+  "Sporting Clube de Braga": [
+   "#d71920",
+   "#ffffff"
+  ],
+  "Vitória Guimarães": [
+   "#ffffff",
+   "#111111"
+  ],
+  "AFC Ajax": [
+   "#ffffff",
+   "#d2122e"
+  ],
+  "PSV": [
+   "#ed1c24",
+   "#ffffff"
+  ],
+  "Feyenoord Rotterdam": [
+   "#e0001a",
+   "#ffffff"
+  ],
+  "AZ": [
+   "#e3001b",
+   "#ffffff"
+  ],
+  "FC Twente '65": [
+   "#e4001b",
+   "#ffffff"
+  ],
+  "FC Utrecht": [
+   "#e3001b",
+   "#ffffff"
+  ],
+  "Club Brugge KV": [
+   "#0078c1",
+   "#111111"
+  ],
+  "RSC Anderlecht": [
+   "#5a2d82",
+   "#ffffff"
+  ],
+  "Royal Antwerp FC": [
+   "#e30613",
+   "#ffffff"
+  ],
+  "KRC Genk": [
+   "#1d3d96",
+   "#ffffff"
+  ],
+  "KAA Gent": [
+   "#0057a7",
+   "#ffffff"
+  ],
+  "Standard Liège": [
+   "#d71920",
+   "#ffffff"
+  ],
+  "Union Saint-Gilloise": [
+   "#ffd200",
+   "#003b7a"
+  ],
+  "Celtic FC": [
+   "#018749",
+   "#ffffff"
+  ],
+  "Rangers FC": [
+   "#0d4ca3",
+   "#ffffff"
+  ],
+  "Aberdeen FC": [
+   "#e20e0e",
+   "#ffffff"
+  ],
+  "Heart of Midlothian": [
+   "#8a1538",
+   "#ffffff"
+  ],
+  "Hibernian FC": [
+   "#00703c",
+   "#ffffff"
+  ],
+  "Galatasaray": [
+   "#a90432",
+   "#fdb912"
+  ],
+  "Fenerbahçe": [
+   "#002d72",
+   "#ffed00"
+  ],
+  "Beşiktaş": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Trabzonspor": [
+   "#7b1e3a",
+   "#4fa3d1"
+  ],
+  "İstanbul Başakşehir": [
+   "#f26722",
+   "#1d3967"
+  ],
+  "Olympiakos Piraeus": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Panathinaikos": [
+   "#007a33",
+   "#ffffff"
+  ],
+  "AEK Athen": [
+   "#ffde00",
+   "#111111"
+  ],
+  "PAOK Saloniki": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Aris Saloniki": [
+   "#ffde00",
+   "#111111"
+  ],
+  "RB Salzburg": [
+   "#ffffff",
+   "#d6001c"
+  ],
+  "Rapid Wien": [
+   "#00703c",
+   "#ffffff"
+  ],
+  "Austria Wien": [
+   "#4b2683",
+   "#ffffff"
+  ],
+  "Sturm Graz": [
+   "#111111",
+   "#ffffff"
+  ],
+  "LASK": [
+   "#111111",
+   "#ffffff"
+  ],
+  "CR Flamengo": [
+   "#c3281e",
+   "#111111"
+  ],
+  "SE Palmeiras": [
+   "#006437",
+   "#ffffff"
+  ],
+  "SC Corinthians Paulista": [
+   "#ffffff",
+   "#111111"
+  ],
+  "São Paulo FC": [
+   "#ffffff",
+   "#fe0000"
+  ],
+  "Santos FC": [
+   "#ffffff",
+   "#111111"
+  ],
+  "CR Vasco da Gama": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Botafogo FR": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Fluminense FC": [
+   "#870a28",
+   "#00613c"
+  ],
+  "Grêmio FBPA": [
+   "#0d80bf",
+   "#111111"
+  ],
+  "SC Internacional": [
+   "#e5050f",
+   "#ffffff"
+  ],
+  "CA Mineiro": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Cruzeiro EC": [
+   "#0030a0",
+   "#ffffff"
+  ],
+  "CA Paranaense": [
+   "#c8102e",
+   "#111111"
+  ],
+  "EC Bahia": [
+   "#006cb5",
+   "#ed3237"
+  ],
+  "EC Vitória": [
+   "#ff0000",
+   "#111111"
+  ],
+  "RB Bragantino": [
+   "#ffffff",
+   "#d6001c"
+  ],
+  "Coritiba FBC": [
+   "#00544d",
+   "#ffffff"
+  ],
+  "Clube do Remo": [
+   "#1c2e5c",
+   "#ffffff"
+  ],
+  "Chapecoense AF": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Mirassol FC": [
+   "#ffd700",
+   "#007a3d"
+  ],
+  "Fortaleza": [
+   "#0f3b8f",
+   "#e30613"
+  ],
+  "Ceará": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Juventude": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Sport Recife": [
+   "#c8102e",
+   "#111111"
+  ],
+  "Goiás GO": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Cuiabá MT": [
+   "#008b3e",
+   "#fcd116"
+  ],
+  "América MG": [
+   "#00843d",
+   "#111111"
+  ],
+  "Criciúma SC": [
+   "#fcd116",
+   "#111111"
+  ],
+  "Avaí SC": [
+   "#0050a0",
+   "#ffffff"
+  ],
+  "Paysandu PA": [
+   "#00a0e3",
+   "#ffffff"
+  ],
+  "Atlético Goianiense": [
+   "#c8102e",
+   "#111111"
+  ],
+  "Vila Nova GO": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "Ferroviária SP": [
+   "#7b1e3a",
+   "#ffffff"
+  ],
+  "River Plate": [
+   "#ffffff",
+   "#e30613"
+  ],
+  "Boca Juniors": [
+   "#003b8e",
+   "#fcd116"
+  ],
+  "Racing Club": [
+   "#7cc4f2",
+   "#ffffff"
+  ],
+  "Independiente": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "San Lorenzo": [
+   "#002d72",
+   "#e2001a"
+  ],
+  "Estudiantes": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Vélez Sarsfield": [
+   "#ffffff",
+   "#1d4fa0"
+  ],
+  "Newell's Old Boys": [
+   "#e2001a",
+   "#111111"
+  ],
+  "Rosario Central": [
+   "#003b8e",
+   "#fcd116"
+  ],
+  "Lanús": [
+   "#7a1c2e",
+   "#ffffff"
+  ],
+  "Talleres de Córdoba": [
+   "#002d72",
+   "#ffffff"
+  ],
+  "Huracán": [
+   "#ffffff",
+   "#e2001a"
+  ],
+  "Argentinos Juniors": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Belgrano de Córdoba": [
+   "#7cc4f2",
+   "#ffffff"
+  ],
+  "Gimnasia de La Plata": [
+   "#ffffff",
+   "#002d72"
+  ],
+  "Banfield": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Defensa y Justicia": [
+   "#fcd116",
+   "#00843d"
+  ],
+  "Tigre": [
+   "#002d72",
+   "#e2001a"
+  ],
+  "Atlético Nacional": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Millonarios": [
+   "#002d72",
+   "#ffffff"
+  ],
+  "América de Cali": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Deportivo Cali": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Independiente Medellín": [
+   "#e2001a",
+   "#002d72"
+  ],
+  "Atlético Junior": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Santa Fe": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "CF América": [
+   "#fcd116",
+   "#002d72"
+  ],
+  "Deportivo Guadalajara": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Cruz Azul": [
+   "#004b9c",
+   "#ffffff"
+  ],
+  "Pumas UNAM": [
+   "#002d62",
+   "#c1a26c"
+  ],
+  "UANL Tigres": [
+   "#fcb813",
+   "#003b8e"
+  ],
+  "CF Monterrey": [
+   "#002d72",
+   "#ffffff"
+  ],
+  "Deportivo Toluca": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Club León": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Santos Laguna": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "CF Pachuca": [
+   "#002d72",
+   "#ffffff"
+  ],
+  "Atlas Guadalajara": [
+   "#e2001a",
+   "#111111"
+  ],
+  "Inter Miami CF": [
+   "#f7b5cd",
+   "#111111"
+  ],
+  "Los Angeles FC": [
+   "#111111",
+   "#c39e6d"
+  ],
+  "Los Angeles Galaxy": [
+   "#ffffff",
+   "#00245d"
+  ],
+  "Seattle Sounders": [
+   "#5d9741",
+   "#005595"
+  ],
+  "Atlanta United FC": [
+   "#80000a",
+   "#111111"
+  ],
+  "New York City FC": [
+   "#6cace4",
+   "#041e42"
+  ],
+  "New York RB": [
+   "#ffffff",
+   "#ba0c2f"
+  ],
+  "Toronto FC": [
+   "#b81137",
+   "#ffffff"
+  ],
+  "Columbus Crew": [
+   "#fedd00",
+   "#111111"
+  ],
+  "Portland Timbers": [
+   "#004812",
+   "#d69a00"
+  ],
+  "FC Cincinnati": [
+   "#003087",
+   "#fe5000"
+  ],
+  "Orlando City": [
+   "#633492",
+   "#ffffff"
+  ],
+  "Philadelphia Union": [
+   "#071b2c",
+   "#b38707"
+  ],
+  "Chicago Fire": [
+   "#af2626",
+   "#141f46"
+  ],
+  "D.C. United": [
+   "#111111",
+   "#ef3e42"
+  ],
+  "Kashima Antlers": [
+   "#b71c30",
+   "#002d62"
+  ],
+  "Urawa Red Diamonds": [
+   "#e6002d",
+   "#ffffff"
+  ],
+  "Kawasaki Frontale": [
+   "#23b5e8",
+   "#111111"
+  ],
+  "Yokohama F. Marinos": [
+   "#004098",
+   "#ffffff"
+  ],
+  "Vissel Kobe": [
+   "#a50034",
+   "#ffffff"
+  ],
+  "Gamba Osaka": [
+   "#0062a8",
+   "#111111"
+  ],
+  "Sanfrecce Hiroshima": [
+   "#5d2b8f",
+   "#ffffff"
+  ],
+  "Nagoya Grampus": [
+   "#d80c18",
+   "#ffffff"
+  ],
+  "FC Tokyo": [
+   "#003c8c",
+   "#e30613"
+  ],
+  "Cerezo Osaka": [
+   "#ec5f8c",
+   "#002d62"
+  ],
+  "Al Ahly SC": [
+   "#c8102e",
+   "#ffffff"
+  ],
+  "Zamalek": [
+   "#ffffff",
+   "#c8102e"
+  ],
+  "Pyramids FC": [
+   "#0f2c5c",
+   "#ffffff"
+  ],
+  "Wydad AC": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Raja Casablanca": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "RS Berkane": [
+   "#f58220",
+   "#111111"
+  ],
+  "MC Alger": [
+   "#e2001a",
+   "#00843d"
+  ],
+  "JS Kabylie": [
+   "#fcd116",
+   "#00843d"
+  ],
+  "CR Bélouizdad": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "USM Alger": [
+   "#e2001a",
+   "#111111"
+  ],
+  "ES Sétif": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Sydney FC": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "Melbourne Victory": [
+   "#002d62",
+   "#ffffff"
+  ],
+  "Melbourne City FC": [
+   "#6cace4",
+   "#ffffff"
+  ],
+  "Western Sydney Wanderers": [
+   "#c8102e",
+   "#111111"
+  ],
+  "Auckland FC": [
+   "#111111",
+   "#ffffff"
+  ],
+  "Wellington Phoenix": [
+   "#fcd116",
+   "#111111"
+  ],
+  "Shanghai Port FC": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Shanghai Shenhua": [
+   "#003b8e",
+   "#ffffff"
+  ],
+  "Beijing Guoan": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Shandong Taishan": [
+   "#f58220",
+   "#ffffff"
+  ],
+  "Chengdu Rongcheng": [
+   "#e2001a",
+   "#ffffff"
+  ],
+  "Fortaleza EC": [
+   "#0f3b8f",
+   "#e30613"
+  ],
+  "Ceará SC": [
+   "#111111",
+   "#ffffff"
+  ],
+  "EC Juventude": [
+   "#00843d",
+   "#ffffff"
+  ],
+  "Sport Club do Recife": [
+   "#c8102e",
+   "#111111"
+  ],
+  "Oxford United FC": [
+   "#ffd700",
+   "#0b2a5b"
+  ],
+  "Leicester City FC": [
+   "#003090",
+   "#fdbe11"
+  ]
+ },
+ "rename": {
+  "CA Mineiro": "Atlético Mineiro",
+  "CA Paranaense": "Athletico Paranaense",
+  "SC Corinthians Paulista": "Corinthians",
+  "CR Flamengo": "Flamengo",
+  "SE Palmeiras": "Palmeiras",
+  "CR Vasco da Gama": "Vasco da Gama",
+  "Grêmio FBPA": "Grêmio",
+  "SC Internacional": "Internacional",
+  "Botafogo FR": "Botafogo",
+  "Fluminense FC": "Fluminense",
+  "Cruzeiro EC": "Cruzeiro",
+  "EC Bahia": "Bahia",
+  "EC Vitória": "Vitória",
+  "Coritiba FBC": "Coritiba",
+  "Chapecoense AF": "Chapecoense",
+  "Santos FC": "Santos",
+  "São Paulo FC": "São Paulo",
+  "Mirassol FC": "Mirassol",
+  "RB Bragantino": "Red Bull Bragantino",
+  "Clube do Remo": "Remo"
+ },
+ "sameClub": {
+  "Athletico Paranaense": "CA Paranaense",
+  "Coritiba PR": "Coritiba FBC",
+  "Chapecoense": "Chapecoense AF",
+  "Remo PA": "Clube do Remo",
+  "Racing Santander": "Real Racing Club de Santander",
+  "Deportivo La Coruña": "RC Deportivo La Coruña",
+  "ESTAC Troyes": "ES Troyes AC",
+  "Cardiff City": "Cardiff City FC",
+  "Lincoln City": "Lincoln City FC",
+  "Bolton Wanderers": "Bolton Wanderers FC"
+ },
+ "shortName": {
+  "Vasco da Gama": "Vasco",
+  "CR Brasil AL": "CRB",
+  "Red Bull Bragantino": "Bragantino",
+  "Atlético Mineiro": "Atlético-MG",
+  "Athletico Paranaense": "Athletico-PR",
+  "Atlético Goianiense": "Atlético-GO",
+  "America MG": "América-MG",
+  "América MG": "América-MG",
+  "Athletic MG": "Athletic-MG"
+ }
+}

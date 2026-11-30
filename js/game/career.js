@@ -8,9 +8,19 @@
     rng: null,
 
     // ---------------- Criação ----------------
+    // mundo da carreira: mesmo mundo que o jogador viu ao escolher o clube, com elencos do país dele carregados
+    makeWorld(o) {
+      const probe = DB.createWorld(o.seed, 2026, { mode: o.worldMode });
+      const c = probe.clubs[o.clubId];
+      const focus = c ? [c.nat] : [];
+      const world = DB.createWorld(o.seed, 2026, { mode: o.worldMode, focus });
+      if (world.clubs[o.clubId]) DB.ensureSquad(world, o.clubId);
+      return world;
+    },
+
     newPlayerCareer(o) {
-      const seed = o.seed || (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-      const world = DB.createWorld(seed, 2026);
+      const seed = o.seed = o.seed || (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+      const world = Career.makeWorld(o);
       const rng = FC.makeRng(seed ^ 0x9e3779b9);
       const club = world.clubs[o.clubId];
       const age = U.clamp(o.age | 0, 16, 23);
@@ -25,8 +35,9 @@
       club.playerIds.push(p.id);
       DB.assignNumbers(world, club);
       if (o.num) Career.setNumber(p, o.num, world);
+      DB.ensureNationalPools(world, rng, [o.nat]);
       const save = {
-        v: 1, mode: 'player', created: Date.now(), world, rngState: 0,
+        v: 3, mode: 'player', created: Date.now(), world, rngState: 0,
         user: { pid: p.id, clubId: club.id, xp: 0, points: 0, training: 1, money: 0, awards: [], trophies: [], history: [], calls: 0, offers: [], pending: null, retired: false, lastRating: null, ratings: [] },
         inbox: []
       };
@@ -37,12 +48,12 @@
     },
 
     newManagerCareer(o) {
-      const seed = o.seed || (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-      const world = DB.createWorld(seed, 2026);
+      const seed = o.seed = o.seed || (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+      const world = Career.makeWorld(o);
       const rng = FC.makeRng(seed ^ 0x51ed270b);
       const club = world.clubs[o.clubId];
       const save = {
-        v: 1, mode: 'manager', created: Date.now(), world, rngState: 0,
+        v: 3, mode: 'manager', created: Date.now(), world, rngState: 0,
         user: { name: o.name, nat: o.nat, age: o.age || 40, clubId: club.id, rep: Math.round(U.clamp(club.rep * 0.55 + 15, 20, 70)), confidence: 60, objective: null,
           lineup: null, instructions: {}, listed: [], offers: [], jobOffers: [], history: [], trophies: [], fired: false, record: { w: 0, d: 0, l: 0 } },
         inbox: []
@@ -78,6 +89,13 @@
       Career.save = save;
       Career.rng = rng || FC.makeRng(save.rngState || 12345);
       if (!rng && save.rngState) Career.rng.setState(save.rngState);
+      // carreiras salvas antes do banco mundial continuam (mundo fictício, calendário novo)
+      const W = save.world;
+      if (W && W.season && W.season.v !== 3) {
+        Season.migrate(W, Career.rng);
+        save.v = 3;
+      }
+      if (W && !W.runnersUp) W.runnersUp = {};
     },
 
     persist() {
@@ -99,26 +117,33 @@
     slot() { const S = Career.save.world.season; return S.slots[S.idx]; },
 
     slotLabel(slot) {
-      const S = Career.save.world.season;
+      const S = Career.save.world.season, W = Career.save.world;
       if (!slot) return '';
       if (slot.t === 'L') return 'Rodada ' + (slot.i + 1) + ' de ' + S.R;
-      if (slot.t === 'C') return 'Copas continentais — ' + Season.cupRoundName(16, slot.r);
-      if (slot.t === 'INT') return 'Data FIFA — jogos de seleções';
-      if (slot.t === 'CWC') return FC.COMPETITIONS.cwc.name + ' — ' + Season.cupRoundName(8, slot.r);
-      if (slot.t === 'WC') return FC.COMPETITIONS.wc.name + ' — ' + Season.cupRoundName(16, slot.r);
+      if (slot.t === 'INT') return 'Data FIFA — convocações';
       if (slot.t === 'END') return 'Fim de temporada';
+      if (slot.t === 'C') {
+        const fx = Career.userFixture(slot);
+        const it = fx ? slot.items.find((x) => x.c === fx.comp) : slot.items[0];
+        const inst = it && S.comps[it.c];
+        if (!inst) return 'Competições';
+        const base = FC.Comps.name(W, it.c) + ' — ' + FC.Comps.label(W, inst, it.s, it.md);
+        const others = slot.items.map((x) => x.c).filter((c, i, a) => a.indexOf(c) === i).length - 1;
+        return (slot.nat && !fx ? 'Data FIFA · ' : '') + base + (others > 0 && !fx ? ` (+${others})` : '');
+      }
       return '';
     },
 
     compName(comp) {
-      if (FC.COMPETITIONS[comp]) return FC.COMPETITIONS[comp].name;
-      const L = Career.save.world.leagues[comp];
+      const W = Career.save.world;
+      if (FC.Comps.def(W, comp)) return FC.Comps.name(W, comp);
+      const L = W.leagues[comp];
       return L ? L.name : comp;
     },
 
     userTeamIdFor(slot) {
       const s = Career.save;
-      if (slot && slot.t === 'WC') {
+      if (slot && slot.nat) {
         if (s.mode !== 'player') return null;
         const p = Career.userPlayer();
         return 'NAT_' + p.nat;
@@ -126,17 +151,16 @@
       return s.user.clubId;
     },
 
-    userFixture() {
-      const slot = Career.slot();
+    userFixture(slotArg) {
+      const slot = slotArg || Career.slot();
       if (!slot || slot.t === 'END' || slot.t === 'INT') return null;
       const W = Career.save.world;
-      Season.ensureLateCups(W, Career.rng, slot);
       const tid = Career.userTeamIdFor(slot);
       if (!tid) return null;
-      const fxs = Season.slotFixtures(W, slot);
+      const fxs = Season.slotFixtures(W, slot, Career.rng);
       const fx = fxs.find((f) => Season.fxTeams(f).indexOf(tid) >= 0 && !f.m.done);
       if (!fx) return null;
-      if (slot.t === 'WC') {
+      if (slot.nat) {
         const ids = DB.nationSquadIds(W, tid.slice(4));
         if (ids.indexOf(Career.save.user.pid) < 0) return null;
       }
@@ -235,7 +259,7 @@
       };
       const slots = FC.FORMATIONS[lineup.formation];
       return {
-        id: club.id, name: club.name, short: club.short, c1: club.c1, c2: club.c2, isNation: !!club.isNation,
+        id: club.id, name: club.name, short: club.short, c1: club.c1, c2: club.c2, isNation: !!club.isNation, kits: DB.kitsOf(club),
         formation: lineup.formation, tactics: Object.assign({ mentality: 1, marking: 0, pressing: 1 }, club.tactics || {}),
         players: lineup.xi.map((id, i) => mk(id, slots[i][0])).filter(Boolean),
         bench: lineup.bench.map((id) => mk(id, null)).filter(Boolean),
@@ -248,11 +272,13 @@
       const s = Career.save, W = s.world;
       const fx = Career.userFixture(); if (!fx) return null;
       const [hid, aid] = Season.fxTeams(fx);
+      [hid, aid].forEach((id) => { if (W.clubs[id]) DB.ensureSquad(W, id); });
       const slot = Career.slot();
       const userTeam = Career.userTeamIdFor(slot);
       const userSide = hid === userTeam ? 0 : 1;
       const lh = Career.lineupFor(hid), la = Career.lineupFor(aid);
-      const info = { fx, hid, aid, userSide, lineups: [lh, la], comp: Career.compName(fx.comp), round: fx.kind === 'league' ? 'Rodada ' + (fx.round + 1) : Season.cupRoundName(fx.comp === 'cwc' ? 8 : 16, fx.round), neutral: fx.comp === 'wc' || fx.comp === 'cwc' };
+      const info = { fx, hid, aid, userSide, lineups: [lh, la], comp: Career.compName(fx.comp), round: fx.kind === 'league' ? 'Rodada ' + (fx.round + 1) : FC.Comps.label(W, W.season.comps[fx.comp], fx.stage, fx.md),
+        neutral: !!fx.m.neutral, knockout: Season.fxOpts(W, fx).knockout };
       if (s.mode === 'player') {
         const st = Career.playerStatus(fx);
         info.status = st;
@@ -301,7 +327,7 @@
       let lineups = info.lineups.map((l) => U.deepClone(l));
       let enter = 0;
       if (s.mode === 'player' && info.status.code === 'bench') enter = Career.benchDecision();
-      const res = FC.QuickSim.match(W, rng, home, away, { homeLineup: lineups[0], awayLineup: lineups[1], knockout: info.fx.kind === 'cup', neutral: info.neutral });
+      const res = FC.QuickSim.match(W, rng, home, away, { homeLineup: lineups[0], awayLineup: lineups[1], knockout: info.knockout, neutral: info.neutral });
       if (s.mode === 'player') {
         const pid = s.user.pid;
         const side = info.userSide;
@@ -331,6 +357,10 @@
     finishUserMatch(info, res) {
       const s = Career.save, W = s.world, rng = Career.rng;
       Season.applyResult(W, rng, info.fx, res);
+      if (info.fx.kind === 'comp' && W.season.comps[info.fx.comp] && W.season.comps[info.fx.comp].kind === 'nation') {
+        s.user.natComps = s.user.natComps || [];
+        if (s.user.natComps.indexOf(info.fx.comp) < 0) s.user.natComps.push(info.fx.comp);
+      }
       const my = info.userSide === 0 ? res.hg : res.ag, op = info.userSide === 0 ? res.ag : res.hg;
       const report = { res, my, op, lines: [] };
       if (s.mode === 'player') {
@@ -352,12 +382,12 @@
       } else {
         const u = s.user;
         if (my > op) u.record.w++; else if (my < op) u.record.l++; else u.record.d++;
-        if (info.fx.kind === 'league' || info.fx.comp === 'cwc' || info.fx.comp.startsWith('eu') || info.fx.comp.startsWith('sa')) {
+        if (info.fx.kind === 'league' || info.fx.kind === 'comp') {
           const myS = DB.teamStrength(W, DB.club(W, info.userSide === 0 ? info.hid : info.aid), info.lineups[info.userSide]);
           const opS = DB.teamStrength(W, DB.club(W, info.userSide === 0 ? info.aid : info.hid), info.lineups[1 - info.userSide]);
           const fav = myS - opS;
           let d = my > op ? 3 - fav * 0.12 : my === op ? 0.5 - fav * 0.1 : -3 - fav * 0.15;
-          if (info.fx.kind === 'cup' && my < op) d -= 2;
+          if (info.fx.kind === 'comp' && my < op) d -= 1;
           u.confidence = Math.round(U.clamp(u.confidence + U.clamp(d, -8, 8), 0, 100));
           u.rep = Math.round(U.clamp(u.rep + (my > op ? 0.25 : my < op ? -0.15 : 0), 5, 99) * 100) / 100;
         }
@@ -396,17 +426,19 @@
       const slot = Career.slot();
       Season.processSlot(W, rng, { userClubId: s.mode === 'manager' ? s.user.clubId : null, userLineup: s.mode === 'manager' ? () => { Career.validateLineup(); return U.deepClone(s.user.lineup); } : null });
       report = report || { lines: [] };
-      if (slot.t === 'INT') Career.internationalWindow(report);
+      if (slot.t === 'INT' || (slot.nat && !report.playedNation)) Career.internationalWindow(report, slot);
       if (s.mode === 'player') Career.playerWeek(report, slot);
       else Career.managerWeek(report, slot);
       // eliminação/título em copas
-      for (const cid in W.season.cups) {
-        const cup = W.season.cups[cid];
-        const tid = cid === 'wc' && s.mode === 'player' ? 'NAT_' + Career.userPlayer().nat : s.user.clubId;
+      for (const cid in W.season.comps) {
+        const cup = W.season.comps[cid];
+        const natC = cup.kind === 'nation';
+        if (natC && s.mode !== 'player') continue;
+        const tid = natC ? 'NAT_' + Career.userPlayer().nat : s.user.clubId;
         if (cup.winner === tid && !cup._userNoted) {
           cup._userNoted = true;
-          const name = FC.COMPETITIONS[cid].name;
-          if (cid !== 'wc' || DB.nationSquadIds(W, tid.slice(4)).indexOf(s.user.pid) >= 0) {
+          const name = FC.Comps.name(W, cid);
+          if (!natC || (s.user.natComps || []).indexOf(cid) >= 0) {
             (s.user.trophies = s.user.trophies || []).push({ name, year: W.season.year });
             Career.msg('CAMPEÃO: ' + name + '!', 'Título conquistado! A conquista foi registrada no seu histórico.');
             report.lines.push('Título conquistado: ' + name + '!');
@@ -425,8 +457,19 @@
     },
 
     // jogo do usuário não acontece neste slot (ou é data FIFA)
+    // avança também as datas seguintes de copas em que o usuário não joga (até a próxima rodada da liga ou jogo dele)
     advanceNoMatch() {
-      return Career.afterSlot({ lines: [] });
+      const rep = Career.afterSlot({ lines: [] });
+      let guard = 0;
+      while (guard++ < 30) {
+        const slot = Career.slot();
+        if (!slot || slot.t !== 'C' || rep.fired) break;
+        if (Career.userFixture(slot)) break;
+        if (slot.nat && Career.save.mode === 'player' && DB.nationSquadIds(Career.save.world, Career.userPlayer().nat).indexOf(Career.save.user.pid) >= 0) break;
+        const r2 = Career.afterSlot({ lines: [] });
+        r2.lines.forEach((l) => { if (rep.lines.indexOf(l) < 0) rep.lines.push(l); });
+      }
+      return rep;
     },
 
     playerWeek(report, slot) {
@@ -458,7 +501,7 @@
       const club = W.clubs[p.clubId];
       const avgR = s.user.ratings.length ? s.user.ratings.reduce((a, b) => a + b, 0) / s.user.ratings.length : 6.3;
       const perf = (avgR - 6.4) * 0.5 + p.s.goals * 0.03;
-      const cands = Object.values(W.clubs).filter((c) => c.id !== club.id && c.leagueId !== 'SAM' && Math.abs(Season.clubAvg(W, c) - p.ovr) < 7 + perf * 5);
+      const cands = Object.values(W.clubs).filter((c) => c.id !== club.id && c.leagueId !== 'SAM' && Math.abs(Season.clubLevel(W, c) - p.ovr) < 7 + perf * 5);
       rng.shuffle(cands);
       let n = 0;
       for (const c of cands) {
@@ -472,7 +515,7 @@
       }
       // garantia: se o contrato acabou, sempre há pelo menos 2 propostas
       if (when === 'fim' && p.contract <= W.year && !s.user.offers.some((o) => o.renewal)) {
-        const low = Object.values(W.clubs).filter((c) => c.leagueId !== 'SAM' && c.id !== club.id && Season.clubAvg(W, c) <= p.ovr + 2).sort(() => rng() - 0.5).slice(0, 2);
+        const low = Object.values(W.clubs).filter((c) => c.leagueId !== 'SAM' && c.id !== club.id && Season.clubLevel(W, c) <= p.ovr + 2).sort(() => rng() - 0.5).slice(0, 2);
         low.forEach((c) => {
           if (s.user.offers.some((o) => o.clubId === c.id)) return;
           s.user.offers.push({ clubId: c.id, wage: Math.round(DB.fairWage(p, W.leagues[c.leagueId].wealth) / 100) * 100, years: 2, fee: 0 });
@@ -493,6 +536,7 @@
         return 'Contrato renovado!';
       }
       const c = W.clubs[o.clubId];
+      DB.ensureSquad(W, c);
       if (W.season.slots[W.season.idx] && W.season.slots[W.season.idx].t === 'END' || u.seasonEndPhase) {
         Season.transfer(W, p, c.id, p.contract > W.year ? o.fee : 0, o.wage, o.years);
         u.clubId = c.id; u.offers = [];
@@ -507,9 +551,15 @@
       return 'Acordo fechado! Você se muda para o ' + c.name + ' ao fim da temporada.';
     },
 
-    internationalWindow(report) {
+    internationalWindow(report, slot) {
       const s = Career.save, W = s.world, rng = Career.rng;
       if (s.mode !== 'player') return;
+      if (slot && slot.nat) {
+        const p0 = Career.userPlayer();
+        const called = DB.nationSquadIds(W, p0.nat).indexOf(p0.id) >= 0;
+        report.lines.push(called ? 'Data FIFA: sua seleção não jogou nesta data.' : 'Você não foi convocado nesta data FIFA.');
+        return;
+      }
       const p = Career.userPlayer();
       const ids = DB.nationSquadIds(W, p.nat);
       if (ids.indexOf(p.id) >= 0 && p.injury <= 0) {
@@ -624,6 +674,7 @@
     acceptJob(clubId) {
       const s = Career.save, W = s.world, u = s.user;
       const c = W.clubs[clubId]; if (!c) return;
+      DB.ensureSquad(W, c);
       u.clubId = clubId; u.fired = false; u.confidence = 60; u.jobOffers = []; u.listed = []; u.offers = [];
       u.instructions = {};
       u.objective = Career.boardObjective(W, c);
@@ -679,6 +730,7 @@
         p.value = DB.marketValue(p);
         if (u.pending) {
           const c = W.clubs[u.pending.clubId];
+          DB.ensureSquad(W, c);
           Season.transfer(W, p, c.id, u.pending.fee || 0, u.pending.wage, u.pending.years);
           u.clubId = c.id; out.lines.push('Você agora joga no ' + c.name + '.'); u.pending = null;
         }

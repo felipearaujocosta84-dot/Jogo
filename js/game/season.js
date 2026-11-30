@@ -6,8 +6,22 @@
 
   // ---------------- Simulação rápida (resultado estatístico) ----------------
   const QuickSim = {
+    // resultado só pela força (clubes cujo elenco ainda não foi carregado)
+    lite(world, rng, home, away, opts) {
+      const sH = (DB.isLite(world, home) ? DB.liteStrength(world, home) : DB.teamStrength(world, home)) + (opts.neutral ? 0 : 1.6);
+      const sA = DB.isLite(world, away) ? DB.liteStrength(world, away) : DB.teamStrength(world, away);
+      const lamH = U.clamp(1.32 * Math.exp((sH - sA) / 15), 0.15, 4.6), lamA = U.clamp(1.08 * Math.exp((sA - sH) / 15), 0.12, 4.2);
+      const hg = rng.poisson(lamH), ag = rng.poisson(lamA);
+      const res = { hg, ag, events: [], cards: [], injuries: [], ratings: {}, lineups: [null, null], subs: [[], []], sim: true, lite: true };
+      if (opts.knockout && hg === ag) res.pen = rng() < 0.5 + (sH - sA) / 60 ? 0 : 1;
+      return res;
+    },
     match(world, rng, home, away, opts) {
       opts = opts || {};
+      if (DB.isLite(world, home) || DB.isLite(world, away)) {
+        if (!opts.homeLineup && !opts.awayLineup) return QuickSim.lite(world, rng, home, away, opts);
+        if (!home.isNation) DB.ensureSquad(world, home); if (!away.isNation) DB.ensureSquad(world, away);
+      }
       const lh = opts.homeLineup || DB.autoLineup(world, home);
       const la = opts.awayLineup || DB.autoLineup(world, away);
       const sH = DB.teamStrength(world, home, lh) + (opts.neutral ? 0 : 1.6);
@@ -102,79 +116,74 @@
 
     isWorldCupYear(year) { const c = FC.COMPETITIONS.wc; return year >= c.firstYear && (year - c.firstYear) % c.everyYears === 0; },
 
-    // Cria a nova temporada inteira (ligas, copas e calendário)
+    // Cria a nova temporada inteira (ligas, competições e calendário)
     start(world, rng, userLeagueId) {
-      const S = { year: world.year, idx: 0, slots: [], leagues: {}, cups: {}, userLeague: userLeagueId, log: [] };
+      const S = { v: 3, year: world.year, idx: 0, slots: [], leagues: {}, comps: {}, userLeague: userLeagueId, log: [] };
       for (const id in world.leagues) {
         const L = world.leagues[id];
         if (L.noLeague) continue;
         S.leagues[id] = { rounds: Season.roundRobin(L.clubIds, rng), played: 0 };
       }
-      // copas continentais
-      for (const cid of ['eu1', 'eu2', 'sa1', 'sa2']) {
-        const teams = Season.qualifiers(world, cid);
-        S.cups[cid] = Season.newCup(cid, rng.shuffle(teams.slice()));
+      // competições do catálogo que acontecem nesta temporada
+      const used = new Set();
+      for (const def of FC.Comps.defs(world)) {
+        try {
+          const inst = FC.Comps.create(world, rng, def, def.family === 'cont' ? used : null);
+          if (inst) S.comps[def.id] = inst;
+        } catch (e) { console.warn('Competição ignorada', def.id, e); }
       }
-      // calendário guiado pela liga do usuário
-      const R = S.leagues[userLeagueId].rounds.length;
-      const cupAt = [0.22, 0.45, 0.68, 0.88].map((f) => Math.floor(R * f));
-      const intAt = [0.15, 0.56, 0.8].map((f) => Math.floor(R * f));
+      // calendário: rodadas da liga do usuário + datas das competições
+      const R = S.leagues[userLeagueId] ? S.leagues[userLeagueId].rounds.length : 38;
+      const dates = {};
+      const FAM = { super: 0, cup: 1, cont: 2, cont2: 3, world: 4, nat: 5 };
+      for (const cid in S.comps) {
+        const def = FC.Comps.def(world, cid);
+        let prevQ = -1;
+        for (const it of S.comps[cid].sched) {
+          // rodadas seguidas da mesma competição sempre em datas diferentes
+          const q = Math.max(Math.round(it.f * 80) / 80, prevQ + 1 / 80);
+          prevQ = q; it.q = q;
+          const key = q.toFixed(4) + '|' + def.family;
+          (dates[key] = dates[key] || { t: 'C', f: q, fam: def.family, items: [] }).items.push({ c: cid, s: it.s, md: it.md });
+        }
+      }
+      const list = Object.values(dates).sort((x, y) => x.f - y.f || FAM[x.fam] - FAM[y.fam]);
+      const hasNat = list.some((d) => d.fam === 'nat' && d.f < 1);
+      const intAt = hasNat ? [] : [0.15, 0.56, 0.8];
+      let di = 0;
       for (let i = 0; i < R; i++) {
+        const fi = i / R;
+        while (di < list.length && list[di].f < fi) S.slots.push(Season.dateSlot(list[di++]));
         S.slots.push({ t: 'L', i });
-        const c = cupAt.indexOf(i); if (c >= 0) S.slots.push({ t: 'C', r: c });
-        if (intAt.indexOf(i) >= 0) S.slots.push({ t: 'INT' });
+        for (const f of intAt) if (Math.floor(R * f) === i) S.slots.push({ t: 'INT' });
       }
-      S.slots.push({ t: 'CWC', r: 0 }, { t: 'CWC', r: 1 }, { t: 'CWC', r: 2 });
-      if (Season.isWorldCupYear(world.year)) for (let r = 0; r < 4; r++) S.slots.push({ t: 'WC', r });
+      while (di < list.length) S.slots.push(Season.dateSlot(list[di++]));
       S.slots.push({ t: 'END' });
       S.R = R;
       world.season = S;
       return S;
     },
+    dateSlot(d) { return { t: 'C', f: d.f, fam: d.fam, nat: d.fam === 'nat', items: d.items }; },
 
-    qualifiers(world, cid) {
-      const comp = FC.COMPETITIONS[cid];
-      const res = [];
-      const prev = world.lastTables || {};
-      const take = (lgId, from, count) => {
-        const L = world.leagues[lgId]; if (!L) return;
-        let order = prev[lgId] && !L.noLeague ? prev[lgId].slice() : L.clubIds.slice().sort((a, b) => world.clubs[b].rep - world.clubs[a].rep);
-        order = order.filter((id) => world.clubs[id] && world.clubs[id].leagueId === lgId);
-        order.slice(from, from + count).forEach((id) => res.push(id));
-      };
-      if (cid === 'eu1' || cid === 'sa1') for (const lg in comp.slots) take(lg, 0, comp.slots[lg]);
-      if (cid === 'eu2') for (const lg in comp.slots) take(lg, FC.COMPETITIONS.eu1.slots[lg] || 0, comp.slots[lg]);
-      if (cid === 'sa2') { take('BRA1', 8, 8); take('SAM', 8, 8); }
-      return res.slice(0, comp.size);
+    // temporadas antigas (antes do banco mundial): mantém a liga em andamento e reinicia o calendário das copas
+    migrate(world, rng) {
+      const S = world.season;
+      if (!S || S.v === 3) return false;
+      world.v = 3; world.mode = world.mode || 'fictional'; world.runnersUp = world.runnersUp || {};
+      for (const id in world.clubs) { const c = world.clubs[id]; if (!c.kits) c.kits = DB.makeKits(c.c1, c.c2, rng); if (c.playerIds.length) c.full = true; if (!c.str) c.str = Math.round(Season.clubAvg(world, c)); }
+      const done = S.slots.slice(0, S.idx).filter((x) => x.t === 'L').length;
+      const slots = [];
+      for (let i = done; i < S.R; i++) slots.push({ t: 'L', i });
+      slots.push({ t: 'END' });
+      world.season = { v: 3, year: S.year, idx: 0, slots, leagues: S.leagues, comps: {}, userLeague: S.userLeague, log: S.log || [], R: S.R };
+      world.news.push({ y: world.year, t: 'Atualização 3.0: as copas desta temporada foram encerradas. Na próxima temporada começa o novo calendário com todas as competições.' });
+      return true;
     },
 
-    newCup(id, teams) {
-      const ties = [];
-      for (let i = 0; i + 1 < teams.length; i += 2) ties.push({ a: teams[i], b: teams[i + 1], done: false });
-      return { id, teams: teams.slice(), rounds: [ties], winner: null, scorers: {} };
-    },
-
+    ensureLateCups() {},
     cupRoundName(size, r) {
       const n = size / Math.pow(2, r);
       return n === 16 ? 'Oitavas de final' : n === 8 ? 'Quartas de final' : n === 4 ? 'Semifinal' : n === 2 ? 'Final' : 'Rodada ' + (r + 1);
-    },
-
-    // Prepara copas que dependem do fim da liga (Mundial de Clubes, Copa do Mundo)
-    ensureLateCups(world, rng, slot) {
-      const S = world.season;
-      if (slot.t === 'CWC' && !S.cups.cwc) {
-        const list = [];
-        const add = (id) => { if (id && world.clubs[id] && list.indexOf(id) < 0) list.push(id); };
-        ['eu1', 'sa1', 'eu2', 'sa2'].forEach((c) => add(S.cups[c].winner));
-        ['KSA1', 'USA1', 'ENG1', 'BRA1', 'ESP1'].forEach((lg) => { const t = Season.table(world, lg); if (t[0]) add(t[0].id); });
-        const byRep = Object.values(world.clubs).filter((c) => !c.isNation).sort((a, b) => b.rep - a.rep);
-        for (const c of byRep) { if (list.length >= 8) break; add(c.id); }
-        S.cups.cwc = Season.newCup('cwc', rng.shuffle(list.slice(0, 8)));
-      }
-      if (slot.t === 'WC' && !S.cups.wc) {
-        const nats = Object.keys(FC.NATIONS).map((n) => ({ n, s: Season.nationStrength(world, n) })).sort((a, b) => b.s - a.s).slice(0, 16).map((o) => 'NAT_' + o.n);
-        S.cups.wc = Season.newCup('wc', rng.shuffle(nats));
-      }
     },
 
     nationStrength(world, nat) {
@@ -184,7 +193,7 @@
     },
 
     // Lista os jogos de um "slot" do calendário
-    slotFixtures(world, slot) {
+    slotFixtures(world, slot, rng) {
       const S = world.season, out = [];
       if (slot.t === 'L') {
         for (const lg in S.leagues) {
@@ -193,28 +202,31 @@
           for (let r = from; r < to; r++) LS.rounds[r].forEach((m) => out.push({ comp: lg, kind: 'league', round: r, m }));
         }
       } else if (slot.t === 'C') {
-        for (const c of ['eu1', 'eu2', 'sa1', 'sa2']) {
-          const cup = S.cups[c]; const ties = cup.rounds[slot.r];
-          if (ties) ties.forEach((m) => out.push({ comp: c, kind: 'cup', round: slot.r, m }));
+        for (const it of slot.items) {
+          const inst = S.comps[it.c]; if (!inst) continue;
+          const ms = FC.Comps.matches(world, rng || FC.makeRng(world.seed ^ S.idx), inst, it.s, it.md);
+          ms.forEach((m) => out.push({ comp: it.c, kind: 'comp', stage: it.s, md: it.md, m }));
         }
-      } else if (slot.t === 'CWC' || slot.t === 'WC') {
-        const cup = S.cups[slot.t === 'CWC' ? 'cwc' : 'wc'];
-        const ties = cup && cup.rounds[slot.r];
-        if (ties) ties.forEach((m) => out.push({ comp: cup.id, kind: 'cup', round: slot.r, m }));
       }
       return out;
     },
 
-    fxTeams(fx) { return fx.kind === 'league' ? [fx.m.h, fx.m.a] : [fx.m.a, fx.m.b]; },
+    fxTeams(fx) { return [fx.m.h, fx.m.a]; },
 
     // Aplica o resultado de uma partida ao mundo
     applyResult(world, rng, fx, res) {
       const [hid, aid] = Season.fxTeams(fx);
-      if (fx.kind === 'league') { fx.m.hg = res.hg; fx.m.ag = res.ag; }
-      else { fx.m.ga = res.hg; fx.m.gb = res.ag; if (res.pen !== undefined) fx.m.pen = res.pen; }
+      fx.m.hg = res.hg; fx.m.ag = res.ag;
+      if (res.pen !== undefined) fx.m.pen = res.pen;
       fx.m.done = true;
       const isLeague = fx.kind === 'league';
-      const cup = !isLeague ? world.season.cups[fx.comp] : null;
+      const cup = !isLeague ? world.season.comps[fx.comp] : null;
+      const natComp = cup && cup.kind === 'nation';
+      if (res.lite || !res.lineups[0] || !res.lineups[1]) {
+        // sem elenco carregado: só artilharia de quem existe
+        for (const e of res.events) { const p = e.pid && world.players[e.pid]; if (p && cup) cup.scorers[e.pid] = (cup.scorers[e.pid] || 0) + 1; }
+        return;
+      }
       const counted = new Set();
       for (let s = 0; s < 2; s++) {
         const lineup = res.lineups[s];
@@ -222,7 +234,7 @@
         for (const id of played) {
           const p = world.players[id]; if (!p) continue;
           counted.add(id);
-          if (fx.comp === 'wc') p.intl.caps++; else p.s.apps++;
+          if (natComp) p.intl.caps++; else p.s.apps++;
           const r = res.ratings[id] || 6.2;
           p.s.rsum += r;
           p.form = U.clamp(p.form * 0.6 + (r - 6.5) * 0.8, -2, 2);
@@ -238,12 +250,12 @@
         if (e.type !== 'goal' || !e.pid) continue;
         const p = world.players[e.pid];
         if (p) {
-          if (fx.comp === 'wc') p.intl.goals++; else p.s.goals++;
+          if (natComp) p.intl.goals++; else p.s.goals++;
           if (isLeague) p.s.lg = (p.s.lg || 0) + 1;
           if (cup) cup.scorers[e.pid] = (cup.scorers[e.pid] || 0) + 1;
         }
         const a = e.assist && world.players[e.assist];
-        if (a && fx.comp !== 'wc') a.s.assists++;
+        if (a && !natComp) a.s.assists++;
       }
       for (const c of res.cards) {
         const p = world.players[c.pid]; if (!p) continue;
@@ -257,24 +269,23 @@
       if (best && world.players[best]) world.players[best].s.motm++;
     },
 
-    // Avança fases das copas quando todos os jogos da rodada terminaram
+    // Avança fases das competições e registra campeões
     advanceCups(world, rng) {
       const S = world.season;
-      for (const cid in S.cups) {
-        const cup = S.cups[cid];
-        const last = cup.rounds[cup.rounds.length - 1];
-        if (!last.every((m) => m.done) || cup.winner) continue;
-        const winners = last.map((m) => (m.ga > m.gb ? m.a : m.gb > m.ga ? m.b : m.pen === 0 ? m.a : m.b));
-        if (winners.length === 1) {
-          cup.winner = winners[0];
-          const club = world.clubs[cup.winner];
-          const name = FC.COMPETITIONS[cid].name;
+      for (const cid in S.comps) {
+        const inst = S.comps[cid];
+        if (inst.winner) continue;
+        const ended = FC.Comps.settle(world, rng, inst);
+        if (ended && inst.winner) {
+          const name = FC.Comps.name(world, cid);
+          const club = world.clubs[inst.winner];
           if (club) club.trophies.push({ name, year: S.year });
-          S.log.push({ type: 'cup', comp: cid, winner: cup.winner });
-        } else {
-          const ties = [];
-          for (let i = 0; i + 1 < winners.length; i += 2) ties.push({ a: winners[i], b: winners[i + 1], done: false });
-          cup.rounds.push(ties);
+          world.champions[cid] = world.champions[cid] || [];
+          world.champions[cid].push({ year: S.year, id: inst.winner });
+          world.runnersUp = world.runnersUp || {};
+          (world.runnersUp[cid] = world.runnersUp[cid] || []).push({ year: S.year, id: inst.runnerUp });
+          S.log.push({ type: 'cup', comp: cid, winner: inst.winner });
+          world.news.push({ y: world.year, t: `${FC.Comps.teamName(world, inst.winner)} é campeão: ${name}` });
         }
       }
     },
@@ -284,13 +295,13 @@
       opts = opts || {};
       const S = world.season;
       const slot = S.slots[S.idx];
-      Season.ensureLateCups(world, rng, slot);
-      const fixtures = Season.slotFixtures(world, slot);
+      Season.catchUp(world, rng, slot);
+      const fixtures = Season.slotFixtures(world, slot, rng);
       for (const fx of fixtures) {
         if (fx.m.done) continue;
         const [hid, aid] = Season.fxTeams(fx);
         const home = DB.club(world, hid), away = DB.club(world, aid);
-        const o = { knockout: fx.kind === 'cup', neutral: fx.comp === 'wc' || fx.comp === 'cwc' || (fx.kind === 'cup' && S.cups[fx.comp].rounds.length === 4 && fx.round === 3) };
+        const o = Season.fxOpts(world, fx);
         if (opts.userLineup) {
           if (hid === opts.userClubId) o.homeLineup = opts.userLineup();
           if (aid === opts.userClubId) o.awayLineup = opts.userLineup();
@@ -313,6 +324,54 @@
       }
       S.idx++;
       return slot;
+    },
+
+    // garante que todas as competições terminem dentro da temporada
+    flushComps(world, rng) {
+      const S = world.season;
+      for (const cid in S.comps) {
+        const inst = S.comps[cid];
+        for (let pass = 0; pass < 3 && !inst.winner && !inst.done; pass++) {
+          for (const e of inst.sched) {
+            const ms = FC.Comps.matches(world, rng, inst, e.s, e.md).filter((m) => !m.done);
+            for (const m of ms) {
+              const fx = { comp: cid, kind: 'comp', stage: e.s, md: e.md, m };
+              Season.applyResult(world, rng, fx, QuickSim.match(world, rng, DB.club(world, m.h), DB.club(world, m.a), Season.fxOpts(world, fx)));
+            }
+            FC.Comps.settle(world, rng, inst);
+          }
+        }
+      }
+      Season.advanceCups(world, rng);
+    },
+
+    // rodadas anteriores que ficaram pendentes (ex.: fase montada depois) são simuladas antes desta data
+    catchUp(world, rng, slot) {
+      if (slot.t !== 'C') return;
+      const S = world.season;
+      for (const it of slot.items) {
+        const inst = S.comps[it.c]; if (!inst) continue;
+        for (const e of inst.sched) {
+          if (e.s === it.s && e.md === it.md) break;
+          if (e.s > it.s || (e.s === it.s && e.md >= it.md)) break;
+          const ms = FC.Comps.matches(world, rng, inst, e.s, e.md).filter((m) => !m.done);
+          for (const m of ms) {
+            const fx = { comp: it.c, kind: 'comp', stage: e.s, md: e.md, m };
+            const res = QuickSim.match(world, rng, DB.club(world, m.h), DB.club(world, m.a), Season.fxOpts(world, fx));
+            Season.applyResult(world, rng, fx, res);
+          }
+          if (ms.length) FC.Comps.settle(world, rng, inst);
+        }
+      }
+    },
+
+    // jogo único de mata-mata tem pênaltis; ida e volta decide no agregado (pênaltis só no fim da volta)
+    fxOpts(world, fx) {
+      if (fx.kind === 'league') return { knockout: false, neutral: false };
+      const inst = world.season.comps[fx.comp];
+      const S = inst && inst.stages[fx.stage];
+      const single = S && S.type === 'ko' && !fx.m.second && !(S.rounds.some((R) => R.ties.some((t) => t.legs.length === 2 && t.legs[0] === fx.m)));
+      return { knockout: !!single, neutral: !!fx.m.neutral };
     },
 
     table(world, lgId) {
@@ -345,7 +404,7 @@
     },
 
     cupScorers(world, cid, n) {
-      const cup = world.season.cups[cid]; if (!cup) return [];
+      const cup = world.season.comps[cid]; if (!cup) return [];
       return Object.keys(cup.scorers).map((id) => ({ p: world.players[id], g: cup.scorers[id] })).filter((o) => o.p).sort((a, b) => b.g - a.g).slice(0, n || 20);
     },
 
@@ -353,6 +412,7 @@
     finish(world, rng, opts) {
       opts = opts || {};
       const S = world.season;
+      Season.flushComps(world, rng);
       const summary = { year: S.year, champions: {}, promoted: [], relegated: [], awards: [], retired: 0 };
       const tables = {};
       for (const lg in S.leagues) {
@@ -396,15 +456,17 @@
         L.clubIds = L.clubIds.filter((id) => down.indexOf(id) < 0).concat(up);
         lower.clubIds = lower.clubIds.filter((id) => up.indexOf(id) < 0).concat(down);
       }
-      // reputação dos clubes conforme posição
+      // reputação dos clubes conforme posição (clubes sem elenco carregado também mudam de força)
       for (const lg in tables) {
-        const n = tables[lg].length;
         tables[lg].forEach((id, pos) => {
           const c = world.clubs[id];
           const expected = tables[lg].slice().sort((a, b) => world.clubs[b].rep - world.clubs[a].rep).indexOf(id);
           c.rep = Math.round(U.clamp(c.rep + (expected - pos) * 0.35, 15, 99));
+          if (!c.full) c.str = Math.round(U.clamp((c.str || 55) + (expected - pos) * 0.12 + rng.gauss() * 0.6, 35, 90));
+          else c.str = Math.round(Season.clubAvg(world, c));
         });
       }
+
       world.lastTables = tables;
       // jogadores: evolução, aposentadoria, contratos
       const userPid = opts.userPlayerId;
@@ -439,6 +501,9 @@
       return summary;
     },
 
+    // nível do clube: média do elenco carregado ou a força base (clubes sem elenco carregado)
+    clubLevel(world, club) { return club.full ? Season.clubAvg(world, club) : club.str || 55; },
+
     clubAvg(world, club) {
       const ps = club.playerIds.map((id) => world.players[id]).filter(Boolean).sort((a, b) => b.ovr - a.ovr).slice(0, 16);
       return ps.reduce((s, p) => s + p.ovr, 0) / Math.max(1, ps.length);
@@ -468,7 +533,7 @@
     },
 
     aiTransfers(world, rng, userClubId, count) {
-      const clubs = Object.values(world.clubs).filter((c) => c.id !== userClubId);
+      const clubs = Object.values(world.clubs).filter((c) => c.id !== userClubId && c.full);
       for (let i = 0; i < count; i++) {
         const buyer = rng.pick(clubs);
         if (buyer.playerIds.length >= 26) continue;
@@ -490,6 +555,7 @@
     refillSquads(world, rng, userClubId) {
       for (const id in world.clubs) {
         const club = world.clubs[id];
+        if (!club.full && id !== userClubId) continue;   // elenco ainda não carregado
         const counts = {};
         club.playerIds.forEach((pid) => { const p = world.players[pid]; if (p) counts[FC.POS_GROUP[p.pos]] = (counts[FC.POS_GROUP[p.pos]] || 0) + 1; });
         const need = { GK: 3, DF: 8, MF: 7, FW: 4 };

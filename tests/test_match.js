@@ -4,7 +4,7 @@ env.load('match/engine.js');
 const FC = env.FC;
 const assert = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); };
 
-const world = FC.DB.createWorld(777, 2026);
+const world = FC.DB.createWorld(777, 2026, { mode: 'fictional' });
 function team(clubId) {
   const club = world.clubs[clubId];
   const lu = FC.DB.autoLineup(world, club, club.formation);

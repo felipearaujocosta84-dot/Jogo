@@ -6,7 +6,14 @@
   const C = () => FC.Career;
 
   // ---------- componentes ----------
-  const badge = (c, size) => c ? `<span class="badge ${size || ''}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><i>${esc(c.short)}</i></span>` : '';
+  // escudo: personalizado (imagem ou desenho do usuário) ou distintivo genérico com as cores e a sigla (nenhum escudo oficial é usado)
+  const badge = (c, size) => {
+    if (!c) return '';
+    const k = c.crest;
+    if (k && k.img) return `<span class="badge img ${size || ''}"><img src="${esc(k.img)}" alt=""></span>`;
+    if (k && k.shape) return `<span class="badge ${k.shape} ${size || ''}" style="--c1:${esc(k.c1)};--c2:${esc(k.c2)}"><i style="color:${esc(k.c3 || '#fff')}">${esc(k.text || c.short)}</i></span>`;
+    return `<span class="badge ${size || ''}" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><i>${esc(c.short)}</i></span>`;
+  };
   const stars = (v, max) => { const n = Math.max(1, Math.min(5, Math.round(v))); return `<span class="stars" aria-label="${n} de 5">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat((max || 5) - n)}</span>`; };
   const bar = (v, cls) => `<span class="bar ${cls || ''}"><i style="width:${Math.round(U.clamp(v, 0, 100))}%"></i></span>`;
   const ovrCls = (o) => (o >= 80 ? 'o-high' : o >= 70 ? 'o-mid' : o >= 60 ? 'o-low' : 'o-vlow');
@@ -232,7 +239,8 @@
 
   function tmpWorld() {
     const seed = UI.form.seed;
-    if (!UI.tmpWorld || UI.tmpWorld.seed !== seed) UI.tmpWorld = FC.DB.createWorld(seed, 2026);
+    const mode = UI.form.worldMode || (FC.WORLD_REAL ? 'real' : 'fictional');
+    if (!UI.tmpWorld || UI.tmpWorld.seed !== seed || UI.tmpWorld.mode !== mode) UI.tmpWorld = FC.DB.createWorld(seed, 2026, { mode });
     return UI.tmpWorld;
   }
 
@@ -265,7 +273,7 @@
       return `${top(esc(L.name), 'back')}
       <p class="hint-line">${f.mode === 'player' ? 'Em clubes mais fortes você começa como reserva; em clubes menores tem mais chances de jogar.' : 'Clubes fortes exigem títulos. Clubes menores têm metas mais modestas.'}</p>
       <div class="list">${clubs.map((c) => {
-        const avg = Math.round(FC.Season.clubAvg(W, c));
+        const avg = Math.round(FC.Season.clubLevel(W, c));
         let info;
         if (f.mode === 'player') {
           const gap = avg - myOvr;
@@ -273,7 +281,7 @@
         } else info = `<span class="tag">${U.fmtMoney(c.budget)} para contratações</span>`;
         return `<button class="list-item" data-act="pick" data-id="${c.id}">
           ${badge(c)}
-          <span class="li-main"><b>${esc(c.name)}</b><small>Média do elenco ${avg} · ${esc(c.stadium)}</small></span>
+          <span class="li-main"><b>${esc(c.name)}</b><small>Nível ${avg}${c.city ? ' · ' + esc(c.city) : ''} · ${esc(c.stadium)}${c.founded ? ' · fundado em ' + c.founded : ''}</small></span>
           <span class="li-side">${stars(c.rep / 20)}${info}</span>
         </button>`;
       }).join('')}</div>`;
@@ -286,8 +294,9 @@
         UI.confirm(text, () => {
           FC.App.busy('Criando o mundo do futebol...');
           setTimeout(() => {
-            if (f.mode === 'player') C().newPlayerCareer({ name: f.name, nick: f.nick, backPref: f.backPref, num: f.num, age: f.age, nat: f.nat, pos: f.pos, look: f.look, clubId: c.id, seed: f.seed });
-            else C().newManagerCareer({ name: f.name, age: f.age, nat: f.nat, clubId: c.id, seed: f.seed });
+            const wm = f.worldMode || (FC.WORLD_REAL ? 'real' : 'fictional');
+            if (f.mode === 'player') C().newPlayerCareer({ name: f.name, nick: f.nick, backPref: f.backPref, num: f.num, age: f.age, nat: f.nat, pos: f.pos, look: f.look, clubId: c.id, seed: f.seed, worldMode: wm });
+            else C().newManagerCareer({ name: f.name, age: f.age, nat: f.nat, clubId: c.id, seed: f.seed, worldMode: wm });
             C().persist();
             UI.tmpWorld = null; UI.tab = 'inicio';
             FC.App.busy(false);
@@ -299,8 +308,8 @@
   };
 
   // ---------- central da carreira ----------
-  const TABS_PLAYER = [['inicio', 'Início'], ['visual', 'Visual'], ['evolucao', 'Evolução'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
-  const TABS_MANAGER = [['inicio', 'Início'], ['escalacao', 'Escalação'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
+  const TABS_PLAYER = [['inicio', 'Início'], ['visual', 'Visual'], ['evolucao', 'Evolução'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['mundo', 'Mundo'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
+  const TABS_MANAGER = [['inicio', 'Início'], ['escalacao', 'Escalação'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['mundo', 'Mundo'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
 
   function nextLabel() {
     const slot = C().slot();
@@ -320,7 +329,7 @@
     render() {
       const s = C().save, W = s.world, club = C().userClub();
       if (FC.View.mode !== 'menu') FC.View.menuMode();
-      if (s.mode === 'player' && FC.View.setShowcase) { const up = C().userPlayer(); if (up) FC.View.setShowcase(up.look, { shirt: club.c1, sleeve: club.c1, shorts: club.c2, socks: club.c1 }, { num: up.num, backName: FC.Appearance.backName(up) }); }
+      if (s.mode === 'player' && FC.View.setShowcase) { const up = C().userPlayer(); if (up) { const k = FC.DB.kitsOf(club).home; FC.View.setShowcase(up.look, { shirt: k.shirt, sleeve: k.shirt, shorts: k.shorts, socks: k.socks }, { num: up.num, backName: FC.Appearance.backName(up) }); } }
       if (s.mode === 'player' && s.user.retired) return Screens.careerOver.render();
       const tabs = s.mode === 'player' ? TABS_PLAYER : TABS_MANAGER;
       if (!tabs.find((t) => t[0] === UI.tab)) UI.tab = 'inicio';
@@ -474,55 +483,13 @@
       </div>`;
     },
 
-    calendario() {
-      const s = C().save, W = s.world, S = W.season;
-      const uid = s.user.clubId;
-      const rows = [];
-      S.slots.forEach((slot, i) => {
-        if (slot.t === 'END' || slot.t === 'INT') { rows.push({ i, label: C().slotLabel(slot), txt: slot.t === 'INT' ? 'Data FIFA' : 'Fim de temporada' }); return; }
-        if (slot.t !== 'L' && i > S.idx + 0 && !(slot.t === 'C' && S.cups.eu1)) { /* futuro de copa */ }
-        const fxs = (slot.t === 'CWC' && !S.cups.cwc) || (slot.t === 'WC' && !S.cups.wc) ? [] : FC.Season.slotFixtures(W, slot);
-        const tid = C().userTeamIdFor(slot) || uid;
-        const fx = fxs.find((f) => FC.Season.fxTeams(f).indexOf(tid) >= 0);
-        if (!fx) { if (slot.t === 'L') rows.push({ i, label: C().slotLabel(slot), txt: '—' }); return; }
-        const [h, a] = FC.Season.fxTeams(fx);
-        const home = h === tid, opp = FC.DB.club(W, home ? a : h);
-        let res = '';
-        if (fx.m.done) {
-          const my = fx.kind === 'league' ? (home ? fx.m.hg : fx.m.ag) : (home ? fx.m.ga : fx.m.gb);
-          const op = fx.kind === 'league' ? (home ? fx.m.ag : fx.m.hg) : (home ? fx.m.gb : fx.m.ga);
-          const r = my > op ? 'V' : my < op ? 'D' : 'E';
-          res = `<span class="res ${r}">${my}-${op}${fx.m.pen !== undefined && my === op ? ' (p)' : ''}</span>`;
-        }
-        rows.push({ i, label: C().compName(fx.comp), txt: `${home ? 'Casa' : 'Fora'} x ${badge(opp)} ${esc(opp.name)}`, res });
-      });
-      return `<div class="card"><h3>Calendário ${S.year}</h3><div class="cal">${rows.map((r) => `<div class="cal-row ${r.i === S.idx ? 'now' : r.i < S.idx ? 'past' : ''}"><small>${esc(r.label)}</small><span>${r.txt}</span>${r.res || ''}</div>`).join('')}</div></div>`;
-    },
-
-    tabela() {
-      const s = C().save, W = s.world, S = W.season;
-      const myLg = W.clubs[s.user.clubId].leagueId;
-      const comp = UI.tblComp || myLg;
-      const opts = Object.keys(S.leagues).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(W.leagues[id].name)}</option>`).join('') + Object.keys(S.cups).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(FC.COMPETITIONS[id].name)}</option>`).join('');
-      let body;
-      if (S.leagues[comp]) {
-        const L = W.leagues[comp]; const t = FC.Season.table(W, comp); const n = t.length;
-        body = `<div class="table-wrap"><table class="tbl league"><thead><tr><th>#</th><th class="l">Clube</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th class="hide-s">Últimos</th></tr></thead><tbody>
-          ${t.map((r, i) => { const c = W.clubs[r.id]; const zone = i === 0 ? 'z-champ' : (L.down && i >= n - L.down) ? 'z-down' : (L.up && i < L.up) ? 'z-up' : ''; return `<tr class="${r.id === s.user.clubId ? 'me-row' : ''} ${zone}"><td>${i + 1}</td><td class="l">${badge(c)} ${esc(c.name)}</td><td><b>${r.pts}</b></td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf - r.ga}</td><td class="hide-s form">${r.form.slice(-5).map((f) => `<i class="${f}">${f}</i>`).join('')}</td></tr>`; }).join('')}
-          </tbody></table></div><p class="muted legend"><i class="z-champ"></i> campeão ${L.up ? '<i class="z-up"></i> acesso' : ''} ${L.down ? '<i class="z-down"></i> rebaixamento' : ''}</p>`;
-      } else {
-        const cup = S.cups[comp];
-        const size = FC.COMPETITIONS[comp].size;
-        body = cup.rounds.map((ties, r) => `<h4>${FC.Season.cupRoundName(size, r)}</h4>${ties.map((m) => { const a = FC.DB.club(W, m.a), b = FC.DB.club(W, m.b); return `<div class="tie ${[m.a, m.b].indexOf(s.user.clubId) >= 0 ? 'me-row' : ''}">${badge(a)}<span>${esc(a.name)}</span><b>${m.done ? m.ga + ' - ' + m.gb + (m.pen !== undefined && m.ga === m.gb ? ' (pên. ' + (m.pen === 0 ? a.short : b.short) + ')' : '') : 'x'}</b><span class="r">${esc(b.name)}</span>${badge(b)}</div>`; }).join('')}`).join('') + (cup.winner ? `<p class="good-line">Campeão: ${esc(FC.DB.club(W, cup.winner).name)}</p>` : '');
-      }
-      return `<div class="card"><div class="card-head"><h3>Classificação</h3><select data-chg="tblComp">${opts}</select></div>${body}</div>`;
-    },
+    // calendario() e tabela() ficam em world-ui.js (competições do banco mundial)
 
     estatisticas() {
       const s = C().save, W = s.world, S = W.season;
       const myLg = W.clubs[s.user.clubId].leagueId;
       const comp = UI.statComp || myLg;
-      const opts = Object.keys(S.leagues).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(W.leagues[id].name)}</option>`).join('') + Object.keys(S.cups).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(FC.COMPETITIONS[id].name)}</option>`).join('');
+      const opts = Object.keys(S.leagues).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(W.leagues[id].name)}</option>`).join('') + Object.keys(S.comps).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(FC.Comps.name(W, id))}</option>`).join('');
       const scorers = S.leagues[comp] ? FC.Season.leagueScorers(W, comp, 15) : FC.Season.cupScorers(W, comp, 15);
       const assists = S.leagues[comp] ? FC.Season.topScorers(W, (p) => (p.clubId && W.clubs[p.clubId] && W.clubs[p.clubId].leagueId === comp ? p.s.assists : 0), 10) : [];
       const list = (arr, label) => `<table class="tbl"><thead><tr><th>#</th><th class="l">Jogador</th><th class="l">Clube</th><th>${label}</th></tr></thead><tbody>${arr.map((o, i) => { const c = o.p.clubId && W.clubs[o.p.clubId]; return `<tr class="${o.p.userControlled ? 'me-row' : ''}"><td>${i + 1}</td><td class="l">${esc(o.p.name)}</td><td class="l">${c ? badge(c) + ' ' + esc(c.short) : '-'}</td><td><b>${o.g}</b></td></tr>`; }).join('') || '<tr><td colspan="4" class="muted">Ainda sem dados.</td></tr>'}</tbody></table>`;
@@ -714,7 +681,7 @@
       UI.hide();
       if (enter) FC.UI.toast(`Você entra em campo aos ${enter}'!`, 3000);
       try { FC.Game.start({
-        kind: 'career', teams, lineups: info.lineups, userSide: info.userSide, knockout: info.fx.kind === 'cup',
+        kind: 'career', teams, lineups: info.lineups, userSide: info.userSide, knockout: !!info.knockout,
         human: { mode: mgr ? 'none' : 'player', side: info.userSide }, startMinute: enter, startScore,
         manageSide: mgr ? info.userSide : null, manualSubsSide: mgr ? info.userSide : null, allowTakeControl: mgr,
         camMode: mgr ? 0 : null,
@@ -826,10 +793,12 @@
   // ---------- partida rápida ----------
   Screens.quick = {
     render() {
-      const q = UI.quick = UI.quick || { seed: 4242, h: 'ENG1_0', a: 'ESP1_0', lh: 'ENG1', la: 'ESP1', mode: 'team', side: 0 };
-      const W = UI.quickWorld = UI.quickWorld || FC.DB.createWorld(q.seed, 2026);
+      const W = UI.quickWorld = UI.quickWorld || FC.DB.createWorld(4242, 2026);
+      const byRep = (lg) => W.leagues[lg].clubIds.slice().sort((x, y) => W.clubs[y].rep - W.clubs[x].rep);
+      const L1 = W.leagues.ENG1 ? 'ENG1' : Object.keys(W.leagues)[0], L2 = W.leagues.ESP1 ? 'ESP1' : Object.keys(W.leagues)[1];
+      const q = UI.quick = UI.quick || { seed: 4242, h: byRep(L1)[0], a: byRep(L2)[0], lh: L1, la: L2, mode: 'team', side: 0 };
       const lgOpts = (sel) => Object.values(W.leagues).filter((L) => !L.noLeague || true).map((L) => `<option value="${L.id}" ${L.id === sel ? 'selected' : ''}>${esc(L.name)}</option>`).join('');
-      const clubOpts = (lg, sel) => W.leagues[lg].clubIds.map((id) => W.clubs[id]).sort((x, y) => y.rep - x.rep).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)} (${Math.round(FC.Season.clubAvg(W, c))})</option>`).join('');
+      const clubOpts = (lg, sel) => W.leagues[lg].clubIds.map((id) => W.clubs[id]).sort((x, y) => y.rep - x.rep).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)} (${Math.round(FC.Season.clubLevel(W, c))})</option>`).join('');
       const hc = W.clubs[q.h], ac = W.clubs[q.a];
       return `${top('Partida rápida', 'toMenu')}
       <div class="quick">
@@ -851,6 +820,7 @@
         const q = UI.quick, W = UI.quickWorld;
         if (!FC.App.has3D) { UI.toast('Gráficos 3D indisponíveis neste aparelho. Toque em "Tentar novamente" reabrindo o jogo.'); return; }
         if (q.h === q.a) { UI.toast('Escolha clubes diferentes.'); return; }
+        FC.DB.ensureSquad(W, q.h); FC.DB.ensureSquad(W, q.a);
         const lh = FC.DB.autoLineup(W, W.clubs[q.h]), la = FC.DB.autoLineup(W, W.clubs[q.a]);
         const teams = [C().matchTeam(q.h, lh, { world: W }), C().matchTeam(q.a, la, { world: W })];
         UI.hide();
@@ -922,4 +892,7 @@
 
   FC.UI = UI;
   FC.Screens = Screens;
+  FC.Tabs = Tabs;
+  FC.UIkit = { badge, stars, bar, ovrCls, top, natName, leagueStars, $, C, Dialogs };
+  UI.tabsPlayer = TABS_PLAYER; UI.tabsManager = TABS_MANAGER;
 })(window.FC = window.FC || {});

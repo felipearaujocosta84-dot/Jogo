@@ -30,18 +30,68 @@
   const Storage = {
     available() { try { const t = '__fc3d'; window.localStorage.setItem(t, '1'); window.localStorage.removeItem(t); return true; } catch (e) { return false; } },
 
+    // formato compacto: ids de clubes viram códigos curtos e dados fixos dos clubes reais
+    // (nome, cidade, estádio, fundação, uniformes padrão) vêm do banco de dados ao carregar
     serialize(save) {
       const w = save.world;
       const players = Object.values(w.players).map(packPlayer);
-      const copy = Object.assign({}, save, { world: Object.assign({}, w, { players: null, packed: players }) });
-      return JSON.stringify(copy);
+      const ids = Object.keys(w.clubs);
+      const idx = {}; ids.forEach((id, i) => { idx[id] = i; });
+      const clubs = {};
+      const R = w.mode === 'real' && FC.WORLD_REAL ? FC.WORLD_REAL.clubs : null;
+      for (const id of ids) {
+        const c = w.clubs[id], base = R && R[id];
+        if (!base) { clubs[id] = c; continue; }
+        const o = Object.assign({}, c); o._b = 1;
+        if (o.name === base.name) delete o.name;
+        if (o.shortName === base.short) delete o.shortName;
+        if (o.short === base.abbr) delete o.short;
+        if (o.city === (base.city || '')) delete o.city;
+        if (o.founded === (base.founded || 0)) delete o.founded;
+        if (base.stadium && o.stadium === base.stadium) delete o.stadium;
+        delete o.id; delete o.officialColors; delete o.stadiumKnown;
+        if (FC.DB && o.kits && JSON.stringify(o.kits) === JSON.stringify(FC.DB.makeKits(c.c1, c.c2))) delete o.kits;
+        clubs[id] = o;
+      }
+      const copy = Object.assign({}, save, { world: Object.assign({}, w, { players: null, packed: players, clubs: null, cpk: clubs, cid: ids }) });
+      return JSON.stringify(copy, function (k, v) {
+        if (typeof v === 'string' && idx[v] !== undefined && k !== 'cid' && this !== copy.world.cid) return '§' + idx[v].toString(36);
+        return v;
+      });
     },
     deserialize(str) {
-      const o = JSON.parse(str);
+      let ids = null;
+      const head = str.indexOf('"cid":[');
+      if (head >= 0) {
+        const end = str.indexOf(']', head);
+        ids = JSON.parse(str.slice(head + 6, end + 1));
+      }
+      const o = ids ? JSON.parse(str, (k, v) => (typeof v === 'string' && v.charCodeAt(0) === 0xa7 ? ids[parseInt(v.slice(1), 36)] : v)) : JSON.parse(str);
       if (!o || !o.world || !o.world.packed) throw new Error('Arquivo de carreira inválido');
       const players = {};
       for (const a of o.world.packed) { const p = unpackPlayer(a); players[p.id] = p; }
       o.world.players = players; delete o.world.packed;
+      if (o.world.cpk) {
+        const R = FC.WORLD_REAL ? FC.WORLD_REAL.clubs : {};
+        const clubs = {};
+        for (const id in o.world.cpk) {
+          const c = o.world.cpk[id];
+          if (c._b) {
+            const b = R[id] || {};
+            delete c._b; c.id = id;
+            if (c.name == null) c.name = b.name || id;
+            if (c.shortName == null) c.shortName = b.short || c.name;
+            if (c.short == null) c.short = b.abbr || c.name.slice(0, 3).toUpperCase();
+            if (c.city == null) c.city = b.city || '';
+            if (c.founded == null) c.founded = b.founded || 0;
+            if (c.stadium == null) c.stadium = b.stadium || (b.city ? 'Estádio em ' + b.city : 'Estádio do clube');
+            c.stadiumKnown = !!b.stadium; c.officialColors = !!b.colors;
+            if (!c.kits && FC.DB) c.kits = FC.DB.makeKits(c.c1, c.c2);
+          }
+          clubs[id] = c;
+        }
+        o.world.clubs = clubs; delete o.world.cpk; delete o.world.cid;
+      }
       return o;
     },
 

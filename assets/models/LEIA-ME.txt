@@ -12,3 +12,14 @@ Aparência do editor no modelo GLB (opcional):
   Ex.: face_0 ... face_4, eyes_0 ... eyes_3, nose_0 ... nose_2, mouth_0 ... mouth_2, ears_0 ... ears_2, build_0 ... build_3.
 - Morph targets chamados muscle, weight, legs, torso, shoulders ou height recebem a intensidade do controle deslizante (0 a 1).
 - Materiais hair/cabelo/beard/barba recebem a cor do cabelo; boot/chuteira a cor da chuteira; eye/olho/iris a cor dos olhos.
+
+Retargeting (versão 3.0): o GLB NÃO precisa ter animações.
+- O jogo procura os ossos pelo nome (Mixamo: mixamorig:Hips, Spine, Spine1, Spine2, Neck, Head, LeftArm, LeftForeArm,
+  LeftHand, LeftUpLeg, LeftLeg, LeftFoot e os Right...; também aceita nomes do Unreal e do Blender: pelvis, spine_01,
+  upperarm_l, lowerarm_l, thigh_l, calf_l, upper_arm.L, forearm.L, thigh.L, shin.L...).
+- Se encontrar o esqueleto, alinha a frente do modelo, normaliza a altura (1,80 m ajustada pelo editor) e aplica
+  as animações do jogo (corrida, chutes com IK, dribles, goleiro, comemorações...) em tempo real, sincronizadas com a bola.
+- Se não encontrar, usa as animações do próprio arquivo (nomes Idle, Walk, Run, Kick...).
+- teste-mixamo.glb é um boneco de caixas, só para testar o sistema (gerado por tools/gerar-modelo-teste.py).
+  Para usá-lo: playerModel: 'teste-mixamo.glb' em assets/config.js.
+- Celular: até ~15 mil triângulos por jogador e texturas de 1024 px. Níveis de detalhe (MSFT_lod) são aproveitados.

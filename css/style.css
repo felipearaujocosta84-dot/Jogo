@@ -425,3 +425,40 @@ body.portrait.rot-ok #rotate { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .cbtn span { text-align: center; line-height: 1.05; }
+
+/* ---------- banco mundial, competições e clubes ---------- */
+.badge.circle { clip-path: circle(50% at 50% 50%); width: 32px; height: 32px; }
+.badge.square { clip-path: inset(0 round 6px); width: 30px; height: 30px; }
+.badge.lg.circle, .badge.lg.square { width: 44px; height: 44px; }
+.badge.xl.circle, .badge.xl.square { width: 70px; height: 70px; }
+.badge.img { clip-path: none; background: none; }
+.badge.img img { width: 100%; height: 100%; object-fit: contain; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chips .chip-btn { font-size: 14px; font-family: inherit; }
+.grp-title { margin: 14px 2px 6px; font-size: 15px; color: var(--muted, #9ab); text-transform: uppercase; letter-spacing: .5px; }
+.subtabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+.subtab { flex: none; min-height: 38px; padding: 0 14px; border-radius: 19px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); font-weight: 600; }
+.subtab.sel { background: var(--accent); border-color: transparent; color: #fff; }
+.group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.tbl.small td, .tbl.small th { padding: 3px 5px; font-size: 13px; }
+.tbl caption { text-align: left; font-weight: 700; padding: 4px 2px; }
+.tbl tr.z-mid td:first-child { box-shadow: inset 3px 0 0 #f2a900; }
+.tie .win { font-weight: 700; }
+.tie b small { font-size: 11px; font-family: inherit; opacity: .8; }
+.lnk { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.small, p.small { font-size: 12px; }
+label.inline { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.card.inner { background: rgba(255, 255, 255, .03); }
+.club-head { display: flex; gap: 16px; align-items: flex-start; }
+.club-head h3 { margin-top: 0; }
+.kits { display: flex; gap: 14px; flex-wrap: wrap; }
+.kit { margin: 0; text-align: center; }
+.kit svg { width: 64px; height: 82px; display: block; }
+.kit figcaption { font-size: 12px; opacity: .85; }
+.kits-edit { display: grid; gap: 10px; }
+.kit-edit, .crest-edit { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.kit-cols { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.kit-cols label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
+.kit-cols input[type=color] { width: 52px; height: 36px; border: none; background: none; padding: 0; }
+.kit-cols input:not([type]) { width: 70px; }
+.row-btns { display: flex; gap: 10px; justify-content: flex-end; margin: 10px 0 30px; }

@@ -80,6 +80,34 @@
     }
   };
 
+  Object.assign(FC.NAME_SETS, {
+    tr: { first: ['Emre', 'Burak', 'Mert', 'Kerem', 'Arda', 'Oğuz', 'Cenk', 'Hakan', 'Yusuf', 'Kaan', 'Ozan', 'Berk', 'Serdar', 'Umut', 'Furkan', 'Barış'],
+      last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt'] },
+    gr: { first: ['Giorgos', 'Kostas', 'Dimitris', 'Nikos', 'Giannis', 'Christos', 'Vasilis', 'Panagiotis', 'Thanasis', 'Stelios', 'Manolis', 'Anastasios'],
+      last: ['Papadopoulos', 'Georgiou', 'Nikolaidis', 'Karagiannis', 'Vlachos', 'Konstantinou', 'Ioannou', 'Dimitriou', 'Pappas', 'Antoniou', 'Makris', 'Theodorou'] },
+    ko: { first: ['Min-jae', 'Heung-min', 'Jae-sung', 'Woo-young', 'Kang-in', 'Hyun-woo', 'Seung-ho', 'Ji-sung', 'Tae-hwan', 'Dong-hyun', 'Jun-ho', 'Sang-woo'],
+      last: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon', 'Jang', 'Lim', 'Han', 'Oh'] },
+    zh: { first: ['Wei', 'Lei', 'Hao', 'Jun', 'Yang', 'Peng', 'Bin', 'Chen', 'Long', 'Tao', 'Xin', 'Feng', 'Minh', 'Quang', 'Arif', 'Rizky'],
+      last: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Zhao', 'Huang', 'Zhou', 'Wu', 'Nguyen', 'Tran', 'Pham', 'Santoso', 'Pratama', 'Wijaya'] },
+    sl: { first: ['Jakub', 'Tomáš', 'Piotr', 'Mateusz', 'Andriy', 'Oleksandr', 'Bogdan', 'Dávid', 'Martin', 'Stefan', 'Ivan', 'Milan', 'Lukáš', 'Mihai', 'Adrian', 'Kamil'],
+      last: ['Nowak', 'Kowalski', 'Novák', 'Horváth', 'Popescu', 'Shevchenko', 'Kovalenko', 'Wiśniewski', 'Dvořák', 'Nagy', 'Ionescu', 'Bondarenko', 'Krejčí', 'Szabó', 'Lewandowski', 'Marin'] },
+    nr: { first: ['Erik', 'Lars', 'Magnus', 'Kristoffer', 'Anders', 'Emil', 'Mikkel', 'Oskar', 'Viktor', 'Jonas', 'Sander', 'Rasmus', 'Aron', 'Eero', 'Teemu', 'Gylfi'],
+      last: ['Hansen', 'Johansson', 'Nielsen', 'Andersen', 'Larsen', 'Karlsson', 'Pedersen', 'Olsen', 'Lindqvist', 'Berg', 'Halvorsen', 'Sigurdsson', 'Virtanen', 'Korhonen', 'Holm', 'Eriksen'] }
+  });
+
+  // seleções do banco mundial (nome, conjunto de nomes, cores, força e confederação)
+  FC.CORE_NATIONS = Object.keys(FC.NATIONS);   // seleções do mundo fictício clássico
+  FC.NATION_CONF = { BRA: 'CONMEBOL', ARG: 'CONMEBOL', URU: 'CONMEBOL', COL: 'CONMEBOL', CHI: 'CONMEBOL', PAR: 'CONMEBOL', MEX: 'CONCACAF', USA: 'CONCACAF',
+    JPN: 'AFC', KSA: 'AFC', MAR: 'CAF', SEN: 'CAF', NGA: 'CAF' };
+  ['FRA', 'ENG', 'ESP', 'GER', 'POR', 'NED', 'ITA', 'BEL', 'CRO'].forEach((k) => { FC.NATION_CONF[k] = 'UEFA'; });
+  if (FC.WORLD_REAL && FC.WORLD_REAL.nations) {
+    for (const k in FC.WORLD_REAL.nations) {
+      const n = FC.WORLD_REAL.nations[k];
+      FC.NATIONS[k] = [n[0], n[1], n[2], n[3], n[4]];
+      FC.NATION_CONF[k] = n[5];
+    }
+  }
+
   FC.randomName = function (rng, nat) {
     const n = FC.NATIONS[nat] || FC.NATIONS.BRA;
     const set = FC.NAME_SETS[n[1]] || FC.NAME_SETS.br;
@@ -92,7 +120,8 @@
     const skinW = {
       br: [2, 3, 3, 2], pt: [5, 3, 1, 1], en: [5, 2, 1, 2], es: [4, 3, 1, 1], it: [5, 3, 1, 0.5],
       de: [6, 2, 1, 1], fr: [3, 2, 2, 3], nl: [5, 2, 1, 2], ar: [1, 5, 3, 0.5], hr: [7, 1, 0, 0],
-      ja: [2, 6, 0, 0], wa: [0, 0, 2, 8]
+      ja: [2, 6, 0, 0], wa: [0, 0, 2, 8], tr: [3, 5, 1, 0.2], gr: [4, 4, 1, 0.2], ko: [2, 6, 0, 0], zh: [1, 6, 1, 0],
+      sl: [8, 2, 0, 0.3], nr: [8, 1, 0, 0.6]
     }[set] || [3, 3, 2, 2];
     let r = rng() * skinW.reduce((a, b) => a + b, 0), skin = 0;
     for (let i = 0; i < 4; i++) { r -= skinW[i]; if (r <= 0) { skin = i; break; } }
