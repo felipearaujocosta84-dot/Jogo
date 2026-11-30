@@ -81,13 +81,19 @@
     tick(dt) {
       const m = this.match;
       if (!m || this.ended) return;
-      FC.Controls.tick();
+      FC.Controls.tick(dt);
       const st = FC.Controls.state;
       if (m.human.mode !== 'none') {
         const w = FC.View.screenToWorld(st.jx, st.jy);
         m.input.x = w.x * (st.mag > 0 ? 1 : 0); m.input.z = w.z * (st.mag > 0 ? 1 : 0); m.input.mag = st.mag; m.input.sprint = st.sprint;
-        const p = m.ctrl;
-        FC.Controls.setContext({ hasBall: !!(p && p.hasBall), playerMode: m.human.mode === 'player', restart: m.state === 'restart' && m.restart && m.restart.taker === p ? m.restart.type : null });
+        m.input.press = st.press; m.input.cover = st.cover;
+        const p = m.ctrl, b = m.ball, side = m.human.side != null ? m.human.side : (p ? p.tIdx : 0);
+        // posse automática: ataque quando o time tem a bola (ou ela vai para um companheiro), defesa quando o adversário tem
+        const teamHasBall = !!(b.owner && b.owner.tIdx === side);
+        const looseOurs = !b.owner && ((b.receiver && b.receiver.tIdx === side) || (b.lastTeam === side && m.time - b.kickT < 1.5));
+        const wide = !!(p && p.hasBall && Math.abs(p.z) > 14 && m.rel(p.team, p.x) > 12);
+        FC.Controls.setContext({ hasBall: !!(p && p.hasBall), teamHasBall, looseOurs, wide, playerMode: m.human.mode === 'player',
+          restart: m.state === 'restart' && m.restart && m.restart.taker === p ? m.restart.type : (m.state === 'restart' && m.restart && m.restart.team === side ? 'wait' : null) });
       }
       m.update(dt);
       for (const e of m.drain()) this.onEvent(e);

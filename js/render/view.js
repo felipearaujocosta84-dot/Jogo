@@ -198,7 +198,7 @@
       this.clearRigs();
       if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
       this.mode = 'match';
-      this.match = match;
+      this.match = match; this.camF = null;
       const kits = kitsFor(teamsInfo[0], teamsInfo[1]);
       this.kits = kits;
       FC.Stadium.setCrowd(this.stadium, [teamsInfo[0].c1, teamsInfo[0].c2], [teamsInfo[1].c1, teamsInfo[1].c2]);
@@ -324,8 +324,10 @@
           const dx = b.x - p.x, dz = b.z - p.z, sc = r.root.scaling.y || 1;
           ballLocal = { x: (dx * p.fz - dz * p.fx) / sc, y: b.y / sc, z: (dx * p.fx + dz * p.fz) / sc };
         }
+        const vl = { x: p.vx * p.fz - p.vz * p.fx, z: p.vx * p.fx + p.vz * p.fz };
         FC.Humanoid.pose(r, {
-          speed: spd, dt, time, anim, turn: p.turnRate, side, accel: rr.acc, jockey, shield, ballLocal,
+          speed: spd, dt, time, anim, turn: p.turnRate, side, accel: rr.acc, jockey, shield, ballLocal, vl,
+          withBall: own === p && !b.hold, touch: own === p ? p.touchPh : null, touchFoot: p.touchFoot || 1,
           gkReady: p.isGK && Math.abs(b.x - (p.x)) < 35 && m.state === 'play' && !(b.owner === p),
           holding: b.owner === p && b.hold,
           overhead: (b.owner === p && b.throwHold) || (restartTaker && m.restart.type === 'throwin' && Math.hypot(p.x - m.restart.x, p.z - m.restart.z) < 1.2)
@@ -413,18 +415,34 @@
         const sc = m.teams[m.lastGoalTeam].players.find((p) => p.anim && (p.anim.type === 'celebrate' || p.anim.celebrate)) || m.teams[m.lastGoalTeam].players[0];
         return this.setCam(new V(U.clamp(sc.x - 4, -54, 54), 3.2, Math.max(sc.z - 9, -37)), new V(sc.x, 1.3, sc.z), dt, 2.2, 0.62);
       }
-      const focus = this.camMode === 1 ? (m.ctrl && m.human.mode !== 'none' ? m.ctrl : (b.owner || null)) : null;
+      // foco suavizado por mola: acompanha a bola com antecipação (para onde ela vai) e enquadra o jogador controlado
+      const F = this.camF || (this.camF = { x: b.x, z: b.z, vx: 0, vz: 0, bvx: 0, bvz: 0, spread: 1 });
+      const kb = 1 - Math.exp(-4 * dt);
+      F.bvx += ((b.owner ? b.owner.vx : b.vx) - F.bvx) * kb; F.bvz += ((b.owner ? b.owner.vz : b.vz) - F.bvz) * kb;
+      let fx = b.x + U.clamp(F.bvx * 0.45, -9, 9), fz = b.z + U.clamp(F.bvz * 0.35, -6, 6);
+      const ctrl = m.human.mode !== 'none' ? m.ctrl : null;
+      if (ctrl && ctrl !== b.owner) { const d = Math.hypot(ctrl.x - b.x, ctrl.z - b.z); if (d < 28) { const w = 0.25 * (1 - d / 28); fx += (ctrl.x - fx) * w; fz += (ctrl.z - fz) * w; } }
+      const K = 14, Dm = 2 * Math.sqrt(K);   // mola criticamente amortecida: sem trancos nem oscilação
+      F.vx += ((fx - F.x) * K - F.vx * Dm) * dt; F.vz += ((fz - F.z) * K - F.vz * Dm) * dt;
+      F.x += F.vx * dt; F.z += F.vz * dt;
+      // zoom: ajuste do usuário + abre um pouco em bolas rápidas e perto da área
+      const zUser = (FC.settings && FC.settings.camZoom) || 1;
+      const fast = U.clamp((Math.hypot(b.vx, b.vz) - 12) / 15, 0, 1), nearGoal = U.clamp((Math.abs(F.x) - 30) / 18, 0, 1);
+      const spreadT = 1 + fast * 0.1 + nearGoal * 0.06;
+      F.spread += (spreadT - F.spread) * (1 - Math.exp(-1.5 * dt));
+      const Z = zUser * F.spread;
+      const focus = this.camMode === 1 ? (ctrl || b.owner || null) : null;
       if (this.camMode === 0) {
-        const cx = U.clamp(b.x * 0.86, -40, 40);
-        return this.setCam(new V(cx, 21, -54 + b.z * 0.1), new V(U.clamp(b.x * 0.93, -50, 50), 0.6, b.z * 0.55 - 3), dt, 2.6, 0.58);
+        const cx = U.clamp(F.x * 0.86, -40, 40);
+        return this.setCam(new V(cx, 21 * Z, -54 * (0.55 + 0.45 * Z) + F.z * 0.1), new V(U.clamp(F.x * 0.93, -50, 50), 0.6, F.z * 0.55 - 3), dt, 3.2, 0.58);
       }
       if (this.camMode === 1) {
-        const tgt = focus || { x: b.x, z: b.z };
+        const tgt = focus ? { x: U.lerp(focus.x, F.x, 0.2), z: U.lerp(focus.z, F.z, 0.2) } : { x: F.x, z: F.z };
         const dir = focus ? focus.team.dir : (b.lastTeam >= 0 ? m.teams[b.lastTeam].dir : 1);
-        const px = tgt.x - dir * 11, pz = tgt.z * 0.92;
-        return this.setCam(new V(px, 6.2, pz), new V(tgt.x + dir * 7, 0.8, tgt.z * 0.96 + (b.z - tgt.z) * 0.2), dt, 3.2, 0.82);
+        const px = tgt.x - dir * 11 * Z, pz = tgt.z * 0.92;
+        return this.setCam(new V(px, 6.2 * Z, pz), new V(tgt.x + dir * 7, 0.8, tgt.z * 0.96 + (b.z - tgt.z) * 0.2), dt, 3.6, 0.82);
       }
-      return this.setCam(new V(b.x * 0.35, 40, -45), new V(b.x * 0.45, 0, 6), dt, 2, 0.9);
+      return this.setCam(new V(F.x * 0.35, 40 * Z, -45 * Z), new V(F.x * 0.45, 0, 6), dt, 2.4, 0.9);
     }
   };
   FC.View = View;

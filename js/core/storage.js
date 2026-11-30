@@ -131,7 +131,7 @@
     defaults() {
       const mobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
       const lowEnd = typeof navigator !== 'undefined' && ((navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 4) <= 4);
-      return { passAssist: 1, fpsMeter: false, quality: mobile || lowEnd ? 'low' : 'medium', fps: 30, shadows: 1, matchMinutes: 6, difficulty: 1, timeOfDay: 'auto', camera: 0, sound: 0.7, controlsScale: 1, radar: true, autoSwitch: true, vibrate: true, crowd: true };
+      return { passAssist: 1, fpsMeter: false, quality: mobile || lowEnd ? 'low' : 'medium', fps: 30, shadows: 1, matchMinutes: 6, difficulty: 1, timeOfDay: 'auto', camera: 0, sound: 0.7, controlsScale: 1, controlsOpacity: 0.8, joyDead: 0.12, camZoom: 1, radar: true, autoSwitch: true, vibrate: true, crowd: true };
     },
     loadSettings() {
       const d = Storage.defaults();

@@ -345,19 +345,8 @@
       const ph = r.phase;
       const t = st.time || 0;
       // ---- locomoção ----
-      if (sp > 0.2) {
-        const sw = 0.28 + 0.62 * a;
-        const s = Math.sin(ph), c = Math.cos(ph);
-        N.hiL.rotation.x = -s * sw; N.hiR.rotation.x = s * sw;
-        N.knL.rotation.x = 0.08 + (0.2 + 1.25 * a) * Math.max(0, c);
-        N.knR.rotation.x = 0.08 + (0.2 + 1.25 * a) * Math.max(0, -c);
-        N.shL.rotation.x = s * (0.22 + 0.62 * a); N.shR.rotation.x = -s * (0.22 + 0.62 * a);
-        N.elL.rotation.x = -(0.3 + 1.05 * a); N.elR.rotation.x = -(0.3 + 1.05 * a);
-        N.spine.rotation.x = 0.03 + 0.2 * a;
-        N.spine.rotation.y = s * 0.14 * a;
-        N.chest.rotation.y = -s * 0.1 * a;
-        N.hips.position.y = r.hipY - 0.035 * a + Math.cos(ph * 2) * 0.028 * a;
-        N.head.rotation.x = -0.12 * a;
+      if (sp > 0.15 && FC.AnimLib) {
+        FC.AnimLib.gait(r, N, st);
       } else {
         const br = Math.sin(t * 1.8 + r.id) * 0.015;
         N.chest.rotation.x = br; N.head.rotation.x = -br;
@@ -367,7 +356,7 @@
           N.shL.rotation.x = -0.6; N.shR.rotation.x = -0.6; N.elL.rotation.x = -0.7; N.elR.rotation.x = -0.7;
         } else { N.knL.rotation.x = 0.05; N.knR.rotation.x = 0.05; }
       }
-      N.shL.rotation.z = (N.shL.rotation.z || 0) - 0.1 - 0.06 * a; N.shR.rotation.z = (N.shR.rotation.z || 0) + 0.1 + 0.06 * a;
+      if (sp <= 0.15) { N.shL.rotation.z = (N.shL.rotation.z || 0) - 0.1; N.shR.rotation.z = (N.shR.rotation.z || 0) + 0.1; }
       // inclinação nas curvas
       r.root.rotation.z = U.clamp(-(st.turn || 0) * 0.05 * a, -0.28, 0.28);
       // movimento lateral, aceleração/freada, marcação e proteção da bola
@@ -397,7 +386,7 @@
               A1.rotation.z = sg * (-0.9 + 0.5 * f); A2.rotation.x = 0.4 - 0.8 * g;
               N.spine.rotation.x = an.type === 'longpass' ? -0.15 : 0.12 * g;
             }
-            H2.rotation.x = -0.1; K2.rotation.x = 0.25;
+            if ((st.speed || 0) < 2.5) { H2.rotation.x = -0.1; K2.rotation.x = 0.25; }   // em movimento a perna de apoio segue a passada
             break;
           }
           case 'header': {

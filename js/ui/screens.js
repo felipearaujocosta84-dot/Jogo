@@ -866,14 +866,17 @@
           <div class="set-row"><span>Duração</span>${seg('matchMinutes', [[4, '4 min'], [6, '6 min'], [10, '10 min'], [16, '16 min']])}</div>
           <div class="set-row"><span>Dificuldade</span>${seg('difficulty', [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil']])}</div>
           <div class="set-row"><span>Câmera inicial</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogador'], [2, 'Panorâmica']])}</div>
+          <div class="set-row"><span>Zoom da câmera</span>${seg('camZoom', [[0.85, 'Perto'], [1, 'Normal'], [1.2, 'Longe']])}</div>
           <div class="set-row"><span>Assistência de passe</span>${seg('passAssist', [[0, 'Manual'], [1, 'Semi'], [2, 'Total']])}</div>
           <div class="set-row"><span>Troca automática de jogador</span>${seg('autoSwitch', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Radar</span>${seg('radar', [[true, 'Mostrar'], [false, 'Ocultar']])}</div></div>
         <div class="card"><h3>Controles e som</h3>
-          <div class="set-row"><span>Tamanho dos botões</span>${seg('controlsScale', [[0.85, 'Pequeno'], [1, 'Médio'], [1.18, 'Grande']])}</div>
+          <div class="set-row"><span>Tamanho dos botões</span>${seg('controlsScale', [[0.85, 'Pequeno'], [1, 'Médio'], [1.18, 'Grande'], [1.32, 'Muito grande']])}</div>
+          <div class="set-row"><span>Transparência dos controles</span>${seg('controlsOpacity', [[0.45, 'Bem transparente'], [0.65, 'Média'], [0.8, 'Leve'], [1, 'Opaco']])}</div>
+          <div class="set-row"><span>Zona morta do joystick</span>${seg('joyDead', [[0.06, 'Pequena'], [0.12, 'Média'], [0.2, 'Grande']])}</div>
           <div class="set-row"><span>Vibração</span>${seg('vibrate', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Volume</span>${seg('sound', [[0, 'Mudo'], [0.35, 'Baixo'], [0.7, 'Médio'], [1, 'Alto']])}</div>
-          <p class="muted">Assistência de passe: Manual = a bola vai exatamente para onde o joystick aponta; Semi = escolhe o companheiro naquela direção; Total = escolhe o melhor companheiro livre. Teclado (computador): WASD/setas mover · Shift correr · J passe · O enfiada · K chute (segure) · L lançar · I cruzar · U drible · Espaço desarme · Q trocar · C câmera · P pausa</p></div>
+          <p class="muted">Assistência de passe: Manual = a bola vai exatamente para onde o joystick aponta; Semi = escolhe o companheiro naquela direção; Total = escolhe o melhor companheiro livre. Controles: os botões da direita mudam sozinhos — ATAQUE (chute, passe, enfiada, cruzar/lançar, drible, correr) quando seu time tem a bola e DEFESA (desarme, pressionar, cobertura, carrinho, trocar, correr) quando o adversário tem. Segure CHUTE ou PASSE para mais força (o anel mostra a força); toque rápido em DRIBLE faz finta/corte/pedalada conforme o marcador e segurar faz arrancada; PRESSIONAR e COBERTURA funcionam enquanto segura. Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pressionar · O enfiada/cobertura · L cruzar/carrinho · U drible/trocar · C câmera · P pausa</p></div>
       </div>`;
     },
     on: {

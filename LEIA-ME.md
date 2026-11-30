@@ -1,6 +1,8 @@
-# FOOTBALL CAREER 3D — versão 3.0 beta
+# FOOTBALL CAREER 3D — versão 4.0 beta
 
 Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+
+**Novo na 4.0:** passada realista pela velocidade (sem deslizar), condução com toques na bola e controles no estilo do futebol mobile com troca automática ataque/defesa (seção 3).
 
 **Novo na 3.0:** banco mundial com **clubes reais** (606 clubes, 32 ligas de 23 países, com divisões, cidades e estádios) vindos do OpenFootball (dados abertos de domínio público), **catálogo de competições reais** (Champions League, Libertadores, Copa do Mundo, copas nacionais etc.) com formatos configuráveis, **corpo dos jogadores com esqueleto e pele (skinning)**, **novas animações** com transições suaves e IK do pé na bola, e **suporte a modelos GLB realistas** (padrão Mixamo) que recebem todas as animações do jogo.
 Os **jogadores** dos elencos continuam sendo gerados pelo jogo (o banco aberto não traz elencos e o uso de nomes reais de atletas depende de licença). **Escudos oficiais não são usados**: cada clube tem um distintivo genérico e você pode criar ou enviar o seu. O mundo fictício clássico continua disponível.
@@ -64,28 +66,29 @@ football-career-3d/
 - Cada clube tem: identificador único, nome oficial, nome curto, sigla, país, cidade, estádio, ano de fundação (quando o banco informa), cores, divisão e liga. Uniformes titular, reserva e alternativo são gerados só com as cores (nenhum desenho oficial é copiado).
 - Para não pesar no celular, **os elencos são carregados sob demanda**: no início só os clubes do país da sua carreira têm jogadores; os outros são simulados pela força do clube e ganham elenco quando você joga contra eles, abre a página do clube ou recebe proposta. O salvamento fica em torno de 0,8 a 1 MB.
 
-## 3. Controles
+## 3. Controles (4.0 — estilo futebol mobile)
 
-**Touch (celular deitado):** joystick à esquerda (aparece onde você tocar) e botões à direita.
+**Joystick** fixo no canto inferior esquerdo (360°). Se você tocar longe dele, ele vai para onde o dedo está. Resposta suavizada e **zona morta configurável**.
 
-| Botão | Com a bola | Sem a bola |
+**Botões no canto inferior direito**: mudam sozinhos conforme a posse da bola (etiqueta ATAQUE/DEFESA). As posições são as mesmas nos dois modos.
+
+| Posição | ATAQUE (seu time com a bola) | DEFESA (adversário com a bola) |
 |---|---|---|
-| PASSE | passe curto rasteiro para o companheiro na direção do joystick | Carreira de jogador: PEDIR a bola |
-| CHUTE | toque = chute colocado; segure = chute forte (barra de força) | Carreira de jogador: CHUTE DE 1ª (pede a bola e finaliza de primeira) |
-| LANÇAR | passe longo pelo alto, caindo onde o companheiro vai estar | — |
-| ENFIADA | passe em profundidade: a bola vai no espaço à frente do atacante, que dispara para alcançá-la | — |
-| CRUZAR | cruzamento para a área (na lateral: cobra o lateral) | — |
-| DRIBLE | finta para o lado | — |
-| DESARME | — | desarme em pé (perto) ou carrinho (de longe) |
-| CORRER | segure para correr | segure para correr |
-| TROCAR | — | troca para o jogador mais perto da bola |
+| Grande à direita | **CHUTE** — toque = colocado; segure = mais força (anel amarelo) | **DESARME** em pé |
+| Grande embaixo | **PASSE** — toque = força automática; segure = mais forte e mais longe | **PRESSIONAR** — enquanto segura, seu jogador corre no portador |
+| Acima do passe | **ENFIADA** (no espaço à frente do companheiro) | **COBERTURA** — enquanto segura, um companheiro também pressiona |
+| À esquerda | **CRUZAR** (perto da linha de fundo) / **LANÇAR** (no resto do campo) | **CARRINHO** |
+| Acima do chute | **DRIBLE** — toque = corte/finta/pedalada conforme o marcador; segure = arrancada | **TROCAR** jogador (inteligente; toques seguidos passam para o próximo) |
+| Superior esquerda | **CORRER** (enquanto segura) | **CORRER** |
 
-**Assistência de passe** (Opções): *Total* escolhe o melhor companheiro perto da direção indicada; *Semi* só considera quem está bem na direção do joystick; *Manual* manda a bola exatamente para onde o joystick aponta. Nenhum passe é mirado em adversários; a bola sai com velocidade física (sem teletransporte) e o receptor corre para recebê-la.
+Na carreira de jogador, quando seu time tem a bola mas não é você: PEDIR, CHUTE DE 1ª e PEDIR NA FRENTE (pede a enfiada).
+Vários dedos funcionam ao mesmo tempo (joystick + correr + passe, por exemplo), e tocar nos botões nunca mexe o joystick.
+Em **Configurações**: tamanho dos botões, transparência dos controles, zona morta do joystick e zoom da câmera.
+Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pressionar · O enfiada/cobertura · L cruzar/carrinho · U drible/trocar · C câmera · P pausa.
 
-Bolas paradas: quando é a sua cobrança aparece uma dica no topo. Pênalti e falta: mire com o joystick e segure CHUTE.
-Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, O enfiada, I cruzar, U drible, Espaço desarme, Q trocar, C câmera, P pausa.
+**Movimento e animação (4.0)**: a passada é calculada pela velocidade e pela direção reais do jogador. Caminhada, corrida e sprint se misturam continuamente (comprimento do passo, tempo de contato com o chão, flexão do joelho, inclinação e balanço dos braços). Funciona também correndo de lado e de costas. Cada pé fica parado no chão durante o apoio (IK das pernas) e a pelve sobe e desce para o pé tocar o chão. Medido no navegador: o pé desliza de 2% a 3% do deslocamento ao caminhar, correr, dar sprint e recuar (na versão 3.0 eram de 65% a 250%); de lado, cerca de 14%. A pelve gira com a passada, o tronco inclina na aceleração e nas curvas e os braços acompanham a perna oposta. **Com a bola**: a bola vai à frente a cada toque, alternando os pés, com toques mais longos quanto mais rápido; há domínio parado, em corrida e no peito, e parada com a sola. Passe e chute saem em movimento: a perna de apoio continua a passada.
 
----
+**Câmera (4.0)**: segue a bola por uma mola amortecida, sem trancos, antecipando para onde ela vai e enquadrando também o jogador que você controla. Abre um pouco em bolas longas e perto da área e tem zoom configurável (perto, normal, longe). As 3 câmeras continuam.
 
 ## 4. O que está implementado de verdade nesta versão
 
@@ -167,7 +170,7 @@ Edite `assets/config.js` depois de colocar os arquivos:
 - Depois de editar, comece uma nova carreira para ver as mudanças.
 
 ## 8. Como testar
-- Testes automáticos (precisa Node.js): `npm run testar` — confere o banco mundial (ligas, clubes, duplicados), simula 3 temporadas de carreira de jogador e 2 de treinador no mundo real com todas as competições (cada uma precisa terminar com campeão), o mundo fictício, a migração de saves antigos, salvamento/carregamento compacto, 7 partidas completas e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
+- Testes automáticos (precisa Node.js): `npm run testar` — confere o banco mundial (ligas, clubes, duplicados), simula 3 temporadas de carreira de jogador e 2 de treinador no mundo real com todas as competições (cada uma precisa terminar com campeão), o mundo fictício, a migração de saves antigos, salvamento/carregamento compacto, 7 partidas completas, os controles touch em partida real (vários dedos, corrida, sprint, passe e chute em movimento, troca ataque/defesa, pressão, cobertura, carrinho, troca de jogador, drible e 5 tamanhos de tela — `tests/e2e_controles.js`) e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
 - Teste manual sugerido: Partida rápida → Pular entrada → mover, passar, chutar, trocar câmera, pausar, fazer substituição → intervalo → fim de jogo. Depois: Nova carreira de jogador → Avançar → Jogar partida 3D → Continuar → fechar o navegador → Continuar carreira.
 
 ## 9. Próximas etapas sugeridas

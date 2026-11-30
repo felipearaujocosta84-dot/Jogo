@@ -576,6 +576,10 @@
         act.sort((a, c) => hyp(a.x - carrier.x, a.z - carrier.z) - hyp(c.x - carrier.x, c.z - carrier.z));
         const n = t.tactics.pressing >= 2 || (t.tactics.pressing >= 1 && this.rel(t, carrier.x) < -18) ? 2 : 1;
         const res = act.slice(0, n).map((p) => ({ p, x: carrier.x, z: carrier.z, press: true }));
+        if (this.human.mode === 'team' && this.human.side === t.idx && this.input.cover) {
+          const helper = act.find((p) => p !== this.ctrl);
+          if (helper && !res.find((o) => o.p === helper)) res.push({ p: helper, x: carrier.x + carrier.vx * 0.3, z: carrier.z + carrier.vz * 0.3, press: true });
+        }
         if (t.tactics.pressing === 0 && this.rel(t, carrier.x) > 5) return res.slice(0, 1).filter((o) => hyp(o.p.x - carrier.x, o.p.z - carrier.z) < 12);
         return res;
       }
@@ -806,6 +810,7 @@
         if (this.inBox(t, tx, tz)) sc += 0.18;
         if (this.time < q.runUntil && this.rel(t, tx) < this.offsideLine(t) + 0.5) sc += 0.25;
         if (q.isUser) sc += userBias;
+        if (q.isUser && this.callThrough && this.time - this.callPassT < 1.6 && !lofted) { opts.push({ k: 'throughCall', q, sc: sc + 0.1 }); continue; }
         if (lofted) sc -= 0.08;
         if (pressure < 2 && prog < 0) sc += 0.1;
         if (q.isGK) sc -= 0.25;
@@ -834,6 +839,7 @@
       const best = opts[0];
       if (!best) return;
       if (best.k === 'shot') this.doKick(p, { kind: 'shot', power: dG < 16 ? this.rng.range(0.25, 0.6) : this.rng.range(0.6, 0.95), aimZ: this.aiAimSide(p), aimY: this.rng.range(0.2, 1.7) });
+      else if (best.k === 'throughCall') this.doKick(p, { kind: 'through', target: best.q });
       else if (best.k === 'pass' && this.throughOk(p, best.q)) this.doKick(p, { kind: 'through', target: best.q });
       else if (best.k === 'pass' || best.k === 'long') this.doKick(p, { kind: best.k, target: best.q });
       else if (best.k === 'cross') this.doKick(p, { kind: 'cross', target: this.crossTarget(p) });
@@ -1144,7 +1150,8 @@
       const ang = Math.atan2(tx - b.x, tz - b.z) + this.rng.gauss() * err(p.a.pas) * (k.kind === 'pass' || k.kind === 'through' ? 0.8 : 1.2) * assistErr;
       const ux = Math.sin(ang), uz = Math.cos(ang);
       if (k.kind === 'through') {
-        const v0 = (groundV0 || groundSpeedFor(d, 6)) * (1 + this.rng.gauss() * err(p.a.pas) * 0.4 * assistErr);
+        const pw = k.power != null && k.kind === 'pass' ? 0.9 + k.power * 0.3 : 1;
+        const v0 = (groundV0 || groundSpeedFor(d, 6)) * pw * (1 + this.rng.gauss() * err(p.a.pas) * 0.4 * assistErr);
         b.vx = ux * v0; b.vz = uz * v0; b.vy = 0;
       } else if (k.kind === 'pass') {
         const va = U.clamp(6.5 + d * 0.12, 7, 13);
@@ -1344,6 +1351,14 @@
       const inp = this.input;
       if (p.stun > 0 || (p.slideUntil && this.time < p.slideUntil)) return;
       const b = this.ball;
+      if (inp.press && !p.hasBall && (!b.owner || b.owner.tIdx !== p.tIdx)) {
+        // pressionar: corre sozinho para o portador (ou para onde a bola vai chegar)
+        if (b.owner) { p.tx = b.owner.x + b.owner.vx * 0.25; p.tz = b.owner.z + b.owner.vz * 0.25; }
+        else { const ic = this.interceptFor(p); p.tx = ic.x; p.tz = ic.z; }
+        const close = hyp(p.tx - p.x, p.tz - p.z) < 2.2;
+        p.humanSpeed = close ? Math.min(p.maxSpeed(false), 4.5) : p.maxSpeed(inp.sprint); p.sprint = inp.sprint && !close;
+        return;
+      }
       if (inp.mag < 0.15 && !p.hasBall && b.receiver === p && !b.owner) {
         // assistência de recepção: vai sozinho ao encontro da bola
         this.receiverTarget(p); p.humanSpeed = p.maxSpeed(true); p.sprint = true;
@@ -1379,38 +1394,57 @@
         } else if (action === 'shoot') this.execRestart({ kind: 'long', dirX, dirZ });
         return;
       }
+      if (action === 'pressOn' || action === 'pressOff') { this.input.press = action === 'pressOn'; return; }
+      if (action === 'coverOn' || action === 'coverOff') { this.input.cover = action === 'coverOn'; return; }
       if (this.state !== 'play') return;
       const b = this.ball;
       if (action === 'switch') { this.switchPlayer(); return; }
       if (p.hasBall) {
         if (b.hold && p.isGK) b.hold = false;
-        if (action === 'pass') this.doKick(p, { kind: p.isGK && b.hold ? 'gkthrow' : 'pass', target: this.selectPass(p, 'pass', dirX, dirZ, 45).target });
+        // passe: toque = força automática; segurar = mais força (alcança mais longe e a bola chega mais rápido)
+        if (action === 'pass') this.doKick(p, { kind: p.isGK && b.hold ? 'gkthrow' : 'pass', power: o.power, target: this.selectPass(p, 'pass', dirX, dirZ, o.power != null ? 30 + o.power * 28 : 45).target });
         else if (action === 'long') this.doKick(p, { kind: 'long', target: this.selectPass(p, 'long', dirX, dirZ, 65).target });
         else if (action === 'through') { const sp = this.selectPass(p, 'through', dirX, dirZ, 45); this.doKick(p, { kind: sp.target.team ? 'through' : 'pass', target: sp.target, point: sp.point }); }
         else if (action === 'cross') this.doKick(p, { kind: 'cross', target: this.inBox(p.team, p.x + p.team.dir * 25, 0) || this.rel(p.team, p.x) > 20 ? this.crossTarget(p) : this.choosePassTarget(p, true, dirX, dirZ, 60) });
         else if (action === 'shoot') { const az = this.aimFromInput(p); this.doKick(p, { kind: 'shot', power: o.power == null ? 0.6 : o.power, aimZ: az.z, aimY: az.y }); }
-        else if (action === 'dribble') this.humanSkill(p);
+        else if (action === 'dribble') this.humanSkill(p, o);
       } else {
-        if (action === 'tackle') {
+        if (action === 'tackle' || action === 'slide') {
           const c = b.owner;
-          const d = c ? hyp(c.x - p.x, c.z - p.z) : hyp(b.x - p.x, b.z - p.z);
           if (c && c.tIdx === p.tIdx) return;
-          this.tackle(p, d > 1.7);
-        } else if (action === 'pass' && this.human.mode === 'player') { this.callPassT = this.time; this.emit('callPass'); }
+          this.tackle(p, action === 'slide');   // desarme em pé ou carrinho, conforme o botão
+        } else if ((action === 'pass' || action === 'through') && this.human.mode === 'player') { this.callPassT = this.time; this.callThrough = action === 'through'; this.emit('callPass'); }
         else if (action === 'shoot' && this.human.mode === 'player') { this.callPassT = this.time; this.input.lastShoot = this.time; this.emit('callPass'); }
         if (action === 'shoot') this.input.lastShoot = this.time;
       }
     }
 
-    humanSkill(p) {
-      p.skillUntil = this.time + 0.7;
+    // drible contextual: toque = finta/corte/pedalada conforme o marcador; segurar = arrancada (bola mais longe, em velocidade)
+    humanSkill(p, o) {
+      o = o || {};
       const inp = this.input;
       let dx = inp.mag > 0.15 ? inp.x : p.fx, dz = inp.mag > 0.15 ? inp.z : p.fz;
-      // passo lateral
-      const side = this.rng() < 0.5 ? -1 : 1;
       const l = hyp(dx, dz) || 1; dx /= l; dz /= l;
+      let near = null, nd = 99;
+      for (const q of this.active(this.opp(p.team))) { const d = hyp(q.x - p.x, q.z - p.z); if (d < nd) { nd = d; near = q; } }
+      if (o.hold) {
+        p.dribDirX = dx; p.dribDirZ = dz;
+        p.burst = this.time + 1.0; p.knockUntil = this.time + 0.55; p.skillUntil = this.time + 0.5;
+        p.anim = { type: 'speedDribble', t: 0, dur: 0.55, side: 1 };
+        this.emit('skill', { pid: p.id });
+        return;
+      }
+      const rel = near ? (near.x - p.x) * dz - (near.z - p.z) * dx : 0;
+      const ahead = near ? (near.x - p.x) * dx + (near.z - p.z) * dz : -1;
+      const side = rel > 0 ? -1 : 1;
+      let type;
+      if (near && nd < 3 && ahead > 0.3) type = 'cut';
+      else if (near && nd < 3.5) type = 'feint';
+      else if (p.speed > 5) type = 'speedDribble';
+      else type = 'stepover';
+      p.skillUntil = this.time + 0.7;
       p.dribDirX = dx * 0.8 - dz * 0.6 * side; p.dribDirZ = dz * 0.8 + dx * 0.6 * side;
-      p.anim = this.skillAnim(p, side);
+      p.anim = { type, t: 0, dur: type === 'stepover' ? 0.75 : 0.6, side };
       p.burst = this.time + 0.5;
       this.emit('skill', { pid: p.id });
     }
@@ -1424,12 +1458,26 @@
       return { z: U.clamp(-lateral * 1.6, -1, 1) * (Math.abs(lateral) < 0.2 ? 0.2 : 1), y: forward > 0.6 ? 1.8 : forward < -0.3 ? 0.3 : 0.9 };
     }
 
+    // troca inteligente: quem chega antes à bola/portador, com prioridade para quem está entre a bola e o próprio gol;
+    // toques seguidos em menos de 1 s passam para o próximo da lista
     switchPlayer() {
       if (this.human.mode !== 'team') return;
       const t = this.teams[this.human.side], b = this.ball;
-      const cands = this.active(t).filter((p) => !p.isGK && p !== this.ctrl);
-      const best = this.bestBy(cands, (p) => -hyp(p.x - b.x, p.z - b.z));
-      if (best) { this.ctrl = best; this.emit('switch'); }
+      const gx = -t.dir * P.HL;
+      const tgt = b.owner && b.owner.tIdx !== t.idx ? { x: b.owner.x + b.owner.vx * 0.4, z: b.owner.z + b.owner.vz * 0.4 } : null;
+      const cands = this.active(t).filter((p) => !p.isGK && p.stun <= 0);
+      const score = (p) => {
+        const tt = tgt ? hyp(tgt.x - p.x, tgt.z - p.z) / p.maxSpeed(true) : this.interceptFor(p).t;
+        const ref = tgt ? tgt.x : b.x;
+        return tt + (Math.sign(p.x - ref) === Math.sign(gx - ref) ? 0 : 0.9);
+      };
+      const ranked = cands.map((p) => ({ p, s: score(p) })).sort((x, y) => x.s - y.s).map((o) => o.p);
+      const rapid = this.time - (this.lastManualSw || -9) < 1.0;
+      let pick = ranked.find((p) => p !== this.ctrl);
+      if (rapid && this.swList) { const i = this.swList.indexOf(this.ctrl); pick = this.swList[(i + 1) % this.swList.length] || pick; }
+      else this.swList = ranked.slice(0, 4);
+      this.lastManualSw = this.time; this.lastAutoSw = this.time;
+      if (pick && pick !== this.ctrl) { this.ctrl = pick; this.emit('switch'); }
     }
 
     autoSwitch() {
@@ -1482,7 +1530,9 @@
         if (dl > maxD) { ddx *= maxD / dl; ddz *= maxD / dl; }
         p.vx += ddx; p.vz += ddz;
         p.x += p.vx * dt; p.z += p.vz * dt;
+        const prevSp = p.speed;
         p.speed = hyp(p.vx, p.vz);
+        if (p.hasBall && !p.anim && prevSp > 3.5 && p.speed < 2 && !b.hold) p.anim = { type: 'trap', t: 0, dur: 0.45 };
         // orientação
         let fx = p.fx, fz = p.fz;
         if (p.speed > 0.6) { fx = p.vx / p.speed; fz = p.vz / p.speed; }
@@ -1539,9 +1589,21 @@
         const p = b.owner;
         if (b.hold) { b.x = p.x + p.fx * 0.35; b.z = p.z + p.fz * 0.35; b.y = 1.1; b.vx = p.vx; b.vz = p.vz; b.vy = 0; return; }
         if (b.throwHold) { b.x = p.x - p.fx * 0.05; b.z = p.z - p.fz * 0.05; b.y = 2.15; b.vx = b.vz = b.vy = 0; return; }
-        const ahead = 0.48 + Math.min(p.speed, 9) * 0.045 + (1 - p.a.dri / 100) * 0.2;
-        const tx = p.x + p.fx * ahead, tz = p.z + p.fz * ahead;
-        const k = 1 - Math.exp(-18 * dt);
+        // condução com toques: a cada toque a bola é empurrada à frente (mais longe quanto mais rápido)
+        // e o jogador a alcança até o próximo toque, alternando os pés
+        let ahead = 0.42 + (1 - p.a.dri / 100) * 0.12 + (p.knockUntil && this.time < p.knockUntil ? 1.4 * (p.knockUntil - this.time) / 0.55 : 0), side = 0;
+        if (p.speed > 1.2) {
+          const interval = U.clamp(0.62 - p.speed * 0.012, 0.42, 0.62) * (p.speed > 7 ? 1.25 : 1);
+          p.touchT = (p.touchT || 0) + dt;
+          if (p.touchT >= interval) { p.touchT = 0; p.touchFoot = -(p.touchFoot || 1); this.emit('touch', { pid: p.id }); }
+          const u = p.touchT / interval;
+          const push = (0.22 + p.speed * 0.085) * (1.15 - p.a.dri / 250);
+          ahead += push * Math.pow(1 - u, 1.4) * Math.min(1, u * 6) + push * 0.05;
+          side = (p.touchFoot || 1) * 0.07 * (1 - u);
+          p.touchPh = u;
+        } else { p.touchT = 0; p.touchPh = null; }
+        const tx = p.x + p.fx * ahead + p.fz * side, tz = p.z + p.fz * ahead - p.fx * side;
+        const k = 1 - Math.exp(-(p.speed > 1.2 ? 26 : 18) * dt);
         const nx = U.lerp(b.x, tx, k), nz = U.lerp(b.z, tz, k);
         b.vx = (nx - b.x) / dt; b.vz = (nz - b.z) / dt; b.vy = 0;
         b.x = nx; b.z = nz; b.y = BR;
@@ -1812,6 +1874,8 @@
       b.passer = null;
       p.receiveT = this.time;
       p.nextThink = this.time + 0.1;
+      p.touchT = 0;
+      if (!p.anim && !b.hold && !fromTackle) p.anim = b.y > 0.9 ? { type: 'chestControl', t: 0, dur: 0.45 } : p.speed > 3 ? { type: 'controlRun', t: 0, dur: 0.3 } : { type: 'controlStand', t: 0, dur: 0.35 };
       if (!b.hold) { b.vy = 0; b.y = BR; }
       this.setDribble(p);
       if (this.human.mode === 'team' && this.human.side === p.tIdx && !p.isGK) this.ctrl = p;

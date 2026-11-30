@@ -11,22 +11,102 @@
   const bell = (u, a, b) => (u <= a || u >= b ? 0 : Math.sin(Math.PI * (u - a) / (b - a)));
   const ROT = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'shR', 'elR', 'hiL', 'knL', 'hiR', 'knR'];
 
+  // pernas: duas articulações resolvidas para o pé ficar num ponto (x lateral, z frente) a uma altura abaixo do quadril
+  function legTo(H, K, L1, L2, fx, fz, h) {
+    const d = U.clamp(Math.hypot(fx, fz, h), 0.2, L1 + L2 - 0.004);
+    const alpha = Math.acos(U.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+    const knee = Math.PI - Math.acos(U.clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+    const pitch = Math.atan2(fz, h);
+    // abertura lateral aplicada antes da flexão (ordem de rotação do Babylon): x do pé = componente vertical da perna * sen(z)
+    const vert = Math.max(0.2, L1 * Math.cos(alpha) + L2 * Math.cos(knee - alpha));
+    H.rotation.x = -(pitch + alpha); K.rotation.x = knee;
+    H.rotation.z = U.clamp(Math.asin(U.clamp(fx / vert, -0.9, 0.9)), -0.7, 0.7);
+    return pitch + alpha;
+  }
+
   const Anim = {
-    // ---------- modificadores de locomoção (antes das ações) ----------
-    locomotion(r, N, st, a) {
-      // movimento lateral: corpo de lado, pernas abrindo e cruzando
-      const side = st.side || 0;
-      if (Math.abs(side) > 0.25 && (st.speed || 0) > 0.6) {
-        const k = U.clamp(Math.abs(side), 0, 1) * Math.sign(side);
-        const s = Math.sin(r.phase);
-        N.hiL.rotation.z = -0.28 * k * Math.max(0, s) - 0.05; N.hiR.rotation.z = 0.28 * -k * Math.max(0, -s) + 0.05;
-        N.hiL.rotation.x *= 1 - Math.abs(k) * 0.6; N.hiR.rotation.x *= 1 - Math.abs(k) * 0.6;
-        N.spine.rotation.z = -0.12 * k;
-      }
-      // aceleração (inclina para frente) e freada (inclina para trás, passos curtos)
+    // ---------- passada pela velocidade real (caminhada -> corrida -> sprint, em qualquer direção) ----------
+    // cada perna alterna apoio (pé parado no chão enquanto o corpo passa: sem deslizar) e balanço (pé volta à frente)
+    // o quadril sobe/desce para o pé de apoio tocar exatamente o chão (IK de pé + ajuste da pelve)
+    gait(r, N, st) {
+      const dt = st.dt || 0.016;
+      const vl = st.vl || { x: 0, z: st.speed || 0 };
+      const s = Math.hypot(vl.x, vl.z);
+      const B = r.B || { legs: 1 };
+      const L1 = 0.45 * B.legs, L2 = 0.43 * B.legs, ankleH = 0.075 * B.legs;
       const acc = U.clamp(st.accel || 0, -12, 12);
-      if (acc > 1) N.spine.rotation.x += 0.025 * acc;
-      else if (acc < -1) { N.spine.rotation.x += 0.03 * acc; N.hiL.rotation.x *= 0.8; N.hiR.rotation.x *= 0.8; }
+      // comprimento do ciclo (2 passos) e fração de apoio: misturados continuamente pela velocidade
+      let C = (0.9 + 0.45 * s) * U.clamp(1 + acc * 0.022, 0.78, 1.1);
+      if (st.withBall) C *= 0.86;
+      // tempo de contato real: o pé no chão percorre no máximo ~95% da perna (corrida tem contato curto e fase de voo)
+      const duty0 = s < 1.6 ? 0.62 : s < 4 ? U.lerp(0.62, 0.36, (s - 1.6) / 2.4) : U.lerp(0.36, 0.22, U.clamp((s - 4) / 4.5, 0, 1));
+      const duty = Math.min(duty0, 0.95 * (L1 + L2) / C);
+      r.ph01 = ((r.ph01 || 0) + (s > 0.05 ? s * dt / C : 0)) % 1;
+      r.phase = r.ph01 * Math.PI * 2;
+      const runK = U.clamp((s - 1.8) / 3, 0, 1), sprK = U.clamp((s - 6) / 3, 0, 1);
+      const T = C / Math.max(s, 0.05), Tst = duty * T;
+      const Dx = vl.x * Tst, Dz = vl.z * Tst;                    // deslocamento do pé (relativo ao quadril) durante o apoio
+      const liftH = 0.07 + 0.12 * runK + 0.1 * sprK;
+      const Lmax = (L1 + L2) * 0.985;
+      // 1) onde cada pé está (frente/lado) e a que altura do chão
+      const feet = [];
+      for (const off of [0, 0.5]) {
+        const ph = (r.ph01 + off) % 1;
+        if (ph < duty) {
+          const t = ph / duty;   // pousa perto do corpo (42% à frente) e sai bem atrás (58%)
+          feet.push({ stance: true, t, fx: Dx * (0.45 - t), fz: Dz * (0.45 - t), up: 0 });
+        } else {
+          const t = (ph - duty) / (1 - duty), e = t * t * (3 - 2 * t);
+          const over = 1 + 0.1 * runK;
+          feet.push({ stance: false, t, fx: Dx * (-0.55 + over * e), fz: Dz * (-0.55 + over * e), up: Math.sin(Math.PI * t) * liftH });
+        }
+      }
+      // 2) altura da pelve: o pé de apoio alcança o chão (a pelve desce o necessário; nada de pé flutuando)
+      let P = null;
+      for (const f of feet) if (f.stance) {
+        const reach = Math.sqrt(Math.max(0.01, Lmax * Lmax - f.fx * f.fx - f.fz * f.fz));
+        const want = (L1 + L2) * (0.975 - 0.06 * runK * Math.sin(Math.PI * f.t));
+        const h = Math.max((L1 + L2) * 0.8, Math.min(want, reach));
+        P = P == null ? h : Math.min(P, h);
+      }
+      if (P == null) P = (r._P || (L1 + L2) * 0.95) + 0.012 * runK;   // voo da corrida: corpo sobe um pouco
+      r._P = P;
+      // 3) rotação natural da pelve (o quadril da perna que vai à frente avança) e IK no referencial da pelve
+      const yaw = U.clamp((feet[0].fz - feet[1].fz) * (0.22 + 0.1 * runK), -0.3, 0.3);
+      N.hips.rotation.y = -yaw;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const pitch = [];
+      [[N.hiR, N.knR, 0.1], [N.hiL, N.knL, -0.1]].forEach(([H, K, hx0], i) => {
+        const f = feet[i];
+        // pé no espaço da raiz: embaixo da posição nominal do quadril + deslocamento da passada
+        const wx = hx0 + f.fx, wz = f.fz;
+        // para o espaço da pelve girada (-yaw em torno de Y) e relativo à articulação do quadril
+        const px = wx * cy + wz * sy - hx0, pz = -wx * sy + wz * cy;
+        const knee = f.stance ? 0 : (0.16 * runK + 0.1 * sprK) * Math.sin(Math.PI * Math.min(1, f.t * 1.6));
+        pitch.push(legTo(H, K, L1, L2, px, pz, P - f.up - knee));
+      });
+      N.hips.position.y = ankleH + 0.03 + P;
+      // tronco: inclinação pela velocidade/aceleração; rotação da pelve e contra-rotação do peito
+      const fwd = vl.z / Math.max(s, 0.01);
+      N.spine.rotation.x = (0.03 + 0.035 * s * Math.max(0, fwd) + acc * 0.02 - (fwd < -0.3 ? 0.08 : 0)) * (st.withBall ? 1.25 : 1);
+      N.chest.rotation.y = yaw * 1.4;
+      N.spine.rotation.z = -U.clamp(vl.x / Math.max(s, 1), -1, 1) * 0.1;
+      // braços sincronizados com a perna oposta; cotovelo dobra mais com a velocidade
+      const armK = 0.55 + 0.45 * runK + 0.25 * sprK;
+      N.shL.rotation.x = -pitch[0] * armK * Math.abs(fwd) * 0.9; N.shR.rotation.x = -pitch[1] * armK * Math.abs(fwd) * 0.9;
+      const elb = -(0.3 + 1.0 * runK + 0.35 * sprK);
+      N.elL.rotation.x = elb + Math.min(0, N.shL.rotation.x) * 0.3; N.elR.rotation.x = elb + Math.min(0, N.shR.rotation.x) * 0.3;
+      N.shL.rotation.z = -0.1 - 0.08 * runK - (st.withBall ? 0.15 : 0); N.shR.rotation.z = 0.1 + 0.08 * runK + (st.withBall ? 0.15 : 0);
+      N.head.rotation.x = -N.spine.rotation.x * 0.7 + (st.withBall ? 0.18 : 0);
+      // condução: o pé que vai tocar a bola empurra para frente no instante do toque
+      if (st.withBall && st.touch != null) {
+        const w = st.touch < 0.18 ? Math.sin(Math.PI * st.touch / 0.18) : 0;
+        if (w > 0) { const H = st.touchFoot > 0 ? N.hiR : N.hiL, K = st.touchFoot > 0 ? N.knR : N.knL; H.rotation.x -= 0.45 * w; K.rotation.x = Math.max(0.1, K.rotation.x - 0.4 * w); }
+      }
+    },
+
+    // ---------- modificadores (antes das ações) ----------
+    locomotion(r, N, st, a) {
       // marcação (defensor de frente para o atacante): base baixa e de lado
       if (st.jockey && (st.speed || 0) < 4.5) {
         N.hips.position.y = r.hipY - 0.08; N.knL.rotation.x += 0.45; N.knR.rotation.x += 0.45;
@@ -87,6 +167,31 @@
           const w = bell(u, 0.1, 0.55);
           H1.rotation.x = -0.6 * w; K1.rotation.x = 0.6 * w; H1.rotation.z = sg * 0.2 * w;
           N.spine.rotation.x = 0.3;
+          break;
+        }
+        // ----- domínio -----
+        case 'trap': { // parada com domínio: sola do pé sobre a bola
+          const w = bell(u, 0, 1);
+          H1.rotation.x = -0.55 * w; K1.rotation.x = 0.75 * w; H1.rotation.z = 0;
+          K2.rotation.x = 0.3 * w; N.spine.rotation.x = -0.05 * w; N.head.rotation.x = 0.3 * w;
+          N.shL.rotation.z = -0.35; N.shR.rotation.z = 0.35;
+          break;
+        }
+        case 'controlRun': { // domínio em corrida: toque amortecido sem perder a passada (somado à passada)
+          const w = bell(u, 0, 1);
+          H1.rotation.x -= 0.3 * w; K1.rotation.x = Math.max(0.15, K1.rotation.x - 0.3 * w); N.head.rotation.x += 0.25 * w;
+          break;
+        }
+        case 'controlStand': { // domínio parado: parte interna do pé recebe e amortece
+          const w = bell(u, 0, 1);
+          H1.rotation.x = -0.35 * w; H1.rotation.z = -sg * 0.35 * w; K1.rotation.x = 0.5 * w; K2.rotation.x = 0.25 * w;
+          N.head.rotation.x = 0.3 * w; N.shL.rotation.z = -0.4; N.shR.rotation.z = 0.4;
+          break;
+        }
+        case 'chestControl': { // domínio no peito
+          const w = bell(u, 0, 1);
+          N.spine.rotation.x = -0.35 * w; N.chest.rotation.x = -0.2 * w; N.head.rotation.x = 0.25 * w;
+          N.shL.rotation.z = -0.9 * w; N.shR.rotation.z = 0.9 * w; N.knL.rotation.x += 0.25 * w; N.knR.rotation.x += 0.25 * w;
           break;
         }
         // ----- passes e finalizações -----
