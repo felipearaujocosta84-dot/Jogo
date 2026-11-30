@@ -43,6 +43,49 @@
         const b = bake(MB.CreateBox('h3b', { width: 0.05, height: 0.09, depth: 0.24 }, scene), 0, 0.245, -0.015);
         m = BABYLON.Mesh.MergeMeshes([a, b], true, true) || a; m.name = part; break;
       }
+      case 'eyeW': m = bake(MB.CreateSphere(part, { diameter: 0.032, segments: 6 }, scene), 0, 0, 0, 1, 0.72, 0.5); break;
+      case 'iris': m = bake(MB.CreateSphere(part, { diameter: 0.017, segments: 6 }, scene), 0, 0, 0, 1, 1, 0.5); break;
+      case 'brow': m = bake(MB.CreateBox(part, { width: 0.05, height: 0.009, depth: 0.012 }, scene), 0, 0, 0); break;
+      case 'mouth': m = bake(MB.CreateBox(part, { width: 0.05, height: 0.011, depth: 0.012 }, scene), 0, 0, 0); break;
+      case 'ear': m = bake(MB.CreateSphere(part, { diameter: 0.062, segments: 6 }, scene), 0, 0, 0, 0.35, 1, 0.62); break;
+      case 'stubble': m = bake(MB.CreateSphere(part, { diameter: 0.238, segments: 10 }, scene), 0, 0.068, 0.006, 0.97, 0.6, 1.02); break;
+      case 'beardShort': m = bake(MB.CreateSphere(part, { diameter: 0.242, segments: 10 }, scene), 0, 0.06, 0.008, 0.98, 0.62, 1.04); break;
+      case 'beardFull': m = bake(MB.CreateSphere(part, { diameter: 0.252, segments: 10 }, scene), 0, 0.045, 0.012, 1, 0.78, 1.08); break;
+      case 'goatee': m = bake(MB.CreateSphere(part, { diameter: 0.05, segments: 6 }, scene), 0, 0, 0, 1, 1.3, 0.7); break;
+      case 'moustache': m = bake(MB.CreateBox(part, { width: 0.07, height: 0.014, depth: 0.02 }, scene), 0, 0, 0); break;
+      case 'hair4': {
+        const a = bake(MB.CreateSphere('h4a', { diameter: 0.25, segments: 10 }, scene), 0, 0.15, -0.035, 1, 0.95, 1.06);
+        m = a; m.name = part; break;
+      }
+      case 'hair5': {
+        const a = bake(MB.CreateSphere('h5a', { diameter: 0.25, segments: 10 }, scene), 0, 0.15, -0.035, 1, 0.95, 1.06);
+        const b = bake(MB.CreateBox('h5b', { width: 0.22, height: 0.27, depth: 0.07 }, scene), 0, 0.0, -0.085);
+        m = BABYLON.Mesh.MergeMeshes([a, b], true, true) || a; m.name = part; break;
+      }
+      case 'hair6': {
+        const a = bake(MB.CreateSphere('h6a', { diameter: 0.245, segments: 10 }, scene), 0, 0.165, -0.03, 0.98, 0.82, 1.05);
+        const b = bake(MB.CreateCapsule('h6b', { height: 0.22, radius: 0.03, tessellation: 6, subdivisions: 1 }, scene), 0, 0.03, -0.14);
+        m = BABYLON.Mesh.MergeMeshes([a, b], true, true) || a; m.name = part; break;
+      }
+      case 'hair8': {
+        const a = bake(MB.CreateSphere('h8a', { diameter: 0.236, segments: 10 }, scene), 0, 0.14, -0.022, 0.97, 0.9, 1.02);
+        const b = bake(MB.CreateSphere('h8b', { diameter: 0.085, segments: 8 }, scene), 0, 0.25, -0.07);
+        m = BABYLON.Mesh.MergeMeshes([a, b], true, true) || a; m.name = part; break;
+      }
+      case 'hair9': {
+        const a = bake(MB.CreateSphere('h9a', { diameter: 0.236, segments: 10 }, scene), 0, 0.14, -0.022, 0.97, 0.9, 1.02);
+        const b = bake(MB.CreateBox('h9b', { width: 0.15, height: 0.07, depth: 0.12 }, scene), 0, 0.235, 0.045);
+        m = BABYLON.Mesh.MergeMeshes([a, b], true, true) || a; m.name = part; break;
+      }
+      case 'sole': m = bake(MB.CreateBox(part, { width: 0.1, height: 0.022, depth: 0.27 }, scene), 0, -0.078, 0.055); break;
+      case 'bootModern': m = bake(MB.CreateSphere(part, { diameter: 1, segments: 6 }, scene), 0, -0.04, 0.065, 0.1, 0.075, 0.3); break;
+      case 'bootCollar': m = bake(MB.CreateCylinder(part, { height: 0.09, diameter: 0.125, tessellation: 10 }, scene), 0, 0.0, 0); break;
+      case 'sockMid': m = bake(MB.CreateCapsule(part, { height: 0.3, radius: 0.064, tessellation: 8, subdivisions: 1 }, scene), 0, -0.28, 0); break;
+      case 'sockLow': m = bake(MB.CreateCapsule(part, { height: 0.15, radius: 0.064, tessellation: 8, subdivisions: 1 }, scene), 0, -0.37, 0); break;
+      case 'wrist': m = bake(MB.CreateCylinder(part, { height: 0.055, diameter: 0.1, tessellation: 10 }, scene), 0, 0, 0); break;
+      case 'headband': m = bake(MB.CreateTorus(part, { diameter: 0.232, thickness: 0.028, tessellation: 18 }, scene), 0, 0, 0, 1, 1, 1.08); break;
+      case 'armband': m = bake(MB.CreateCylinder(part, { height: 0.05, diameter: 0.122, tessellation: 10 }, scene), 0, 0, 0); break;
+      case 'tape': m = bake(MB.CreateCylinder(part, { height: 0.028, diameter: 0.132, tessellation: 10 }, scene), 0, 0, 0); break;
       case 'sleeve': m = bake(MB.CreateCapsule(part, { height: 0.2, radius: 0.066, tessellation: 8, subdivisions: 1 }, scene), 0, -0.07, 0); break;
       case 'arm': m = bake(MB.CreateCapsule(part, { height: 0.26, radius: 0.05, tessellation: 8, subdivisions: 1 }, scene), 0, -0.16, 0); break;
       case 'forearm': m = bake(MB.CreateCapsule(part, { height: 0.28, radius: 0.044, tessellation: 8, subdivisions: 1 }, scene), 0, -0.13, 0); break;
@@ -97,7 +140,7 @@
 
   const JOINTS = {
     // nome: [pai, x, y, z]
-    hips: [null, 0, 0.98, 0], spine: ['hips', 0, 0.07, 0], chest: ['spine', 0, 0.33, 0], neck: ['chest', 0, 0.12, 0], head: ['neck', 0, 0.1, 0],
+    hips: [null, 0, 0.98, 0], spine: ['hips', 0, 0.07, 0], chest: ['spine', 0, 0.33, 0], neck: ['chest', 0, 0.12, 0], head: ['neck', 0, 0.1, 0], skull: ['head', 0, 0, 0],
     shL: ['chest', -0.205, 0.08, 0], elL: ['shL', 0, -0.29, 0],
     shR: ['chest', 0.205, 0.08, 0], elR: ['shR', 0, -0.29, 0],
     hiL: ['hips', -0.1, -0.03, 0], knL: ['hiL', 0, -0.45, 0],
@@ -142,34 +185,132 @@
       const scene = lib.scene;
       for (const p of r.parts) p.dispose();
       r.parts = [];
-      const k = r.kit, look = r.look || {};
-      const skin = SKIN[look.skin | 0] || SKIN[1];
-      const hairC = HAIR[look.hairColor | 0] || HAIR[0];
-      const add = (part, hex, node, x, y, z) => {
+      const k = r.kit, L = r.look = FC.Appearance.normalize(r.look);
+      const AP = FC.Appearance;
+      const skin = AP.SKIN[L.skin] || AP.SKIN[2];
+      const hairC = AP.HAIR_COLORS[L.hairColor] || AP.HAIR_COLORS[0];
+      const detail = !lib.lowDetail || r.opts.detail;
+      const add = (part, hex, node, x, y, z, sx, sy, sz) => {
         const inst = source(scene, part, hex).createInstance(part + r.id);
         inst.parent = r.n[node]; inst.position.set(x || 0, y || 0, z || 0); inst.isPickable = false;
+        if (sx) inst.scaling.set(sx, sy, sz);
         inst.alwaysSelectAsActiveMesh = true; inst.doNotSyncBoundingInfo = true;
         r.parts.push(inst); return inst;
       };
-      add('shorts', k.shorts, 'hips');
-      add('torso', k.shirt, 'spine');
-      add('neck', skin, 'neck');
-      add('head', skin, 'head');
-      if (!lib.lowDetail || r.opts.detail) {
-        add('eye', '#1a1a1a', 'head', -0.042, 0.13, 0.102);
-        add('eye', '#1a1a1a', 'head', 0.042, 0.13, 0.102);
-        add('nose', skin, 'head', 0, 0.1, 0.112);
+      // ---- corpo: proporções ----
+      const B = Humanoid.bodyScales(L);
+      r.B = B;
+      const N = r.n;
+      N.hips.position.y = r.hipY = 0.98 * B.legs;
+      N.chest.position.y = 0.33 * B.torso;
+      N.shL.position.x = -0.205 * B.shoulder; N.shR.position.x = 0.205 * B.shoulder;
+      N.knL.position.y = N.knR.position.y = -0.45 * B.legs;
+      const fs = [[1, 1, 1], [1.07, 0.95, 1.04], [0.93, 1.1, 0.97], [1.07, 1, 1.02], [0.9, 1.03, 0.95]][L.face] || [1, 1, 1];
+      N.skull.scaling.set(fs[0], fs[1], fs[2]);
+      // ---- uniforme ----
+      const shortsY = [1, 0.8, 1.25][L.shortsLen] || 1;
+      add('shorts', k.shorts, 'hips', 0, -0.07 * (shortsY - 1), 0, B.w, shortsY, B.d);
+      add('torso', k.shirt, 'spine', 0, 0, 0, B.w * B.shoulder * 0.98, B.torso, B.d);
+      add('neck', skin, 'neck', 0, 0, 0, B.neck, 1, B.neck);
+      add('head', skin, 'skull');
+      // ---- rosto ----
+      if (detail) {
+        const es = [[1, 1, 1], [1.2, 1.25, 1], [0.8, 0.8, 1], [1.18, 0.62, 1]][L.eyes] || [1, 1, 1];
+        const eyeC = AP.EYE_COLORS[L.eyeColor] || AP.EYE_COLORS[0];
+        for (const sx of [-1, 1]) {
+          add('eyeW', '#f4f1ea', 'skull', sx * 0.042, 0.128, 0.1, es[0], es[1], es[2]);
+          add('iris', eyeC, 'skull', sx * 0.042, 0.128, 0.108, es[0] * 0.95, es[1], 1);
+          const bs = [[1, 0.6, 1], [1, 1, 1], [1.12, 1.7, 1.1], [1.05, 1, 1]][L.brows] || [1, 1, 1];
+          const bw = add('brow', hairC, 'skull', sx * 0.043, 0.152 + (L.brows === 3 ? 0.004 : 0), 0.103, bs[0], bs[1], bs[2]);
+          if (L.brows === 3) bw.rotation.z = -sx * 0.25; else if (L.eyes === 3) bw.rotation.z = -sx * 0.1;
+          const ear = [[0.8, 0.8, 0.8], [1, 1, 1], [1.25, 1.25, 1.25], [1.1, 1.1, 1.1]][L.ears] || [1, 1, 1];
+          const e = add('ear', skin, 'skull', sx * 0.112, 0.112, -0.005, ear[0], ear[1], ear[2]);
+          if (L.ears === 3) e.rotation.y = sx * 0.55;
+        }
+        const ns = [[0.75, 0.8, 0.8], [1, 1, 1], [1.2, 1.3, 1.3], [1.45, 1, 1.05], [0.72, 1.15, 1.1]][L.nose] || [1, 1, 1];
+        add('nose', skin, 'skull', 0, 0.1, 0.112, ns[0], ns[1], ns[2]);
+        const ms = [[1, 0.6, 1], [1, 1, 1], [1.35, 1, 1], [1.1, 1.75, 1.25]][L.mouth] || [1, 1, 1];
+        add('mouth', Humanoid.mix(skin, '#7a2e24', 0.55), 'skull', 0, 0.06, 0.104, ms[0], ms[1], ms[2]);
       }
-      add('hair' + ((look.hair | 0) % 4), (look.hair | 0) === 1 ? Humanoid.mix(hairC, skin, 0.35) : hairC, 'head');
+      // ---- barba ----
+      const beardC = L.beard === 1 ? Humanoid.mix(skin, hairC, 0.45) : hairC;
+      if (L.beard === 1) add('stubble', beardC, 'skull');
+      if (L.beard === 5) add('beardShort', beardC, 'skull');
+      if (L.beard === 6) add('beardFull', beardC, 'skull');
+      if (L.beard === 2 || L.beard === 4) add('goatee', beardC, 'skull', 0, 0.03, 0.1);
+      if (L.beard === 3 || L.beard === 4) add('moustache', beardC, 'skull', 0, 0.077, 0.108);
+      // ---- cabelo ----
+      if (L.hair !== 7) add('hair' + (L.hair | 0), L.hair === 1 ? Humanoid.mix(hairC, skin, 0.35) : hairC, 'skull');
+      if (L.headband) add('headband', L.headbandColor, 'skull', 0, 0.175, -0.01);
+      // ---- braços ----
+      const longS = L.sleeves === 1;
+      const armC = longS ? k.sleeve || k.shirt : (L.compression ? L.compressionColor : skin);
       for (const s of ['L', 'R']) {
-        add('sleeve', k.sleeve || k.shirt, 'sh' + s);
-        add('arm', skin, 'sh' + s);
-        add('forearm', skin, 'el' + s);
-        add('hand', k.gloves || skin, 'el' + s, 0, -0.27, 0);
-        add('thigh', skin, 'hi' + s);
-        add('shin', k.socks, 'kn' + s);
-        add('boot', k.boots || '#151515', 'kn' + s, 0, -0.43, 0);
+        const side = s === 'L' ? -1 : 1;
+        add('sleeve', k.sleeve || k.shirt, 'sh' + s, 0, 0, 0, B.arm * 1.02, 1, B.arm * 1.02);
+        add('arm', armC, 'sh' + s, 0, 0, 0, B.arm, 1, B.arm);
+        add('forearm', armC, 'el' + s, 0, 0, 0, B.arm * 0.97, 1, B.arm * 0.97);
+        add('hand', L.gloves ? L.glovesColor : (k.gloves || skin), 'el' + s, 0, -0.27, 0);
+        if (L.wrist === 3 || (L.wrist === 1 && side < 0) || (L.wrist === 2 && side > 0)) add('wrist', L.wristColor, 'el' + s, 0, -0.215, 0, B.arm, 1, B.arm);
+        if (L.captain && side < 0) add('armband', '#ffd23f', 'sh' + s, 0, -0.1, 0, B.arm, 1, B.arm);
+        // ---- pernas ----
+        add('thigh', skin, 'hi' + s, 0, 0, 0, B.leg, B.legs, B.leg);
+        const sockC = k.socks;
+        if (L.socks === 0) add('shin', sockC, 'kn' + s, 0, 0, 0, B.calf, B.legs, B.calf);
+        else {
+          add('shin', skin, 'kn' + s, 0, 0, 0, B.calf * 0.97, B.legs, B.calf * 0.97);
+          add(L.socks === 1 ? 'sockMid' : 'sockLow', sockC, 'kn' + s, 0, 0, 0, B.calf, B.legs, B.calf);
+        }
+        if (L.tape && L.socks === 0) add('tape', L.tapeColor, 'kn' + s, 0, -0.07 * B.legs, 0, B.calf, 1, B.calf);
+        const footY = -0.43 * B.legs;
+        add(L.bootModel === 1 ? 'bootModern' : 'boot', L.bootColor || '#151515', 'kn' + s, 0, footY, 0);
+        add('sole', L.bootColor2 || '#f2f2f2', 'kn' + s, 0, footY, 0);
+        if (L.bootModel === 2) add('bootCollar', L.bootColor || '#151515', 'kn' + s, 0, footY + 0.01, 0, B.calf, 1, B.calf);
       }
+      Humanoid.backPlate(r);
+      if (r.onDress) r.onDress(r);
+    },
+
+    // escalas do corpo a partir de altura, peso, tipo físico, musculatura e proporções
+    bodyScales(L) {
+      const bmi = L.weight / (L.height * L.height);
+      const fat = U.clamp((bmi - 22) / 8, -0.5, 1);
+      const build = [-0.08, 0, 0.04, 0.12][L.build] || 0;
+      const mus = (L.muscle - 50) / 50;
+      const w = 1 + fat * 0.16 + build + mus * 0.03;
+      return {
+        w, d: 1 + fat * 0.22 + build * 0.6,
+        arm: 1 + mus * 0.16 + build * 0.9 + fat * 0.08, leg: 1 + mus * 0.12 + build * 0.8 + fat * 0.1, calf: 1 + mus * 0.08 + build * 0.5 + fat * 0.06,
+        neck: 1 + build * 0.8 + mus * 0.08,
+        legs: L.legs / 100, torso: L.torso / 100, shoulder: (L.shoulders / 100) * (1 + build * 0.6 + mus * 0.04)
+      };
+    },
+
+    // nome e número nas costas (textura própria do jogador)
+    backPlate(r) {
+      if (r.back) { r.back.dispose(); r.back = null; }
+      const o = r.opts;
+      if (o.num == null || (lib.lowDetail && !o.detail)) return;
+      const scene = lib.scene;
+      const tex = new BABYLON.DynamicTexture('backT' + r.id, { width: 256, height: 256 }, scene, true);
+      const ctx = tex.getContext();
+      ctx.clearRect(0, 0, 256, 256);
+      const rgb = U.hexToRgb(r.kit.shirt);
+      const light = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 > 0.55;
+      ctx.fillStyle = light ? '#141414' : '#ffffff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const name = String(o.backName || '').toUpperCase().slice(0, 14);
+      if (name) { ctx.font = 'bold ' + (name.length > 9 ? 26 : 34) + 'px Arial, sans-serif'; ctx.fillText(name, 128, 40); }
+      ctx.font = 'bold 150px Arial, sans-serif';
+      ctx.fillText(String(o.num), 128, 156);
+      tex.hasAlpha = true; tex.update();
+      const mat = new BABYLON.StandardMaterial('backM' + r.id, scene);
+      mat.diffuseTexture = tex; mat.specularColor = new BABYLON.Color3(0, 0, 0); mat.emissiveColor = new BABYLON.Color3(0.25, 0.25, 0.25);
+      const pl = BABYLON.MeshBuilder.CreatePlane('back' + r.id, { width: 0.3, height: 0.3 }, scene);
+      pl.material = mat; pl.parent = r.n.spine; pl.isPickable = false;
+      pl.position.set(0, 0.27 * r.B.torso, -0.118 * r.B.d - 0.006);
+      pl.rotation.y = 0; pl.alwaysSelectAsActiveMesh = true;
+      r.back = pl;
     },
 
     mix(a, b, t) {
@@ -179,14 +320,18 @@
     },
 
     setLook(r, look) {
-      r.look = Object.assign({}, look);
-      const s = (look.height || 1.8) / 1.8;
-      r.root.scaling.set(s * 0.98, s, s * 0.98);
+      if (!r.glb) r.look = FC.Appearance.normalize(Object.assign({}, r.look, look));
+      else r.look = Object.assign({}, look);
+      const B = r.B || { legs: 1, torso: 1 };
+      const model = 0.98 * B.legs + 0.07 + 0.33 * B.torso + 0.22 + 0.25;
+      const s = (r.look.height || 1.8) / model;
+      r.root.scaling.set(s, s, s);
     },
 
-    restyle(r, look, kit) {
+    restyle(r, look, kit, opts) {
       r.look = Object.assign({}, look); r.kit = Object.assign({}, kit);
-      Humanoid.dress(r); Humanoid.setLook(r, look);
+      if (opts) Object.assign(r.opts, opts);
+      Humanoid.dress(r); Humanoid.setLook(r, r.look);
     },
 
     setVisible(r, v) {
@@ -195,6 +340,7 @@
     },
 
     dispose(r) {
+      if (r.back) { try { r.back.material.diffuseTexture.dispose(); r.back.material.dispose(); r.back.dispose(); } catch (e) { /* */ } }
       if (r.glb) { try { r.inst.inst.animationGroups.forEach((g) => g.dispose()); r.root.dispose(false, false); } catch (e) { /* */ } if (r.shadow) r.shadow.dispose(); return; }
       for (const p of r.parts) p.dispose();
       if (r.shadow) r.shadow.dispose();
@@ -250,21 +396,24 @@
         const u = U.clamp(an.t / an.dur, 0, 1);
         switch (an.type) {
           case 'pass': case 'shoot': case 'longpass': {
+            const lf = r.look && r.look.foot === 'E';
+            const H1 = lf ? N.hiL : N.hiR, K1 = lf ? N.knL : N.knR, H2 = lf ? N.hiR : N.hiL, K2 = lf ? N.knR : N.knL;
+            const A1 = lf ? N.shR : N.shL, A2 = lf ? N.shL : N.shR, sg = lf ? -1 : 1;
             const h = an.hit != null ? U.clamp(an.hit / an.dur, 0.15, 0.7) : 0.35;
             const back = an.type === 'shoot' ? 0.85 : 0.6, fwd = an.type === 'shoot' ? -1.35 : an.type === 'longpass' ? -1.1 : -0.7;
             if (u < h) {
               const w = ease(u / h);
-              N.hiR.rotation.x = U.lerp(N.hiR.rotation.x, back, w); N.knR.rotation.x = U.lerp(N.knR.rotation.x, 1.25, w);
-              N.shL.rotation.z = -0.15 - 0.75 * w; N.shR.rotation.x = 0.4 * w;
+              H1.rotation.x = U.lerp(H1.rotation.x, back, w); K1.rotation.x = U.lerp(K1.rotation.x, 1.25, w);
+              A1.rotation.z = sg * (-0.15 - 0.75 * w); A2.rotation.x = 0.4 * w;
               N.spine.rotation.x = U.lerp(N.spine.rotation.x, an.type === 'longpass' ? -0.12 : 0.05, w);
             } else {
               const f = (u - h) / (1 - h);
               const g = f < 0.45 ? ease(f / 0.45) : 1 - ease((f - 0.45) / 0.55) * 0.85;
-              N.hiR.rotation.x = U.lerp(back, fwd, g); N.knR.rotation.x = U.lerp(1.25, 0.05, Math.min(1, f * 3));
-              N.shL.rotation.z = -0.9 + 0.5 * f; N.shR.rotation.x = 0.4 - 0.8 * g;
+              H1.rotation.x = U.lerp(back, fwd, g); K1.rotation.x = U.lerp(1.25, 0.05, Math.min(1, f * 3));
+              A1.rotation.z = sg * (-0.9 + 0.5 * f); A2.rotation.x = 0.4 - 0.8 * g;
               N.spine.rotation.x = an.type === 'longpass' ? -0.15 : 0.12 * g;
             }
-            N.hiL.rotation.x = -0.1; N.knL.rotation.x = 0.25;
+            H2.rotation.x = -0.1; K2.rotation.x = 0.25;
             break;
           }
           case 'header': {
@@ -378,6 +527,49 @@
         let hex = null;
         if (/shirt|camisa|jersey/.test(n)) hex = r.kit.shirt; else if (/short|calcao|calção/.test(n)) hex = r.kit.shorts;
         else if (/sock|meia/.test(n)) hex = r.kit.socks; else if (/skin|pele/.test(n)) hex = skin;
+        if (!hex) continue;
+        if (!m._fcOwnMat) { m.material = m.material.clone(m.material.name + '_' + r.id); m._fcOwnMat = true; }
+        if ('albedoColor' in m.material) m.material.albedoColor = col(hex); else m.material.diffuseColor = col(hex);
+      }
+      Humanoid.morphGLB(r);
+    },
+    // aparência no GLB: partes e morph targets nomeados "<campo>_<valor>" (ex.: hair_3, beard_2, face_1,
+    // gloves_1, bootModel_2) aparecem/valem 1 só quando o visual tem aquele valor;
+    // morphs "muscle", "weight", "legs" etc. (sem valor) recebem a intensidade do controle deslizante;
+    // materiais hair/cabelo, boot/chuteira, eye/olho e beard/barba recebem as cores escolhidas.
+    morphGLB(r) {
+      const L = FC.Appearance.normalize(r.look || {}), AP = FC.Appearance;
+      const col = (hex) => { const c = U.hexToRgb(hex); return new BABYLON.Color3(c[0], c[1], c[2]); };
+      const RANGE = { muscle: [0, 100], weight: [55, 105], legs: [90, 110], torso: [90, 110], shoulders: [90, 110], height: [1.6, 2.0] };
+      const match = (name) => {
+        const m = /^([a-z]+)[_-](\d+)$/i.exec(name || '');
+        if (!m) return null;
+        const key = Object.keys(L).find((k) => k.toLowerCase() === m[1].toLowerCase());
+        if (!key || typeof L[key] !== 'number') return null;
+        return (L[key] | 0) === +m[2];
+      };
+      const slider = (name) => {
+        const key = Object.keys(RANGE).find((k) => k === String(name || '').toLowerCase());
+        if (!key) return null;
+        const [a, b] = RANGE[key];
+        return U.clamp((L[key] - a) / (b - a), 0, 1);
+      };
+      for (const m of r.parts) {
+        const on = match(m.name.replace(/^.*[:/]/, '').replace(/glb\d+\.?/, ''));
+        if (on !== null) m.setEnabled(on);
+        const mtm = m.morphTargetManager;
+        if (mtm) for (let i = 0; i < mtm.numTargets; i++) {
+          const t = mtm.getTarget(i);
+          const v = match(t.name);
+          if (v !== null) t.influence = v ? 1 : 0;
+          else { const sv = slider(t.name); if (sv !== null) t.influence = sv; }
+        }
+        if (!m.material) continue;
+        const n = (m.material.name || '').toLowerCase();
+        let hex = null;
+        if (/hair|cabelo|beard|barba|brow|sobrancel/.test(n)) hex = AP.HAIR_COLORS[L.hairColor];
+        else if (/boot|chuteira/.test(n)) hex = L.bootColor;
+        else if (/iris|eye|olho/.test(n)) hex = AP.EYE_COLORS[L.eyeColor];
         if (!hex) continue;
         if (!m._fcOwnMat) { m.material = m.material.clone(m.material.name + '_' + r.id); m._fcOwnMat = true; }
         if ('albedoColor' in m.material) m.material.albedoColor = col(hex); else m.material.diffuseColor = col(hex);

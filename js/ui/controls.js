@@ -2,16 +2,17 @@
 (function (FC) {
   'use strict';
   const BTN = [
-    { a: 'shoot', label: 'CHUTE', alt: 'PEDIR', cls: 'big b-shoot', hold: true },
-    { a: 'pass', label: 'PASSE', alt: 'PEDIR', cls: 'big b-pass' },
+    { a: 'shoot', label: 'CHUTE', cls: 'big b-shoot', hold: true },
+    { a: 'pass', label: 'PASSE', cls: 'big b-pass' },
     { a: 'long', label: 'LANÇAR', cls: 'mid b-long' },
+    { a: 'through', label: 'ENFIADA', cls: 'mid b-through' },
     { a: 'cross', label: 'CRUZAR', cls: 'mid b-cross' },
     { a: 'dribble', label: 'DRIBLE', cls: 'mid b-dribble' },
     { a: 'tackle', label: 'DESARME', cls: 'mid b-tackle' },
     { a: 'sprint', label: 'CORRER', cls: 'mid b-sprint', hold: true },
     { a: 'switch', label: 'TROCAR', cls: 'small b-switch' }
   ];
-  const KEYS = { KeyJ: 'pass', KeyK: 'shoot', KeyL: 'long', KeyI: 'cross', KeyU: 'dribble', Space: 'tackle', KeyQ: 'switch', ShiftLeft: 'sprint', ShiftRight: 'sprint' };
+  const KEYS = { KeyO: 'through', KeyJ: 'pass', KeyK: 'shoot', KeyL: 'long', KeyI: 'cross', KeyU: 'dribble', Space: 'tackle', KeyQ: 'switch', ShiftLeft: 'sprint', ShiftRight: 'sprint' };
 
   const C = {
     el: null, state: { jx: 0, jy: 0, mag: 0, sprint: false }, handler: null, keys: {}, joyId: null, joyOrigin: null,
@@ -62,11 +63,12 @@
       this.el.querySelectorAll('.cbtn').forEach((b) => {
         const a = b.dataset.a;
         let on = true, label = BTN.find((x) => x.a === a).label;
-        if (ctx.restart) { on = ['pass', 'long', 'cross', 'shoot'].indexOf(a) >= 0; if (a === 'cross' && ctx.restart === 'throwin') label = 'LATERAL'; }
+        if (ctx.restart) { on = ['pass', 'long', 'cross', 'shoot', 'through'].indexOf(a) >= 0; if (a === 'cross' && ctx.restart === 'throwin') label = 'LATERAL'; }
         else if (ctx.hasBall) on = ['tackle', 'switch'].indexOf(a) < 0;
         else {
           on = ['tackle', 'switch', 'sprint'].indexOf(a) >= 0 || (ctx.playerMode && (a === 'pass' || a === 'shoot'));
-          if (ctx.playerMode && (a === 'pass' || a === 'shoot')) label = 'PEDIR';
+          if (ctx.playerMode && a === 'pass') label = 'PEDIR';
+          if (ctx.playerMode && a === 'shoot') label = 'CHUTE DE 1ª';
         }
         if (a === 'switch' && ctx.playerMode) on = false;
         if (a === 'sprint') on = !ctx.restart;

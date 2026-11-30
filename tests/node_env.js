@@ -11,6 +11,6 @@ global.localStorage = {
 };
 global.navigator = { hardwareConcurrency: 8, deviceMemory: 8 };
 const root = path.join(__dirname, '..', 'js');
-const files = ['core/util.js', 'data/names.js', 'data/leagues.js', 'data/formations.js', 'game/database.js', 'game/season.js', 'game/career.js', 'core/storage.js'];
+const files = ['core/util.js', 'data/names.js', 'data/appearance.js', 'data/leagues.js', 'data/formations.js', 'game/database.js', 'game/season.js', 'game/career.js', 'core/storage.js'];
 for (const f of files) vm.runInThisContext(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f });
 module.exports = { FC: global.FC, store, load: (f) => vm.runInThisContext(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }) };

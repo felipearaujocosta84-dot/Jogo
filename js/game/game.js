@@ -19,7 +19,7 @@
       const m = new FC.Match({
         teams: o.teams, halfSeconds: (s.matchMinutes || 6) * 30, difficulty: s.difficulty, seed: (Math.random() * 1e9) | 0,
         human: Object.assign({}, o.human), startMinute: o.startMinute || 0, startScore: o.startScore || [0, 0], knockout: !!o.knockout,
-        autoSwitch: s.autoSwitch, manualSubsSide: o.manualSubsSide, manualSubs: o.manualSubs, intro: !o.startMinute
+        autoSwitch: s.autoSwitch, passAssist: s.passAssist == null ? 1 : s.passAssist, manualSubsSide: o.manualSubsSide, manualSubs: o.manualSubs, intro: !o.startMinute
       });
       this.match = m;
       FC.View.startMatch(m, o.teams);

@@ -20,8 +20,11 @@
       p.contract = world.year + 3;
       p.wage = Math.round(DB.fairWage(p, world.leagues[club.leagueId].wealth) * 0.9 / 100) * 100;
       p.userControlled = true;
+      p.look = FC.Appearance.normalize(o.look);
+      p.nick = o.nick || ''; p.backPref = o.backPref || 0;
       club.playerIds.push(p.id);
       DB.assignNumbers(world, club);
+      if (o.num) Career.setNumber(p, o.num, world);
       const save = {
         v: 1, mode: 'player', created: Date.now(), world, rngState: 0,
         user: { pid: p.id, clubId: club.id, xp: 0, points: 0, training: 1, money: 0, awards: [], trophies: [], history: [], calls: 0, offers: [], pending: null, retired: false, lastRating: null, ratings: [] },
@@ -50,6 +53,25 @@
       save.user.lineup = DB.autoLineup(world, club, club.formation);
       Career.msg('Você é o novo treinador do ' + club.name, `A diretoria definiu o objetivo da temporada: ${save.user.objective.text}. Orçamento para contratações: ${U.fmtMoney(club.budget)}.`);
       return save;
+    },
+
+    // troca o número da camisa (se outro companheiro usa, os dois trocam)
+    setNumber(p, num, world) {
+      world = world || Career.save.world;
+      num = U.clamp(num | 0, 1, 99);
+      const club = world.clubs[p.clubId];
+      if (club) { const other = club.playerIds.map((id) => world.players[id]).find((q) => q && q !== p && q.num === num); if (other) other.num = p.num; }
+      p.num = num;
+    },
+
+    // aplica o editor de personagem sem mexer em evolução, contrato, estatísticas ou histórico
+    applyAppearance(o) {
+      const p = Career.userPlayer(); if (!p) return;
+      if (o.name && o.name.trim().length >= 3) p.name = o.name.trim();
+      p.nick = (o.nick || '').trim(); p.backPref = o.backPref || 0;
+      p.look = FC.Appearance.normalize(o.look);
+      if (o.num) Career.setNumber(p, o.num);
+      Career.persist();
     },
 
     use(save, rng) {
@@ -207,7 +229,7 @@
       const club = DB.club(W, teamId);
       const mk = (id, role) => {
         const p = W.players[id]; if (!p) return null;
-        return { id: p.id, name: p.name, num: p.num, pos: p.pos, role, attrs: Object.assign({}, p.attrs), ovr: p.ovr, look: p.look, fit: p.fit,
+        return { id: p.id, name: p.name, num: p.num, pos: p.pos, role, attrs: Object.assign({}, p.attrs), ovr: p.ovr, look: p.look, fit: p.fit, backName: FC.Appearance.backName(p),
           isUser: !quick && Career.save.mode === 'player' && p.id === Career.save.user.pid,
           instr: !quick && Career.save.mode === 'manager' && teamId === Career.save.user.clubId ? (Career.save.user.instructions[p.id] || '') : '' };
       };

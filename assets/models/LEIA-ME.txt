@@ -4,3 +4,11 @@ Idle/Parado, Walk/Caminhada, Run/Corrida, Sprint, Kick/Chute, Pass/Passe, Header
 Slide/Carrinho, Dive/Defesa, Throw/Lateral, Celebrate/Comemoracao, Fall/Queda.
 Materiais com nomes Shirt/Camisa, Shorts/Calcao, Socks/Meia e Skin/Pele recebem as cores dos times.
 Sem arquivo, o jogo usa os modelos humanos gerados por código.
+
+Aparência do editor no modelo GLB (opcional):
+- Partes (malhas) com nome "<campo>_<valor>" só aparecem quando o visual tem aquele valor.
+  Ex.: hair_0 ... hair_9 (cortes), beard_0 ... beard_6 (barba), gloves_1, wrist_1, headband_1, bootModel_0 ... bootModel_2.
+- Morph targets (blend shapes) com o mesmo padrão valem 1 quando escolhidos e 0 nos outros casos.
+  Ex.: face_0 ... face_4, eyes_0 ... eyes_3, nose_0 ... nose_2, mouth_0 ... mouth_2, ears_0 ... ears_2, build_0 ... build_3.
+- Morph targets chamados muscle, weight, legs, torso, shoulders ou height recebem a intensidade do controle deslizante (0 a 1).
+- Materiais hair/cabelo/beard/barba recebem a cor do cabelo; boot/chuteira a cor da chuteira; eye/olho/iris a cor dos olhos.

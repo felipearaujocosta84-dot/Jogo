@@ -166,14 +166,24 @@
       this.ball.setEnabled(true);
     },
 
-    previewMode(look, kit) {
+    preview: { yaw: 0.35, auto: true, focus: 'body' },
+    previewMode(look, kit, opts) {
       if (!this.scene) return;
       if (this.mode !== 'preview') { this.mode = 'preview'; this.previewT = 0; }
       if (!this.showcase) this.menuMode();
       this.mode = 'preview';
-      FC.Humanoid.restyle(this.showcase, look, kit || this.showcase.kit);
+      this.showKey = null;
+      FC.Humanoid.restyle(this.showcase, look, kit || this.showcase.kit, Object.assign({ detail: true }, opts || {}));
       FC.Humanoid.setVisible(this.showcase, true);
       this.cam.fov = 0.55;
+    },
+
+    setShowcase(look, kit, opts) {
+      if (!this.showcase) return;
+      const key = JSON.stringify([look, kit, opts]);
+      if (key === this.showKey) return;
+      this.showKey = key;
+      FC.Humanoid.restyle(this.showcase, look, kit, Object.assign({ detail: true }, opts || {}));
     },
 
     clearRigs() {
@@ -197,7 +207,7 @@
       for (const t of match.teams) {
         for (const p of t.players) {
           const kit = p.isGK ? kits.gk[t.idx] : (t.idx === 0 ? kits.home : kits.away);
-          const rig = FC.Humanoid.create(p.look || {}, kit);
+          const rig = FC.Humanoid.create(p.look || {}, kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser });
           this.addCasters(rig);
           this.rigs.push({ p, rig, ver: p.version || 0, kit, visible: true });
         }
@@ -247,7 +257,8 @@
           this.menuT += dt;
           const juggle = this.mode === 'menu';
           FC.Humanoid.pose(r, { speed: 0, dt, time, anim: juggle ? { type: 'pass', t: (this.menuT % 1.4) * 0.5, dur: 0.7, hit: 0.3 } : null });
-          r.root.rotation.y = this.mode === 'preview' ? Math.sin(time * 0.6) * 0.5 + 0.35 : 0.9;
+          if (this.mode === 'preview') { if (this.preview.auto) this.preview.yaw += dt * 0.6; r.root.rotation.y = this.preview.yaw; }
+          else r.root.rotation.y = 0.9;
           if (r.shadow) { r.shadow.position.set(r.root.position.x, 0.02, r.root.position.z); }
           if (juggle) {
             const ph = (this.menuT % 1.4) / 1.4;
@@ -263,7 +274,13 @@
           this.setCam(new BABYLON.Vector3(Math.cos(a) * 6.5, 2.4 + Math.sin(this.menuT * 0.2) * 0.4, Math.sin(a) * 6.5), new BABYLON.Vector3(land ? Math.sin(a) * 1.6 : 0, 1.2, land ? -Math.cos(a) * 1.6 : 0), dt, 1.5, 0.75);
         } else {
           const land = window.innerWidth > window.innerHeight * 1.1;
-          this.setCam(new BABYLON.Vector3(1.4, 1.6, 3.6), land ? new BABYLON.Vector3(0.78, 1.05, -0.3) : new BABYLON.Vector3(0, 1.05, 0), dt, 4, 0.55);
+          const h = (r && r.look && r.look.height) || 1.8;
+          const face = this.preview.focus === 'face';
+          const C = face ? new BABYLON.Vector3(0.35, h - 0.1, 1.05) : new BABYLON.Vector3(1.4, h * 0.88, 3.6);
+          const M = face ? new BABYLON.Vector3(0, h - 0.13, 0) : new BABYLON.Vector3(0, h * 0.58, 0);
+          let fx = M.x - C.x, fz = M.z - C.z; const dl = Math.hypot(fx, fz); fx /= dl; fz /= dl;
+          const off = land ? dl * 0.21 : 0;
+          this.setCam(C, new BABYLON.Vector3(M.x - fz * off, M.y, M.z + fx * off), dt, 5, face ? 0.5 : 0.55);
         }
         return;
       }
@@ -278,7 +295,7 @@
       for (const rr of this.rigs) {
         if (rr.official) { this.updateOfficial(rr, dt, time); continue; }
         const p = rr.p;
-        if ((p.version || 0) !== rr.ver) { rr.ver = p.version || 0; FC.Humanoid.restyle(rr.rig, p.look || {}, rr.kit); this.addCasters(rr.rig); }
+        if ((p.version || 0) !== rr.ver) { rr.ver = p.version || 0; FC.Humanoid.restyle(rr.rig, p.look || {}, rr.kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser }); this.addCasters(rr.rig); }
         const vis = !p.sentOff || p.onPitch;
         if (vis !== rr.visible) { rr.visible = vis; FC.Humanoid.setVisible(rr.rig, vis); if (rr.rig.shadow) rr.rig.shadow.setEnabled(vis && this.blob); }
         if (!vis) continue;

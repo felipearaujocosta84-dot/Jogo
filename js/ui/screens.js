@@ -149,7 +149,7 @@
       </div>`;
     },
     on: {
-      player() { UI.form = null; UI.show('createPlayer'); },
+      player() { UI.form = null; UI.show('editor', { mode: 'create', fresh: true }); },
       manager() { UI.form = null; UI.show('createManager'); }
     }
   };
@@ -250,7 +250,7 @@
         </button>`).join('')}</div>`;
     },
     on: {
-      back() { UI.show(UI.form.mode === 'player' ? 'createPlayer' : 'createManager'); },
+      back() { UI.show(UI.form.mode === 'player' ? 'editor' : 'createManager', UI.form.mode === 'player' ? { mode: 'create' } : undefined); },
       pick(el) { UI.form.league = el.dataset.id; UI.show('pickClub'); }
     }
   };
@@ -286,7 +286,7 @@
         UI.confirm(text, () => {
           FC.App.busy('Criando o mundo do futebol...');
           setTimeout(() => {
-            if (f.mode === 'player') C().newPlayerCareer({ name: f.name, age: f.age, nat: f.nat, pos: f.pos, look: f.look, clubId: c.id, seed: f.seed });
+            if (f.mode === 'player') C().newPlayerCareer({ name: f.name, nick: f.nick, backPref: f.backPref, num: f.num, age: f.age, nat: f.nat, pos: f.pos, look: f.look, clubId: c.id, seed: f.seed });
             else C().newManagerCareer({ name: f.name, age: f.age, nat: f.nat, clubId: c.id, seed: f.seed });
             C().persist();
             UI.tmpWorld = null; UI.tab = 'inicio';
@@ -299,7 +299,7 @@
   };
 
   // ---------- central da carreira ----------
-  const TABS_PLAYER = [['inicio', 'Início'], ['evolucao', 'Evolução'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
+  const TABS_PLAYER = [['inicio', 'Início'], ['visual', 'Visual'], ['evolucao', 'Evolução'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
   const TABS_MANAGER = [['inicio', 'Início'], ['escalacao', 'Escalação'], ['elenco', 'Elenco'], ['calendario', 'Calendário'], ['tabela', 'Tabela'], ['estatisticas', 'Estatísticas'], ['transferencias', 'Transferências'], ['carreira', 'Carreira'], ['opcoes', 'Opções']];
 
   function nextLabel() {
@@ -320,6 +320,7 @@
     render() {
       const s = C().save, W = s.world, club = C().userClub();
       if (FC.View.mode !== 'menu') FC.View.menuMode();
+      if (s.mode === 'player' && FC.View.setShowcase) { const up = C().userPlayer(); if (up) FC.View.setShowcase(up.look, { shirt: club.c1, sleeve: club.c1, shorts: club.c2, socks: club.c1 }, { num: up.num, backName: FC.Appearance.backName(up) }); }
       if (s.mode === 'player' && s.user.retired) return Screens.careerOver.render();
       const tabs = s.mode === 'player' ? TABS_PLAYER : TABS_MANAGER;
       if (!tabs.find((t) => t[0] === UI.tab)) UI.tab = 'inicio';
@@ -336,7 +337,7 @@
       <section class="tab-body">${content}</section>`;
     },
     on: {
-      tab(el) { UI.tab = el.dataset.v; UI.refresh(); },
+      tab(el) { if (el.dataset.v === 'visual') { UI.show('editor', { mode: 'edit', fresh: true }); return; } UI.tab = el.dataset.v; UI.refresh(); },
       advance() { Flow.advance(); },
       // ações das abas
       up(el) { const err = C().upgradeAttr(el.dataset.k); if (err) UI.toast(err); else { C().persist(); UI.refresh(); } },
@@ -895,13 +896,14 @@
           <div class="set-row"><span>Duração</span>${seg('matchMinutes', [[4, '4 min'], [6, '6 min'], [10, '10 min'], [16, '16 min']])}</div>
           <div class="set-row"><span>Dificuldade</span>${seg('difficulty', [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil']])}</div>
           <div class="set-row"><span>Câmera inicial</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogador'], [2, 'Panorâmica']])}</div>
+          <div class="set-row"><span>Assistência de passe</span>${seg('passAssist', [[0, 'Manual'], [1, 'Semi'], [2, 'Total']])}</div>
           <div class="set-row"><span>Troca automática de jogador</span>${seg('autoSwitch', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Radar</span>${seg('radar', [[true, 'Mostrar'], [false, 'Ocultar']])}</div></div>
         <div class="card"><h3>Controles e som</h3>
           <div class="set-row"><span>Tamanho dos botões</span>${seg('controlsScale', [[0.85, 'Pequeno'], [1, 'Médio'], [1.18, 'Grande']])}</div>
           <div class="set-row"><span>Vibração</span>${seg('vibrate', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Volume</span>${seg('sound', [[0, 'Mudo'], [0.35, 'Baixo'], [0.7, 'Médio'], [1, 'Alto']])}</div>
-          <p class="muted">Teclado (computador): WASD/setas mover · Shift correr · J passe · K chute (segure) · L lançar · I cruzar · U drible · Espaço desarme · Q trocar · C câmera · P pausa</p></div>
+          <p class="muted">Assistência de passe: Manual = a bola vai exatamente para onde o joystick aponta; Semi = escolhe o companheiro naquela direção; Total = escolhe o melhor companheiro livre. Teclado (computador): WASD/setas mover · Shift correr · J passe · O enfiada · K chute (segure) · L lançar · I cruzar · U drible · Espaço desarme · Q trocar · C câmera · P pausa</p></div>
       </div>`;
     },
     on: {

@@ -6,18 +6,20 @@
   const A_FIELDS = ['pac', 'sho', 'pas', 'dri', 'def', 'phy', 'gk'];
 
   function packPlayer(p) {
-    return [p.id, p.name, p.nat, p.age, p.pos, p.ovr, p.pot, p.clubId || 0, [p.look.skin, p.look.hairColor, p.look.hair, p.look.height], p.num, p.wage, p.contract, p.value,
+    return [p.id, p.name, p.nat, p.age, p.pos, p.ovr, p.pot, p.clubId || 0, p.userControlled ? p.look : FC.Appearance.pack(p.look), p.num, p.wage, p.contract, p.value,
       p.injury, p.susp, p.yel, Math.round(p.form * 100) / 100, p.fit, A_FIELDS.map((k) => p.attrs[k]), S_FIELDS.map((k) => (k === 'rsum' ? Math.round((p.s[k] || 0) * 10) / 10 : p.s[k] || 0)),
-      [p.car.apps, p.car.goals, p.car.assists, p.car.trophies || 0], [p.intl.caps, p.intl.goals], p.userControlled ? 1 : 0];
+      [p.car.apps, p.car.goals, p.car.assists, p.car.trophies || 0], [p.intl.caps, p.intl.goals], p.userControlled ? 1 : 0,
+      p.userControlled ? { nick: p.nick || '', backPref: p.backPref || 0 } : 0];
   }
   function unpackPlayer(a) {
     const s = {}; S_FIELDS.forEach((k, i) => { s[k] = a[19][i] || 0; });
     const attrs = {}; A_FIELDS.forEach((k, i) => { attrs[k] = a[18][i]; });
     const p = { id: a[0], name: a[1], nat: a[2], age: a[3], pos: a[4], ovr: a[5], pot: a[6], clubId: a[7] || null,
-      look: { skin: a[8][0], hairColor: a[8][1], hair: a[8][2], height: a[8][3] }, num: a[9], wage: a[10], contract: a[11], value: a[12],
+      look: FC.Appearance.unpack(a[8]), num: a[9], wage: a[10], contract: a[11], value: a[12],
       injury: a[13], susp: a[14], yel: a[15], form: a[16], fit: a[17], attrs, s,
       car: { apps: a[20][0], goals: a[20][1], assists: a[20][2], trophies: a[20][3] }, intl: { caps: a[21][0], goals: a[21][1] } };
     if (a[22]) p.userControlled = true;
+    if (a[23]) { p.nick = a[23].nick; p.backPref = a[23].backPref; }
     return p;
   }
 
@@ -79,7 +81,7 @@
     defaults() {
       const mobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
       const lowEnd = typeof navigator !== 'undefined' && ((navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 4) <= 4);
-      return { fpsMeter: false, quality: mobile || lowEnd ? 'low' : 'medium', fps: 30, shadows: 1, matchMinutes: 6, difficulty: 1, timeOfDay: 'auto', camera: 0, sound: 0.7, controlsScale: 1, radar: true, autoSwitch: true, vibrate: true, crowd: true };
+      return { passAssist: 1, fpsMeter: false, quality: mobile || lowEnd ? 'low' : 'medium', fps: 30, shadows: 1, matchMinutes: 6, difficulty: 1, timeOfDay: 'auto', camera: 0, sound: 0.7, controlsScale: 1, radar: true, autoSwitch: true, vibrate: true, crowd: true };
     },
     loadSettings() {
       const d = Storage.defaults();

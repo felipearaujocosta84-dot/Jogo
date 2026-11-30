@@ -1,4 +1,4 @@
-# FOOTBALL CAREER 3D — versão 1.0
+# FOOTBALL CAREER 3D — versão 1.1 beta
 
 Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3. Todos os clubes, jogadores, patrocinadores e competições são **fictícios** (os nomes podem ser trocados no banco de dados editável).
 
@@ -60,17 +60,20 @@ football-career-3d/
 
 | Botão | Com a bola | Sem a bola |
 |---|---|---|
-| PASSE | passe curto na direção do joystick | Carreira de jogador: pedir a bola |
-| CHUTE | toque = chute colocado; segure = chute forte (barra de força) | Carreira de jogador: pedir a bola |
-| LANÇAR | lançamento longo / bola nas costas | — |
+| PASSE | passe curto rasteiro para o companheiro na direção do joystick | Carreira de jogador: PEDIR a bola |
+| CHUTE | toque = chute colocado; segure = chute forte (barra de força) | Carreira de jogador: CHUTE DE 1ª (pede a bola e finaliza de primeira) |
+| LANÇAR | passe longo pelo alto, caindo onde o companheiro vai estar | — |
+| ENFIADA | passe em profundidade: a bola vai no espaço à frente do atacante, que dispara para alcançá-la | — |
 | CRUZAR | cruzamento para a área (na lateral: cobra o lateral) | — |
 | DRIBLE | finta para o lado | — |
 | DESARME | — | desarme em pé (perto) ou carrinho (de longe) |
 | CORRER | segure para correr | segure para correr |
 | TROCAR | — | troca para o jogador mais perto da bola |
 
+**Assistência de passe** (Opções): *Total* escolhe o melhor companheiro perto da direção indicada; *Semi* só considera quem está bem na direção do joystick; *Manual* manda a bola exatamente para onde o joystick aponta. Nenhum passe é mirado em adversários; a bola sai com velocidade física (sem teletransporte) e o receptor corre para recebê-la.
+
 Bolas paradas: quando é a sua cobrança aparece uma dica no topo. Pênalti e falta: mire com o joystick e segure CHUTE.
-Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, I cruzar, U drible, Espaço desarme, Q trocar, C câmera, P pausa.
+Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, O enfiada, I cruzar, U drible, Espaço desarme, Q trocar, C câmera, P pausa.
 
 ---
 
@@ -92,7 +95,16 @@ Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, I c
 - Animações procedurais sincronizadas com o motor: caminhada, corrida (passada pela velocidade), parada, inclinação nas curvas, passe, chute, lançamento, cabeçada com salto, carrinho, desarme, drible, mergulho do goleiro, encaixe, reposição, lateral, comemoração, queda e entrada em campo.
 - Sombras simples (baratas) ou realistas, qualidade gráfica e 30/60 quadros configuráveis.
 
-**Carreira de jogador**: criação (nome, idade, nacionalidade, posição, aparência), escolha de liga e clube, titular/reserva conforme desempenho (entra no 2º tempo quando reserva), controle do próprio atleta, experiência e pontos de evolução por atributo (limitados pelo potencial), treino leve/normal/intenso, salário e contrato, renovação, propostas de outros clubes (meio e fim da temporada), convocações em datas FIFA, Copa Mundial de Seleções a cada 4 anos (jogável), lesões, suspensões, prêmios (artilheiro, melhor da liga, Craque do Ano), títulos, histórico de temporadas e aposentadoria.
+**Editor de personagem (carreira de jogador)**: tela com o jogador em 3D que gira 360° (arraste, botões de giro, giro automático e zoom no rosto). Toda mudança aparece na hora no modelo.
+- Identidade: nome, sobrenome, apelido, idade, nacionalidade, posição, pé dominante (o chute usa a perna certa).
+- Rosto: 6 tons de pele, 5 formatos de rosto, olhos (formato e 5 cores), sobrancelhas, nariz, boca, orelhas, 7 tipos de barba e bigode.
+- Cabelo: 10 cortes (curtos, médios, longos, careca, black power, rabo de cavalo etc.) e 8 cores.
+- Corpo: altura (1,60–2,00 m), peso, tipo físico, musculatura, pernas, tronco e ombros.
+- Uniforme: manga curta ou longa, tamanho do calção, 3 tipos de meião, número da camisa e nome nas costas (sobrenome, apelido ou completo). Nas partidas oficiais as cores seguem o uniforme do clube; as cores personalizadas valem nos menus e no editor.
+- Chuteiras: 3 modelos e duas cores. Acessórios: luvas, munhequeira, faixa de cabeça, mangas de compressão, fita no meião e braçadeira de capitão.
+- O visual é salvo na carreira, aparece igual nas partidas (com nome e número nas costas) e pode ser mudado depois pela aba **Visual** do menu da carreira, sem perder evolução, contrato, estatísticas e histórico.
+
+**Carreira de jogador**: criação pelo editor acima, escolha de liga e clube, titular/reserva conforme desempenho (entra no 2º tempo quando reserva), controle do próprio atleta, experiência e pontos de evolução por atributo (limitados pelo potencial), treino leve/normal/intenso, salário e contrato, renovação, propostas de outros clubes (meio e fim da temporada), convocações em datas FIFA, Copa Mundial de Seleções a cada 4 anos (jogável), lesões, suspensões, prêmios (artilheiro, melhor da liga, Craque do Ano), títulos, histórico de temporadas e aposentadoria.
 
 **Carreira de treinador**: criação, escolha de clube, elenco com detalhes, escalação de titulares e reservas em campo tático, 6 formações, mentalidade, marcação e pressão, instruções individuais, substituições e mudanças táticas durante a partida (ou assumir o controle do time), mercado com filtros e propostas, venda de jogadores, dispensa, orçamento e folha salarial, janelas de transferência, objetivos da diretoria, confiança, reputação, demissão e propostas de emprego.
 
@@ -101,13 +113,16 @@ Teclado (computador): WASD/setas, Shift correr, J passe, K chute, L lançar, I c
 **Salvamento**: automático no aparelho após cada rodada, contratação e mudança de configuração, com cópia de segurança. Backup manual por texto (Opções → Copiar backup / Restaurar backup).
 
 ## 5. Simplificações desta versão (honestamente)
-- Os modelos humanos são feitos em código (sem arquivo GLB). O sistema para modelos GLB com esqueleto e animações está pronto, mas só é ativado quando você colocar o arquivo (veja a seção 6).
+- Os modelos humanos são feitos em código (sem arquivo GLB). Cada opção do editor tem peça 3D própria, mas o rosto é estilizado (olhos, nariz, boca e orelhas simples, sem textura de pele). Rostos realistas dependem de um modelo GLB com morph targets (veja assets/models/LEIA-ME.txt).
+- Em qualidade Baixa, os outros jogadores em campo aparecem sem os detalhes do rosto (o seu jogador sempre aparece completo). O sistema para modelos GLB com esqueleto e animações está pronto, mas só é ativado quando você colocar o arquivo (veja a seção 6).
 - Sons são sintetizados pelo próprio jogo (apito, chute, torcida, trave, rede). Dá para trocar por MP3.
 - Copas continentais em mata-mata de jogo único (16 times). Não há fase de grupos nem jogos de ida e volta. A liga dos EUA é por pontos corridos, sem playoffs.
 - Transferências do jogador do usuário para outra liga acontecem ao fim da temporada.
 - Os gráficos não foram ajustados olhando a tela de um celular real: o motor 3D foi verificado por testes automáticos de código, mas o visual (iluminação, proporções, animações) precisa ser conferido por você no aparelho.
 
 ## 6. Arquivos externos opcionais
+O editor também funciona com GLB: malhas e morph targets nomeados `hair_3`, `beard_2`, `face_1`, `muscle` etc. seguem as escolhas do editor (detalhes em `assets/models/LEIA-ME.txt`).
+
 Edite `assets/config.js` depois de colocar os arquivos:
 - **Modelo de jogador**: `assets/models/player.glb` — formato GLB, eixo Y para cima, 1,80 m de altura, de frente para +Z, origem nos pés, com esqueleto e animações nomeadas em inglês ou português (Idle/Parado, Walk/Caminhada, Run/Corrida, Sprint, Kick/Chute, Pass/Passe, Header/Cabeceio, Tackle/Desarme, Slide/Carrinho, Dive/Defesa, Throw/Lateral, Celebrate/Comemoração, Fall/Queda). Materiais chamados Shirt/Camisa, Shorts/Calcao, Socks/Meia e Skin/Pele recebem as cores do time e do jogador.
 - **Sons** (MP3): `assets/audio/apito.mp3`, `chute.mp3`, `torcida.mp3` (em loop) e `gol.mp3`.
@@ -119,7 +134,7 @@ Edite `assets/config.js` depois de colocar os arquivos:
 - Depois de editar, comece uma nova carreira para ver as mudanças.
 
 ## 8. Como testar
-- Testes automáticos (precisa Node.js): `npm run testar` — simula 3 temporadas de carreira de jogador e 2 de treinador, e 7 partidas completas do motor verificando física, regras e travamentos.
+- Testes automáticos (precisa Node.js): `npm run testar` — simula 3 temporadas de carreira de jogador e 2 de treinador, 7 partidas completas e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
 - Teste manual sugerido: Partida rápida → Pular entrada → mover, passar, chutar, trocar câmera, pausar, fazer substituição → intervalo → fim de jogo. Depois: Nova carreira de jogador → Avançar → Jogar partida 3D → Continuar → fechar o navegador → Continuar carreira.
 
 ## 9. Próximas etapas sugeridas
