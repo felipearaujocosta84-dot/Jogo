@@ -43,7 +43,7 @@
       };
       Career.use(save, rng);
       Season.start(world, rng, club.leagueId);
-      Career.msg('Bem-vindo ao ' + club.name, `Você assinou seu primeiro contrato profissional até ${p.contract}. Salário: ${U.fmtMoney(p.wage)} por semana. Treine, jogue bem e conquiste espaço no time titular.`);
+      Career.msg('Bem-vinda ao ' + club.name, `Você assinou seu primeiro contrato profissional até ${p.contract}. Salário: ${U.fmtMoney(p.wage)} por semana. Treine, jogue bem e conquiste espaço no time titular.`);
       return save;
     },
 
@@ -62,7 +62,7 @@
       Season.start(world, rng, club.leagueId);
       save.user.objective = Career.boardObjective(world, club);
       save.user.lineup = DB.autoLineup(world, club, club.formation);
-      Career.msg('Você é o novo treinador do ' + club.name, `A diretoria definiu o objetivo da temporada: ${save.user.objective.text}. Orçamento para contratações: ${U.fmtMoney(club.budget)}.`);
+      Career.msg('Você é a nova técnica do ' + club.name, `A diretoria definiu o objetivo da temporada: ${save.user.objective.text}. Orçamento para contratações: ${U.fmtMoney(club.budget)}.`);
       return save;
     },
 
@@ -371,13 +371,13 @@
           const assists = res.events.filter((e) => e.assist === pid).length;
           let xp = Math.max(4, Math.round((r - 5) * 26)) + goals * 22 + assists * 14;
           const best = Object.keys(res.ratings).reduce((a, k) => (res.ratings[k] > res.ratings[a] ? k : a), Object.keys(res.ratings)[0]);
-          if (+best === pid) { xp += 20; report.lines.push('Você foi eleito o melhor em campo!'); }
+          if (+best === pid) { xp += 20; report.lines.push('Você foi eleita a melhor em campo!'); }
           Career.gainXp(xp);
           s.user.ratings.push(r); if (s.user.ratings.length > 10) s.user.ratings.shift();
           s.user.lastRating = r;
           report.xp = xp; report.rating = r; report.goals = goals; report.assists = assists;
           if (res.injuries.some((i) => i.pid === pid)) report.lines.push(`Você se lesionou e ficará ${p.injury} semana(s) fora.`);
-          if (res.cards.some((c) => c.pid === pid && c.type === 'R')) report.lines.push('Você foi expulso e cumprirá suspensão.');
+          if (res.cards.some((c) => c.pid === pid && c.type === 'R')) report.lines.push('Você foi expulsa e cumprirá suspensão.');
         } else report.lines.push('Você não entrou em campo nesta partida.');
       } else {
         const u = s.user;
@@ -448,7 +448,7 @@
       }
       if (s.mode === 'manager' && !s.user.fired && s.user.confidence < 8 && W.season.idx > 10) {
         s.user.fired = true;
-        Career.msg('Você foi demitido', 'A diretoria perdeu a confiança no seu trabalho. Procure um novo clube.');
+        Career.msg('Você foi demitida', 'A diretoria perdeu a confiança no seu trabalho. Procure um novo clube.');
         Career.generateJobOffers(true);
         report.fired = true;
       }
@@ -501,7 +501,7 @@
       const club = W.clubs[p.clubId];
       const avgR = s.user.ratings.length ? s.user.ratings.reduce((a, b) => a + b, 0) / s.user.ratings.length : 6.3;
       const perf = (avgR - 6.4) * 0.5 + p.s.goals * 0.03;
-      const cands = Object.values(W.clubs).filter((c) => c.id !== club.id && c.leagueId !== 'SAM' && Math.abs(Season.clubLevel(W, c) - p.ovr) < 7 + perf * 5);
+      const cands = Object.values(W.clubs).filter((c) => c.id !== club.id && !(W.leagues[c.leagueId] || { noLeague: true }).noLeague && Math.abs(Season.clubLevel(W, c) - p.ovr) < 7 + perf * 5);
       rng.shuffle(cands);
       let n = 0;
       for (const c of cands) {
@@ -515,7 +515,7 @@
       }
       // garantia: se o contrato acabou, sempre há pelo menos 2 propostas
       if (when === 'fim' && p.contract <= W.year && !s.user.offers.some((o) => o.renewal)) {
-        const low = Object.values(W.clubs).filter((c) => c.leagueId !== 'SAM' && c.id !== club.id && Season.clubLevel(W, c) <= p.ovr + 2).sort(() => rng() - 0.5).slice(0, 2);
+        const low = Object.values(W.clubs).filter((c) => !(W.leagues[c.leagueId] || { noLeague: true }).noLeague && c.id !== club.id && Season.clubLevel(W, c) <= p.ovr + 2).sort(() => rng() - 0.5).slice(0, 2);
         low.forEach((c) => {
           if (s.user.offers.some((o) => o.clubId === c.id)) return;
           s.user.offers.push({ clubId: c.id, wage: Math.round(DB.fairWage(p, W.leagues[c.leagueId].wealth) / 100) * 100, years: 2, fee: 0 });
@@ -543,7 +543,7 @@
         if (W.season.idx === 0 && W.season.userLeague !== c.leagueId) Season.start(W, Career.rng, c.leagueId);
         Career.msg('Transferência concluída', `Você é o novo reforço do ${c.name}!`);
         Career.persist();
-        return 'Você foi transferido para o ' + c.name + '!';
+        return 'Você foi transferida para o ' + c.name + '!';
       }
       u.pending = o; u.offers = u.offers.filter((x) => x.clubId !== o.clubId);
       Career.msg('Pré-contrato assinado', `Você se transferirá para o ${c.name} ao fim da temporada.`);
@@ -557,7 +557,7 @@
       if (slot && slot.nat) {
         const p0 = Career.userPlayer();
         const called = DB.nationSquadIds(W, p0.nat).indexOf(p0.id) >= 0;
-        report.lines.push(called ? 'Data FIFA: sua seleção não jogou nesta data.' : 'Você não foi convocado nesta data FIFA.');
+        report.lines.push(called ? 'Data FIFA: sua seleção não jogou nesta data.' : 'Você não foi convocada nesta data FIFA.');
         return;
       }
       const p = Career.userPlayer();
@@ -568,10 +568,10 @@
         p.intl.caps += 2; p.intl.goals += goals;
         Career.gainXp(25);
         const nat = FC.NATIONS[p.nat][0];
-        Career.msg('Convocado pela seleção!', `Você foi convocado pela seleção de ${nat} para os amistosos da data FIFA${goals ? ' e marcou ' + goals + ' gol(s)' : ''}.`);
+        Career.msg('Convocado pela seleção!', `Você foi convocada pela seleção de ${nat} para os amistosos da data FIFA${goals ? ' e marcou ' + goals + ' gol(s)' : ''}.`);
         report.lines.push(`Convocação: seleção de ${nat} (2 jogos${goals ? ', ' + goals + ' gol(s)' : ''}).`);
       } else {
-        report.lines.push('Você não foi convocado nesta data FIFA.');
+        report.lines.push('Você não foi convocada nesta data FIFA.');
       }
     },
 
@@ -613,9 +613,9 @@
 
     makeBid(pid, amount) {
       const s = Career.save, W = s.world, rng = Career.rng, club = Career.userClub(), p = W.players[pid];
-      if (!p) return { ok: false, msg: 'Jogador não encontrado.' };
+      if (!p) return { ok: false, msg: 'Jogadora não encontrada.' };
       if (!Career.windowOpen()) return { ok: false, msg: 'A janela de transferências está fechada.' };
-      if (club.playerIds.length >= 30) return { ok: false, msg: 'Elenco cheio (máximo 30 jogadores).' };
+      if (club.playerIds.length >= 30) return { ok: false, msg: 'Elenco cheio (máximo 30 jogadoras).' };
       if (amount > club.budget) return { ok: false, msg: 'Orçamento insuficiente.' };
       const L = W.leagues[club.leagueId];
       const wage = Math.round(DB.fairWage(p, L.wealth) * 1.15 / 100) * 100;
@@ -639,7 +639,7 @@
       u.offers.splice(index, 1);
       if (!accept) return 'Proposta recusada.';
       const p = W.players[o.pid], buyer = W.clubs[o.clubId];
-      if (!p || p.clubId !== u.clubId) return 'Jogador não está mais no clube.';
+      if (!p || p.clubId !== u.clubId) return 'Jogadora não está mais no clube.';
       if (Career.userClub().playerIds.length <= 18) return 'Elenco muito curto para vender (mínimo 18).';
       Season.transfer(W, p, buyer.id, o.amount, p.wage, 3);
       u.listed = u.listed.filter((x) => x !== p.id);
@@ -653,7 +653,7 @@
 
     releasePlayer(pid) {
       const s = Career.save, W = s.world, club = Career.userClub(), p = W.players[pid];
-      if (!p || p.clubId !== club.id) return 'Jogador inválido.';
+      if (!p || p.clubId !== club.id) return 'Jogadora inválida.';
       if (club.playerIds.length <= 18) return 'Elenco muito curto (mínimo 18).';
       const cost = p.wage * 10;
       club.budget -= cost;
@@ -666,7 +666,7 @@
 
     generateJobOffers(fired) {
       const s = Career.save, W = s.world, rng = Career.rng, u = s.user;
-      const cands = Object.values(W.clubs).filter((c) => c.id !== u.clubId && c.leagueId !== 'SAM' && c.rep <= u.rep + (fired ? 0 : 22) && c.rep >= u.rep - 30);
+      const cands = Object.values(W.clubs).filter((c) => c.id !== u.clubId && !(W.leagues[c.leagueId] || { noLeague: true }).noLeague && c.rep <= u.rep + (fired ? 0 : 22) && c.rep >= u.rep - 30);
       rng.shuffle(cands);
       u.jobOffers = cands.slice(0, 3).map((c) => c.id);
     },
@@ -714,7 +714,7 @@
       if (s.mode === 'player') {
         const p = Career.userPlayer();
         for (const a of sum.awards) if (a.pid === p.id) {
-          const name = a.type === 'craque' ? 'Prêmio Craque do Ano' : a.type === 'artilheiro' ? 'Artilheiro — ' + W.leagues[a.league].name : 'Melhor jogador — ' + W.leagues[a.league].name;
+          const name = a.type === 'craque' ? 'Prêmio Craque do Ano' : a.type === 'artilheiro' ? 'Artilheira — ' + W.leagues[a.league].name : 'Melhor jogadora — ' + W.leagues[a.league].name;
           u.awards.push({ name, year: S.year }); out.awards.push(name);
         }
         // envelhecimento do jogador do usuário

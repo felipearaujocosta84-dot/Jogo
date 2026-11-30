@@ -49,7 +49,11 @@
         this.has3D = true;
       } catch (e) { console.error(e); this.fail3D(e, 'cena'); return; }
       this.stage = 'menu';
-      try { FC.ModelLibrary.tryLoad(FC.View.scene); } catch (e) { /* opcional */ }
+      // modelo 3D das jogadoras: espera carregar (com limite de tempo) antes de montar o menu
+      this.stage = 'carregando as jogadoras';
+      this.loading('Carregando as jogadoras...', '');
+      try { await Promise.race([FC.ModelLibrary.tryLoad(FC.View.scene), new Promise((r) => setTimeout(r, 20000))]); } catch (e) { /* usa o corpo feito em código */ }
+      if (FC.View.showcase && !FC.View.showcase.glb && FC.ModelLibrary.available) { FC.Humanoid.dispose(FC.View.showcase); FC.View.showcase = null; if (FC.View.mode === 'menu') FC.View.menuMode(); }
       this.enterMenu();
     },
 

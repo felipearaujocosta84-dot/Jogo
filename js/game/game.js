@@ -122,17 +122,17 @@
       let txt = null;
       switch (e.type) {
         case 'goal': txt = pick(['Que gol! ', 'É gol! ', 'Balançou a rede! ']) + (e.name ? e.name + (e.own ? ', contra,' : '') + ' marca' : 'Gol') + (e.own ? '.' : ' para o ' + tn(e.side) + '.'); break;
-        case 'save': txt = pick(['Grande defesa do goleiro!', 'O goleiro aparece bem!', 'Defesaça!']); break;
+        case 'save': txt = pick(['Grande defesa da goleira!', 'A goleira aparece bem!', 'Defesaça!']); break;
         case 'post': txt = pick(['Na trave! Por muito pouco!', 'Explodiu no poste!']); break;
         case 'penalty': txt = 'Pênalti marcado! Momento decisivo.'; break;
         case 'card': txt = e.card === 'Y' ? 'Cartão amarelo para ' + e.name + '.' : 'Vermelho! ' + e.name + ' está fora do jogo.'; break;
-        case 'offside': txt = pick(['Bandeira levantada: impedimento.', 'Estava adiantado. Impedimento.']); break;
+        case 'offside': txt = pick(['Bandeira levantada: impedimento.', 'Estava adiantada. Impedimento.']); break;
         case 'injury': txt = e.name + ' sente e pede atendimento.'; break;
         case 'sub': txt = 'Mexida no time: entra ' + e.inName + '.'; break;
         case 'weather': txt = { clear: 'A chuva parou e o céu abriu.', cloudy: 'A chuva parou. Céu fechado sobre o estádio.', light: 'Começa a cair uma chuva fina.', moderate: 'A chuva aumenta. Gramado ficando pesado.', heavy: 'Chuva forte! O gramado está encharcado.', storm: 'Tempestade! Raios sobre o estádio.' }[e.kind] + ' (gramado ' + e.wet + '% úmido)'; break;
         case 'slip': txt = pick(['Escorregou! ', 'Perdeu o equilíbrio no gramado molhado! ']) + e.name + ' vai ao chão.'; break;
         case 'badTouch': txt = 'A bola molhada escapou do domínio de ' + e.name + '.'; break;
-        case 'whistle': txt = e.kind === 'half' ? 'Fim do primeiro tempo.' : e.kind === 'end' ? 'Apita o árbitro! Fim de jogo.' : null; break;
+        case 'whistle': txt = e.kind === 'half' ? 'Fim do primeiro tempo.' : e.kind === 'end' ? 'Apita a árbitra! Fim de jogo.' : null; break;
         default: break;
       }
       if (!txt) return;
@@ -158,7 +158,7 @@
           break;
         }
         case 'save': {
-          this.say(e.catch ? 'Defesa do goleiro' : 'Defesa! Rebote', 1.3); A.ooh();
+          this.say(e.catch ? 'Defesa da goleira' : 'Defesa! Rebote', 1.3); A.ooh();
           const gt = m.teams.find((t) => t.players.some((p) => p.id === e.pid)); const att = gt ? 1 - gt.idx : m.ball.lastTeam;
           if (FC.Crowd && att >= 0) FC.Crowd.react(FC.View.stadium, 'miss', att); if (A.groan) A.groan(0.5);
           break;
@@ -174,7 +174,7 @@
           break;
         case 'injury': this.say(e.name + ' sentiu uma lesão', 2); break;
         case 'sub': this.say('Substituição: sai ' + e.outName + ', entra ' + e.inName, 2.4); break;
-        case 'userSentOff': this.say('Você foi expulso!', 3, true); FC.Controls.show(false); break;
+        case 'userSentOff': this.say('Você foi expulsa!', 3, true); FC.Controls.show(false); break;
         case 'callPass': this.say('Pediu a bola!', 0.8); break;
         case 'net': A.net(); break;
         case 'bounce': if (e.splash) FC.Stadium.splash(FC.View.stadium, m.ball.x, m.ball.z, Math.round(6 + 12 * e.splash), true); break;
@@ -332,7 +332,7 @@
       const inD = t.bench.find((b) => b.id === this.subIn);
       if (!outP || !inD) return;
       if (t.subsLeft <= 0) { FC.UI.toast('Sem substituições restantes'); return; }
-      if (outP.isGK !== (inD.pos === 'GK')) { FC.UI.toast(outP.isGK ? 'Troque o goleiro por outro goleiro' : 'Goleiro só entra no lugar do goleiro'); this.subIn = null; return; }
+      if (outP.isGK !== (inD.pos === 'GK')) { FC.UI.toast(outP.isGK ? 'Troque a goleira por outra goleira' : 'Goleira só entra no lugar da goleira'); this.subIn = null; return; }
       m.substitute(side, outP, inD);
       this.subOut = this.subIn = null;
     },

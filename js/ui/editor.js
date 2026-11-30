@@ -21,7 +21,7 @@
           age: p.age, nat: p.nat, pos: p.pos, num: p.num, club: { shirt: club.c1, shorts: club.c2, socks: club.c1 }, kitView: 'clube' };
       } else {
         const name = FC.randomName(FC.rng, 'BRA').split(' ');
-        const look = AP.normalize({ skin: 2, hair: 0, hairColor: 0, height: 1.8 });
+        const look = AP.normalize({ skin: 2, hair: 1, hairColor: 0, height: 1.68 });
         Ed.st = { mode, cat: 'id', look, first: name[0], last: name.slice(1).join(' '), nick: '', backPref: 0, age: 17, nat: 'BRA', pos: 'ST', num: 9, kitView: 'apres' };
       }
     },
@@ -82,13 +82,13 @@
         }
         case 'rosto':
           return G('Tom de pele', Ed.swatches('skin', AP.SKIN, true)) + G('Formato do rosto', Ed.chips('face', AP.FACE)) + G('Olhos', Ed.chips('eyes', AP.EYES) + Ed.swatches('eyeColor', AP.EYE_COLORS, true)) +
-            G('Sobrancelhas', Ed.chips('brows', AP.BROWS)) + G('Nariz', Ed.chips('nose', AP.NOSE)) + G('Boca', Ed.chips('mouth', AP.MOUTH)) + G('Orelhas', Ed.chips('ears', AP.EARS)) + G('Barba e bigode', Ed.chips('beard', AP.BEARD));
+            G('Sobrancelhas', Ed.chips('brows', AP.BROWS)) + G('Nariz', Ed.chips('nose', AP.NOSE)) + G('Boca', Ed.chips('mouth', AP.MOUTH)) + G('Orelhas', Ed.chips('ears', AP.EARS));
         case 'cabelo': {
           const grp = (ids) => `<div class="chips">${ids.map((i) => `<button type="button" class="chip-btn ${L.hair === i ? 'sel' : ''}" data-act="edSet" data-k="hair" data-v="${i}">${AP.HAIR[i]}</button>`).join('')}</div>`;
-          return G('Cortes curtos', grp(AP.HAIR_GROUP.curtos)) + G('Médios', grp(AP.HAIR_GROUP.medios)) + G('Longos e penteados', grp(AP.HAIR_GROUP.longos)) + G('Cor do cabelo', Ed.swatches('hairColor', AP.HAIR_COLORS, true), 'A cor também vale para sobrancelhas e barba.');
+          return G('Penteado', grp([0, 1, 2, 3]), 'Coque, rabo de cavalo, curto ou tranças — cada um muda o modelo 3D.') + G('Cor do cabelo', Ed.swatches('hairColor', AP.HAIR_COLORS, true), 'A cor também vale para as sobrancelhas.');
         }
         case 'corpo':
-          return G('Altura', Ed.slider('height', 1.6, 2.0, 0.01, (v) => v.toFixed(2).replace('.', ',') + ' m')) + G('Peso', Ed.slider('weight', 55, 100, 1, (v) => v + ' kg')) +
+          return G('Altura', Ed.slider('height', 1.5, 1.92, 0.01, (v) => v.toFixed(2).replace('.', ',') + ' m')) + G('Peso', Ed.slider('weight', 45, 90, 1, (v) => v + ' kg')) +
             G('Tipo físico', Ed.chips('build', AP.BUILD)) + G('Musculatura', Ed.slider('muscle', 0, 100, 1, (v) => v + '%')) +
             G('Proporções', `${Ed.slider('legs', 90, 110, 1, (v) => 'Pernas ' + v + '%')}${Ed.slider('torso', 90, 110, 1, (v) => 'Tronco ' + v + '%')}${Ed.slider('shoulders', 90, 115, 1, (v) => 'Ombros ' + v + '%')}`);
         case 'uniforme':
@@ -105,7 +105,7 @@
             G('Faixa de cabeça', Ed.chips('headband', ['Sem faixa', 'Com faixa']) + (L.headband ? Ed.swatches('headbandColor', AP.ACC_COLORS) : '')) +
             G('Mangas de compressão', Ed.chips('compression', AP.COMPRESSION) + (L.compression ? Ed.swatches('compressionColor', AP.ACC_COLORS) : ''), L.sleeves === 1 ? 'Ficam escondidas pela manga longa.' : '') +
             G('Fita no meião', Ed.chips('tape', ['Sem fita', 'Com fita']) + (L.tape ? Ed.swatches('tapeColor', AP.ACC_COLORS) : ''), L.socks !== 0 ? 'Aparece com o meião alto.' : '') +
-            G('Braçadeira de capitão', Ed.chips('captain', ['Não', 'Sim']));
+            G('Braçadeira de capitã', Ed.chips('captain', ['Não', 'Sim']));
         default: return '';
       }
     },
@@ -124,7 +124,7 @@
       if (!Ed.st || p.fresh) Ed.begin(p.mode || 'create');
       const s = Ed.st;
       return `<header class="topbar"><button class="icon-btn" data-act="edBack" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
-        <h2>${s.mode === 'edit' ? 'Editar personagem' : 'Crie seu jogador'}</h2>
+        <h2>${s.mode === 'edit' ? 'Editar personagem' : 'Crie sua jogadora'}</h2>
         <button class="btn primary ed-done" data-act="edDone">${s.mode === 'edit' ? 'Salvar visual' : 'Escolher liga e clube'}</button></header>
       <div class="editor-layout">
         <div class="panel ed-panel">

@@ -82,198 +82,179 @@
   // ---------------- catálogo ----------------
   // span: [início, fim] em fração da temporada (0 = início, 1 = última rodada da liga; >1 = depois da liga)
   // family: datas da mesma família podem dividir o mesmo dia do calendário (clubes nunca repetem dentro da família)
-  const UEFA_TOP = ['ENG', 'ESP', 'GER', 'ITA', 'FRA', 'POR', 'NED', 'BEL', 'TUR', 'SCO', 'AUT', 'GRE'];
-  const KO_UEFA = (span) => ({ type: 'ko', teams: 16, legs: [2, 2, 2, 1], neutralFinal: true, span });
+  // ===== FUTEBOL FEMININO =====
+  // Catálogo das competições femininas. Para adicionar uma competição nova basta acrescentar um item a CATALOG
+  // (id único, nome, confederação, `entrants` que devolve os participantes e as fases em `stages`).
+  // `stagesFor(ano)` permite trocar o formato conforme a edição (ex.: Copa do Mundo com 32 e depois 48 seleções).
+  const UEFA_TOP = ['ENG', 'ESP', 'GER', 'FRA', 'ITA'];
+  // participantes reais da primeira edição simulada (quando o banco de dados traz a lista oficial)
+  const first = (w, cid) => {
+    const R = FC.WORLD_REAL;
+    if (w.mode !== 'real' || !R || !R.initial || !R.initial[cid] || ((w.champions || {})[cid] || []).length) return null;
+    const ids = R.initial[cid].filter((id) => w.clubs[id]);
+    return ids.length >= 4 ? ids : null;
+  };
+  // clubes de países sem liga simulada (grupos "convidados") de uma confederação, por reputação
+  H.pool = (w, conf, n, used) => {
+    const out = [];
+    const list = Object.values(w.clubs).filter((c) => !c.isNation && w.leagues[c.leagueId] && w.leagues[c.leagueId].noLeague && FC.NATION_CONF[c.nat] === conf)
+      .sort((a, b) => b.rep - a.rep);
+    for (const c of list) { if (out.length >= n) break; if (used && used.has(c.id)) continue; out.push(c.id); if (used) used.add(c.id); }
+    return out;
+  };
+  const mark = (ids, used) => { if (used) ids.forEach((id) => used.add(id)); return ids; };
+  const fill = (w, ids, size, used, confs) => {
+    const out = ids.slice();
+    const pool = Object.values(w.clubs).filter((c) => !c.isNation && (!confs || confs.indexOf(FC.NATION_CONF[c.nat]) >= 0) && out.indexOf(c.id) < 0 && !(used && used.has(c.id)))
+      .sort((a, b) => b.rep - a.rep);
+    for (const c of pool) { if (out.length >= size) break; out.push(c.id); if (used) used.add(c.id); }
+    return out;
+  };
+  const champsOf = (w, list) => list.map((c) => H.champ(w, c, w.year - 1)).filter((x, i, a) => x && a.indexOf(x) === i);
+  const CWC_YEAR = every(2027, 4);   // Copa do Mundo de Clubes feminina: janeiro de 2028, 2032... (temporada 2027, 2031...)
 
   const CATALOG = [
     // ===== Europa (UEFA) =====
-    { id: 'ucl', name: 'UEFA Champions League', fict: 'Copa dos Campeões da Europa', short: 'UCL', conf: 'UEFA', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['ENG', 5], ['ESP', 5], ['GER', 4], ['ITA', 4], ['FRA', 3], ['POR', 2], ['NED', 2], ['BEL', 2], ['TUR', 2], ['AUT', 2], ['SCO', 1], ['GRE', 1]], 36, used, UEFA_TOP),
-      min: 16,
+    { id: 'ucl', name: 'UEFA Women\'s Champions League', fict: 'Copa dos Campeões Europeia Feminina', short: 'UWCL', conf: 'UEFA', kind: 'club', family: 'cont',
+      // 18 clubes na fase de liga (formato desde 2025/26): 6 rodadas; 1º-4º direto às quartas; 5º-12º nos playoffs
+      entrants: (w, used) => first(w, 'ucl') ? mark(first(w, 'ucl'), used)
+        : fill(w, H.alloc(w, [['ENG', 3], ['ESP', 3], ['FRA', 3], ['GER', 2], ['ITA', 2]], 13, used, UEFA_TOP).concat(H.pool(w, 'UEFA', 5, used)), 18, used, ['UEFA']),
+      min: 12,
       stages: [
-        { type: 'swiss', name: 'Fase de liga', rounds: 8, span: [0.12, 0.55] },
-        { type: 'ko', name: 'Playoffs', teams: 16, from: [{ stage: 0, ranks: [9, 24] }], legs: [2], until: 8, span: [0.6, 0.63] },
-        Object.assign(KO_UEFA([0.68, 1.04]), { from: [{ stage: 0, ranks: [1, 8] }, { stage: 1, winners: true }], pairing: 'seeded' })
+        { type: 'swiss', name: 'Fase de liga', rounds: 6, span: [0.12, 0.45] },
+        { type: 'ko', name: 'Playoffs', teams: 8, from: [{ stage: 0, ranks: [5, 12] }], legs: [2], until: 4, span: [0.55, 0.58] },
+        { type: 'ko', teams: 8, from: [{ stage: 0, ranks: [1, 4] }, { stage: 1, winners: true }], legs: [2, 2, 1], neutralFinal: true, pairing: 'seeded', span: [0.66, 1.03] }
       ] },
-    { id: 'uel', name: 'UEFA Europa League', fict: 'Copa Europa', short: 'UEL', conf: 'UEFA', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, UEFA_TOP.map((c) => [c, 2]), 36, used, UEFA_TOP), min: 16,
-      stages: [
-        { type: 'swiss', name: 'Fase de liga', rounds: 8, span: [0.12, 0.55] },
-        { type: 'ko', name: 'Playoffs', teams: 16, from: [{ stage: 0, ranks: [9, 24] }], legs: [2], until: 8, span: [0.6, 0.63] },
-        Object.assign(KO_UEFA([0.68, 1.03]), { from: [{ stage: 0, ranks: [1, 8] }, { stage: 1, winners: true }], pairing: 'seeded' })
-      ] },
-    { id: 'uecl', name: 'UEFA Conference League', fict: 'Copa da Conferência Europeia', short: 'UECL', conf: 'UEFA', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, UEFA_TOP.map((c) => [c, 3]), 36, used, UEFA_TOP), min: 16,
-      stages: [
-        { type: 'swiss', name: 'Fase de liga', rounds: 6, span: [0.12, 0.5] },
-        { type: 'ko', name: 'Playoffs', teams: 16, from: [{ stage: 0, ranks: [9, 24] }], legs: [2], until: 8, span: [0.6, 0.63] },
-        Object.assign(KO_UEFA([0.68, 1.02]), { from: [{ stage: 0, ranks: [1, 8] }, { stage: 1, winners: true }], pairing: 'seeded' })
-      ] },
-    { id: 'usc', name: 'Supercopa da UEFA', fict: 'Supercopa Europeia', short: 'SUP', conf: 'UEFA', kind: 'club', family: 'super',
-      entrants: (w) => { const a = H.champ(w, 'ucl', w.year - 1), b = H.champ(w, 'uel', w.year - 1); return a && b && a !== b ? [a, b] : []; }, min: 2,
-      stages: [{ type: 'ko', legs: [1], neutralFinal: true, span: [0.02, 0.02] }] },
+    { id: 'uel', name: 'UEFA Women\'s Europa Cup', fict: 'Copa Europa Feminina', short: 'UWEC', conf: 'UEFA', kind: 'club', family: 'cont',
+      entrants: (w, used) => fill(w, H.alloc(w, UEFA_TOP.map((c) => [c, 2]), 10, used, UEFA_TOP).concat(H.pool(w, 'UEFA', 6, used)), 16, used, ['UEFA']), min: 8,
+      stages: [{ type: 'ko', legs: [2, 2, 2, 2], pairing: 'seeded', span: [0.15, 1.02] }] },
 
     // ===== América do Sul (CONMEBOL) =====
-    { id: 'lib', name: 'CONMEBOL Libertadores', fict: 'Taça Continental Sul-Americana', short: 'LIB', conf: 'CONMEBOL', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['BRA', 11], ['ARG', 13], ['COL', 8]], 32, used, ['BRA', 'ARG', 'COL']), min: 16,
+    { id: 'lib', name: 'CONMEBOL Libertadores Femenina', fict: 'Taça Continental Sul-Americana Feminina', short: 'LIBF', conf: 'CONMEBOL', kind: 'club', family: 'cont',
+      // 16 clubes em sede única: 4 grupos de 4 (turno único), quartas, semifinal e final
+      entrants: (w, used) => first(w, 'lib') ? mark(first(w, 'lib'), used)
+        : fill(w, H.alloc(w, [['BRA', 3]], 3, used, ['BRA']).concat(H.pool(w, 'CONMEBOL', 13, used)), 16, used, ['CONMEBOL']),
+      min: 8,
       stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 2, adv: 2, span: [0.15, 0.5] },
-        { type: 'ko', teams: 16, legs: [2, 2, 2, 1], neutralFinal: true, pairing: 'cross', span: [0.6, 1.05] }
+        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, allNeutral: true, span: [0.76, 0.8] },
+        { type: 'ko', teams: 8, legs: [1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [0.81, 0.85] }
       ] },
-    { id: 'sula', name: 'CONMEBOL Sul-Americana', fict: 'Copa Sul-Americana de Clubes', short: 'SUL', conf: 'CONMEBOL', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['BRA', 6], ['ARG', 6], ['COL', 4]], 16, used, ['BRA', 'ARG', 'COL']), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 2, adv: 2, span: [0.15, 0.5] },
-        { type: 'ko', teams: 8, legs: [2, 2, 1], neutralFinal: true, pairing: 'cross', span: [0.62, 1.04] }
-      ] },
-    { id: 'recopa', name: 'CONMEBOL Recopa', fict: 'Recopa Sul-Americana', short: 'REC', conf: 'CONMEBOL', kind: 'club', family: 'super',
-      entrants: (w) => { const a = H.champ(w, 'lib', w.year - 1), b = H.champ(w, 'sula', w.year - 1); return a && b && a !== b ? [a, b] : []; }, min: 2,
-      stages: [{ type: 'ko', legs: [2], span: [0.04, 0.07] }] },
 
     // ===== América do Norte e Central (CONCACAF) =====
-    { id: 'ccc', name: 'Concacaf Champions Cup', fict: 'Copa dos Campeões da América do Norte', short: 'CCC', conf: 'CONCACAF', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['MEX', 8], ['USA', 8]], 16, used, ['MEX', 'USA']), min: 8,
-      stages: [{ type: 'ko', legs: [2, 2, 2, 1], pairing: 'seeded', span: [0.2, 0.8] }] },
-    { id: 'lcup', name: 'Leagues Cup', fict: 'Copa das Ligas', short: 'LGC', conf: 'CONCACAF', kind: 'club', family: 'cont2',
-      entrants: (w) => { const s = new Set(); return H.alloc(w, [['MEX', 16], ['USA', 16]], 32, s, ['MEX', 'USA']); }, min: 16,
-      stages: [{ type: 'ko', legs: [1], pairing: 'random', span: [0.06, 0.18] }] },
-
-    // ===== Ásia (AFC) =====
-    { id: 'acle', name: 'AFC Champions League Elite', fict: 'Liga dos Campeões da Ásia', short: 'ACL', conf: 'AFC', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['JPN', 5], ['CHN', 4], ['AUS', 3]], 12, used, ['JPN', 'CHN', 'AUS']), min: 8,
-      stages: [
-        { type: 'swiss', name: 'Fase de liga (Leste)', rounds: 8, span: [0.12, 0.55] },
-        { type: 'ko', teams: 8, from: [{ stage: 0, ranks: [1, 8] }], legs: [2, 1, 1], neutralFinal: true, pairing: 'seeded', span: [0.65, 1.04] }
-      ] },
-    { id: 'acl2', name: 'AFC Champions League Two', fict: 'Copa dos Clubes da Ásia', short: 'AC2', conf: 'AFC', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['JPN', 6], ['CHN', 5], ['AUS', 5]], 16, used, ['JPN', 'CHN', 'AUS']), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 2, adv: 2, span: [0.15, 0.5] },
-        { type: 'ko', teams: 8, legs: [2, 2, 1], pairing: 'cross', span: [0.62, 1.02] }
-      ] },
-
-    // ===== África (CAF) =====
-    { id: 'cafcl', name: 'CAF Champions League', fict: 'Liga dos Campeões da África', short: 'CAF', conf: 'CAF', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['EGY', 6], ['MAR', 5], ['ALG', 5]], 16, used, ['EGY', 'MAR', 'ALG']), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 2, adv: 2, span: [0.2, 0.55] },
-        { type: 'ko', teams: 8, legs: [2, 2, 2], pairing: 'cross', span: [0.62, 1.04] }
-      ] },
-    { id: 'cafcc', name: 'CAF Confederation Cup', fict: 'Copa das Confederações da África', short: 'CCF', conf: 'CAF', kind: 'club', family: 'cont',
-      entrants: (w, used) => H.alloc(w, [['EGY', 6], ['MAR', 5], ['ALG', 5]], 16, used, ['EGY', 'MAR', 'ALG']), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 2, adv: 2, span: [0.2, 0.55] },
-        { type: 'ko', teams: 8, legs: [2, 2, 2], pairing: 'cross', span: [0.62, 1.04] }
-      ] },
+    { id: 'ccc', name: 'Concacaf W Champions Cup', fict: 'Copa dos Campeões Feminina da América do Norte', short: 'CWCC', conf: 'CONCACAF', kind: 'club', family: 'cont',
+      entrants: (w, used) => fill(w, H.alloc(w, [['USA', 4], ['MEX', 4]], 8, used, ['USA', 'MEX']), 8, used, ['CONCACAF']), min: 4,
+      stages: [{ type: 'ko', legs: [2, 1, 1], neutralFinal: true, pairing: 'seeded', span: [0.3, 0.8] }] },
 
     // ===== Mundial (FIFA) =====
-    { id: 'icup', name: 'Copa Intercontinental da FIFA', fict: 'Copa Intercontinental', short: 'INT', conf: 'FIFA', kind: 'club', family: 'world',
-      entrants: (w) => ['ucl', 'lib', 'ccc', 'acle', 'cafcl'].map((c) => H.champ(w, c, w.year - 1)).filter((x, i, a) => x && a.indexOf(x) === i), min: 3,
-      stages: [{ type: 'ko', legs: [1], neutralFinal: true, allNeutral: true, pairing: 'seeded', span: [0.42, 0.47] }] },
-    { id: 'cwc', name: 'Copa do Mundo de Clubes da FIFA', fict: 'Mundial de Clubes', short: 'MUN', conf: 'FIFA', kind: 'club', family: 'world',
-      when: every(2028, 4),
+    { id: 'icup', name: 'FIFA Women\'s Champions Cup', fict: 'Copa dos Campeões Mundial Feminina', short: 'FWCC', conf: 'FIFA', kind: 'club', family: 'world',
+      when: (y) => !CWC_YEAR(y),
+      entrants: (w) => champsOf(w, ['ucl', 'lib', 'ccc']), min: 2,
+      stages: [{ type: 'ko', legs: [1], neutralFinal: true, allNeutral: true, pairing: 'seeded', byes: true, span: [0.42, 0.47] }] },
+    { id: 'cwc', name: 'Copa do Mundo de Clubes Feminina da FIFA', fict: 'Mundial de Clubes Feminino', short: 'MUNF', conf: 'FIFA', kind: 'club', family: 'world',
+      when: CWC_YEAR,
       entrants: (w) => {
         const out = [], add = (id) => { if (id && w.clubs[id] && out.indexOf(id) < 0) out.push(id); };
-        for (let y = w.year - 4; y < w.year; y++) ['ucl', 'lib', 'ccc', 'acle', 'cafcl'].forEach((c) => add(H.champ(w, c, y)));
-        const quota = { UEFA: 12, CONMEBOL: 6, AFC: 4, CAF: 4, CONCACAF: 5 };
+        for (let y = w.year - 3; y < w.year; y++) ['ucl', 'lib', 'ccc'].forEach((c) => add(H.champ(w, c, y)));
+        const quota = { UEFA: 5, CONMEBOL: 2, CONCACAF: 2 };   // vagas diretas anunciadas pela FIFA (AFC e CAF ainda sem ligas no jogo)
         for (const conf in quota) {
           const pool = Object.values(w.clubs).filter((c) => !c.isNation && FC.NATION_CONF[c.nat] === conf).sort((a, b) => b.rep - a.rep);
           let have = out.filter((id) => FC.NATION_CONF[w.clubs[id].nat] === conf).length;
           for (const c of pool) { if (have >= quota[conf]) break; if (out.indexOf(c.id) < 0) { out.push(c.id); have++; } }
         }
-        return out.slice(0, 32);
-      }, min: 16,
+        return fill(w, out, 16, null, ['UEFA', 'CONCACAF', 'CONMEBOL']).slice(0, 16);
+      }, min: 8,
       stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, span: [1.03, 1.08], allNeutral: true },
-        { type: 'ko', teams: 16, legs: [1, 1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.09, 1.13] }
+        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, allNeutral: true, span: [0.42, 0.45] },
+        { type: 'ko', teams: 8, legs: [1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [0.46, 0.49] }
       ] },
 
-    // ===== Seleções =====
-    { id: 'wcq', name: 'Eliminatórias da Copa do Mundo', fict: 'Eliminatórias do Mundial', short: 'ELI', conf: 'FIFA', kind: 'nation', family: 'nat', qualifier: 'wc',
-      when: (y) => every(2029, 4)(y + 1),
-      groupsByConf: { UEFA: 16, CONMEBOL: 6, CONCACAF: 6, AFC: 8, CAF: 9, OFC: 1 },
+    // ===== Seleções femininas =====
+    { id: 'wcq', name: 'Eliminatórias da Copa do Mundo Feminina', fict: 'Eliminatórias do Mundial Feminino', short: 'ELI', conf: 'FIFA', kind: 'nation', family: 'nat', qualifier: 'wc',
+      when: (y) => every(2030, 4)(y + 1),
+      groupsByConf: { UEFA: 16, CONMEBOL: 6, CONCACAF: 4, AFC: 8, CAF: 8, OFC: 2 },
       entrants: (w) => Object.keys(FC.NATIONS).filter((n) => FC.NATION_CONF[n] && FC.WC_HOSTS(w.year + 1).indexOf(n) < 0).map((n) => 'NAT_' + n), min: 8,
       stages: [{ type: 'qual', name: 'Eliminatórias', span: [0.08, 0.92] }] },
-    { id: 'wc', name: 'Copa do Mundo da FIFA', fict: 'Copa Mundial de Seleções', short: 'CDM', conf: 'FIFA', kind: 'nation', family: 'nat',
-      when: every(2029, 4),
+    { id: 'wc', name: 'Copa do Mundo Feminina da FIFA', fict: 'Copa Mundial Feminina de Seleções', short: 'CDMF', conf: 'FIFA', kind: 'nation', family: 'nat',
+      when: every(2026, 4),   // Brasil 2027 (temporada 2026), EUA/México/Costa Rica/Jamaica 2031, Reino Unido 2035
       entrants: (w) => {
         const hosts = FC.WC_HOSTS(w.year);
-        const slots = { UEFA: 16, CAF: 9, AFC: 8, CONMEBOL: 6, CONCACAF: 6, OFC: 1 };
+        const size = w.year <= 2026 ? 32 : 48;
+        const slots = size === 32 ? { UEFA: 11, AFC: 6, CAF: 4, CONMEBOL: 3, CONCACAF: 4, OFC: 1 } : { UEFA: 16, AFC: 8, CAF: 8, CONMEBOL: 6, CONCACAF: 8, OFC: 2 };
         let out = hosts.filter((h) => FC.NATIONS[h]);
         for (const conf in slots) {
           const n = Math.max(0, slots[conf] - out.filter((x) => FC.NATION_CONF[x] === conf).length);
           out = out.concat(H.qualified(w, conf, n, out, 'wcq'));
         }
         const rest = H.nationRank(w, Object.keys(FC.NATIONS).filter((n) => out.indexOf(n) < 0));
-        while (out.length < 48 && rest.length) out.push(rest.shift());
-        return nat(H.nationRank(w, out.slice(0, 48)));
-      }, min: 32,
-      stages: [
+        while (out.length < size && rest.length) out.push(rest.shift());   // vagas da repescagem intercontinental
+        return nat(H.nationRank(w, out.slice(0, size)));
+      }, min: 16,
+      stagesFor: (y) => (y <= 2026 ? [
+        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, allNeutral: true, span: [1.02, 1.08] },
+        { type: 'ko', teams: 16, legs: [1, 1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.09, 1.15] }
+      ] : [
         { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, bestThirds: 8, allNeutral: true, span: [1.02, 1.08] },
         { type: 'ko', teams: 32, legs: [1, 1, 1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.09, 1.15] }
-      ] },
-    { id: 'eurq', name: 'Eliminatórias da Eurocopa', fict: 'Eliminatórias da Copa da Europa', short: 'ELE', conf: 'UEFA', kind: 'nation', family: 'nat', qualifier: 'euro',
-      when: (y) => every(2027, 4)(y + 1), groupsByConf: { UEFA: 24 },
-      entrants: (w) => nat(H.nationsOf('UEFA')), min: 8,
-      stages: [{ type: 'qual', name: 'Eliminatórias', span: [0.5, 0.92] }] },
-    { id: 'euro', name: 'Eurocopa (UEFA EURO)', fict: 'Copa da Europa de Seleções', short: 'EUR', conf: 'UEFA', kind: 'nation', family: 'nat',
-      when: every(2027, 4),
-      entrants: (w) => nat(H.nationRank(w, H.qualified(w, 'UEFA', 24, [], 'eurq'))), min: 16,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, bestThirds: 4, allNeutral: true, span: [1.02, 1.07] },
-        { type: 'ko', teams: 16, legs: [1, 1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.08, 1.13] }
-      ] },
-    { id: 'unl', name: 'UEFA Nations League (Liga A)', fict: 'Liga das Nações Europeia', short: 'LDN', conf: 'UEFA', kind: 'nation', family: 'nat',
-      when: every(2026, 2),
-      entrants: (w) => nat(H.nationRank(w, H.nationsOf('UEFA')).slice(0, 16)), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de liga', size: 4, legs: 2, adv: 2, span: [0.08, 0.36] },
-        { type: 'ko', teams: 8, legs: [2, 1, 1], neutralFinal: true, pairing: 'cross', span: [0.62, 1.05] }
-      ] },
-    { id: 'copa', name: 'CONMEBOL Copa América', fict: 'Copa das Américas', short: 'CAM', conf: 'CONMEBOL', kind: 'nation', family: 'nat',
-      when: every(2027, 4),
-      entrants: (w) => nat(H.nationRank(w, H.nationsOf('CONMEBOL').concat(H.nationRank(w, H.nationsOf('CONCACAF')).slice(0, 6)))), min: 8,
+      ]) },
+    { id: 'eurq', name: 'Eliminatórias da Eurocopa Feminina', fict: 'Eliminatórias da Copa da Europa Feminina', short: 'ELE', conf: 'UEFA', kind: 'nation', family: 'nat', qualifier: 'euro',
+      when: (y) => every(2028, 4)(y + 1), groupsByConf: { UEFA: 15 },
+      entrants: (w) => nat(H.nationsOf('UEFA').filter((n) => n !== 'GER')), min: 8,
+      stages: [{ type: 'qual', name: 'Eliminatórias', span: [0.3, 0.92] }] },
+    { id: 'euro', name: 'UEFA Women\'s EURO', fict: 'Copa da Europa Feminina de Seleções', short: 'WEUR', conf: 'UEFA', kind: 'nation', family: 'nat',
+      when: every(2028, 4),   // EURO feminina 2029 na Alemanha (sede classificada direto)
+      entrants: (w) => nat(H.nationRank(w, ['GER'].concat(H.qualified(w, 'UEFA', 15, ['GER'], 'eurq')))), min: 8,
       stages: [
         { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, allNeutral: true, span: [1.02, 1.06] },
         { type: 'ko', teams: 8, legs: [1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.07, 1.1] }
       ] },
-    { id: 'afcon', name: 'Copa Africana de Nações', fict: 'Copa da África de Seleções', short: 'CAN', conf: 'CAF', kind: 'nation', family: 'nat',
-      when: (y) => y === 2026 || y === 2027 || (y > 2027 && (y - 2027) % 4 === 0),
-      entrants: (w) => nat(H.nationRank(w, H.nationsOf('CAF')).slice(0, 24)), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, bestThirds: 4, allNeutral: true, span: [1.02, 1.06] },
-        { type: 'ko', teams: 16, legs: [1, 1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.07, 1.11] }
-      ] },
-    { id: 'asian', name: 'Copa da Ásia da AFC', fict: 'Copa da Ásia de Seleções', short: 'ASI', conf: 'AFC', kind: 'nation', family: 'nat',
-      when: every(2027, 4),
-      entrants: (w) => nat(H.nationRank(w, H.nationsOf('AFC')).slice(0, 24)), min: 8,
-      stages: [
-        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, bestThirds: 4, allNeutral: true, span: [0.4, 0.46] },
-        { type: 'ko', teams: 16, legs: [1, 1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [0.47, 0.52] }
-      ] },
-    { id: 'gold', name: 'Concacaf Gold Cup', fict: 'Copa de Ouro', short: 'GLD', conf: 'CONCACAF', kind: 'nation', family: 'nat',
+    { id: 'unl', name: 'UEFA Women\'s Nations League (Liga A)', fict: 'Liga das Nações Europeia Feminina', short: 'WNL', conf: 'UEFA', kind: 'nation', family: 'nat',
       when: every(2026, 2),
-      entrants: (w) => nat(H.nationRank(w, H.nationsOf('CONCACAF')).slice(0, 16)), min: 8,
+      entrants: (w) => nat(H.nationRank(w, H.nationsOf('UEFA')).slice(0, 16)), min: 8,
+      stages: [
+        { type: 'groups', name: 'Fase de liga', size: 4, legs: 2, adv: 2, span: [0.08, 0.36] },
+        { type: 'ko', teams: 8, legs: [2, 2, 2], pairing: 'cross', span: [0.62, 1.05] }
+      ] },
+    { id: 'copa', name: 'CONMEBOL Copa América Femenina', fict: 'Copa das Américas Feminina', short: 'CAMF', conf: 'CONMEBOL', kind: 'nation', family: 'nat',
+      when: every(2028, 4),
+      entrants: (w) => nat(H.nationRank(w, H.nationsOf('CONMEBOL'))), min: 8,
+      stages: [
+        { type: 'groups', name: 'Fase de grupos', size: 5, legs: 1, adv: 2, allNeutral: true, span: [1.02, 1.06] },
+        { type: 'ko', teams: 4, legs: [1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.07, 1.1] }
+      ] },
+    { id: 'afcon', name: 'Copa Africana de Nações Feminina (WAFCON)', fict: 'Copa da África Feminina de Seleções', short: 'WAF', conf: 'CAF', kind: 'nation', family: 'nat',
+      when: every(2027, 2),
+      entrants: (w) => nat(H.nationRank(w, H.nationsOf('CAF')).slice(0, 12)), min: 8,
+      stages: [
+        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, bestThirds: 2, allNeutral: true, span: [1.02, 1.06] },
+        { type: 'ko', teams: 8, legs: [1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.07, 1.1] }
+      ] },
+    { id: 'asian', name: 'Copa da Ásia Feminina da AFC', fict: 'Copa da Ásia Feminina de Seleções', short: 'ASIF', conf: 'AFC', kind: 'nation', family: 'nat',
+      when: every(2029, 4),
+      entrants: (w) => nat(H.nationRank(w, H.nationsOf('AFC')).slice(0, 12)), min: 8,
+      stages: [
+        { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, bestThirds: 2, allNeutral: true, span: [0.4, 0.46] },
+        { type: 'ko', teams: 8, legs: [1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [0.47, 0.52] }
+      ] },
+    { id: 'gold', name: 'Concacaf W Gold Cup', fict: 'Copa de Ouro Feminina', short: 'WGC', conf: 'CONCACAF', kind: 'nation', family: 'nat',
+      when: every(2028, 4),
+      entrants: (w) => nat(H.nationRank(w, H.nationsOf('CONCACAF')).slice(0, 12).concat(H.nationRank(w, H.nationsOf('CONMEBOL')).slice(0, 4))), min: 8,
       stages: [
         { type: 'groups', name: 'Fase de grupos', size: 4, legs: 1, adv: 2, allNeutral: true, span: [1.02, 1.06] },
         { type: 'ko', teams: 8, legs: [1, 1, 1], neutralFinal: true, allNeutral: true, pairing: 'cross', span: [1.07, 1.1] }
       ] }
   ];
 
-  // sedes conhecidas da Copa do Mundo (classificadas automaticamente)
+  // sedes conhecidas da Copa do Mundo Feminina (classificadas automaticamente)
   FC.WC_HOSTS = (seasonYear) => {
     const y = seasonYear + 1;
-    return y === 2030 ? ['ESP', 'POR', 'MAR', 'ARG', 'URU', 'PAR'] : y === 2034 ? ['KSA'] : [];
+    return y === 2027 ? ['BRA'] : y === 2031 ? ['USA', 'MEX', 'CRC', 'JAM'] : y === 2035 ? ['ENG', 'SCO', 'WAL', 'NIR'] : [];
   };
 
-  // copas nacionais e supercopas (geradas para cada país com liga)
+  // copas nacionais e supercopas femininas (geradas para cada país com liga)
   const NATIONAL_CUPS = {
-    ENG: ['FA Cup', 'Community Shield'], ESP: ['Copa del Rey', 'Supercopa de España', 4], GER: ['DFB-Pokal', 'DFL-Supercup'],
-    ITA: ['Coppa Italia', 'Supercoppa Italiana', 4], FRA: ['Coupe de France', 'Trophée des Champions'], POR: ['Taça de Portugal', 'Supertaça Cândido de Oliveira'],
-    NED: ['KNVB Beker', 'Johan Cruijff Schaal'], BEL: ['Copa da Bélgica'], TUR: ['Copa da Turquia', 'Supercopa da Turquia'], SCO: ['Scottish Cup'],
-    AUT: ['ÖFB-Cup'], GRE: ['Copa da Grécia'], BRA: ['Copa do Brasil', 'Supercopa do Brasil', 2, [2, 2, 2, 2, 2]], ARG: ['Copa Argentina'],
-    COL: ['Copa Colombia'], USA: ['U.S. Open Cup'], JPN: ["Emperor's Cup", 'Japanese Super Cup'], CHN: ['Copa da China (CFA Cup)'],
-    AUS: ['Australia Cup'], EGY: ['Copa do Egito', 'Supercopa do Egito'], MAR: ['Coupe du Trône'], ALG: ["Coupe d'Algérie"]
+    ENG: ['Women\'s FA Cup'], ESP: ['Copa de la Reina', 'Supercopa de España Femenina', 4], GER: ['DFB-Pokal Frauen', 'DFB-Supercup Frauen'],
+    ITA: ['Coppa Italia Femminile', 'Supercoppa Italiana Femminile'], FRA: ['Coupe de France Féminine'],
+    BRA: ['Copa do Brasil Feminina', 'Supercopa do Brasil Feminina', 2, [2, 2, 2, 2, 2]], USA: [null, 'NWSL Challenge Cup'], MEX: [null, 'Campeón de Campeonas']   // sem copa nacional: supercopa entre campeã e vice
   };
 
   function nationalDefs(world) {
@@ -283,15 +264,16 @@
       const [cupName, superName, superSize, lastLegs] = NATIONAL_CUPS[c];
       const real = world.mode === 'real';
       const cname = FC.NATIONS[c] ? FC.NATIONS[c][0] : c;
-      defs.push({ id: 'cup-' + c, name: real ? cupName : 'Copa de ' + cname, short: 'CUP', conf: FC.NATION_CONF[c] || 'FIFA', kind: 'club', family: 'cup', national: c,
+      if (cupName) defs.push({ id: 'cup-' + c, name: real ? cupName : 'Copa de ' + cname, short: 'CUP', conf: FC.NATION_CONF[c] || 'FIFA', kind: 'club', family: 'cup', national: c,
         entrants: (w) => H.leaguesOf(w, c).reduce((a, L) => a.concat(H.order(w, L.id)), []), min: 4,
         stages: [{ type: 'ko', legs: [1], lastLegs: lastLegs || null, pairing: 'seeded', byes: true, neutralFinal: !lastLegs, span: [0.1, 0.94] }] });
       if (superName) {
         defs.push({ id: 'sup-' + c, name: real ? superName : 'Supercopa de ' + cname, short: 'SUP', conf: FC.NATION_CONF[c] || 'FIFA', kind: 'club', family: 'super', national: c,
           entrants: (w) => {
             const L = H.top(w, c); if (!L) return [];
-            const champ = H.champ(w, L.id, w.year - 1), cup = H.champ(w, 'cup-' + c, w.year - 1);
-            if (!champ || !cup) return [];   // só depois de existir campeão de liga e de copa (nada inventado)
+            const champ = H.champ(w, L.id, w.year - 1), cup = cupName ? H.champ(w, 'cup-' + c, w.year - 1) : null;
+            if (!champ || (cupName && !cup)) return [];
+            if (!cupName) { const o2 = H.order(w, L.id).filter((id) => id !== champ); return o2.length ? [champ, o2[0]] : []; }   // só depois de existir campeão de liga e de copa (nada inventado)
             const out = [champ];
             const ord = H.order(w, L.id);
             if (superSize === 4) {
@@ -319,9 +301,10 @@
     },
 
     defs(world) {
-      if (!world._defs) {
-        world._defs = CATALOG.concat(nationalDefs(world));
-        Object.defineProperty(world, '_defs', { enumerable: false, writable: true, value: world._defs });
+      if (!world._defs || world._defsYear !== world.year) {
+        const list = CATALOG.map((d) => (d.stagesFor ? Object.assign({}, d, { stages: d.stagesFor(world.year) }) : d)).concat(nationalDefs(world));
+        Object.defineProperty(world, '_defs', { enumerable: false, writable: true, configurable: true, value: list });
+        Object.defineProperty(world, '_defsYear', { enumerable: false, writable: true, configurable: true, value: world.year });
       }
       return world._defs;
     },

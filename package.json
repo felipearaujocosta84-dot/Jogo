@@ -1,7 +1,7 @@
 {
   "name": "football-career-3d",
   "version": "4.0.0",
-  "description": "Jogo de futebol 3D com carreira de jogador e de treinador (Babylon.js, Android)",
+  "description": "Jogo de futebol feminino 3D com Carreira de Jogadora e Carreira de Técnica (Babylon.js, Android)",
   "private": true,
   "scripts": {
     "testar": "node tests/test_career.js && node tests/test_passes.js && node tests/test_match.js && node tests/test_weather.js && node tests/test_awards.js",

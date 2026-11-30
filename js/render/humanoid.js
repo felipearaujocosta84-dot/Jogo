@@ -160,7 +160,8 @@
     // kit: {shirt, sleeve, shorts, socks, boots, gloves}
     create(look, kit, opts) {
       // LOD por qualidade: no modo Baixo só o jogador do usuário usa o modelo GLB (os outros usam o corpo gerado, mais leve)
-      if (FC.ModelLibrary.available && !(opts && opts.procedural) && (!lib.lowDetail || (opts && opts.detail))) { const g = Humanoid.createGLB(look, kit, opts); if (g) return g; }
+      // o modelo das jogadoras (~4 mil triângulos) é leve: todas as pessoas em campo usam o GLB em qualquer qualidade
+      if (FC.ModelLibrary.available && !(opts && opts.procedural) && (FC.ModelLibrary.light || !lib.lowDetail || (opts && opts.detail))) { const g = Humanoid.createGLB(look, kit, opts); if (g) return g; }
       const scene = lib.scene;
       const id = ++lib.count;
       const root = new BABYLON.TransformNode('pl' + id, scene);
@@ -201,6 +202,7 @@
       };
       // ---- corpo: proporções ----
       const B = Humanoid.bodyScales(L);
+      B.shoulder *= 0.9; B.w *= 0.94;   // reserva procedural (sem o modelo GLB): silhueta feminina, ombros mais estreitos
       r.B = B;
       const N = r.n;
       N.hips.position.y = r.hipY = 0.98 * B.legs;
@@ -240,7 +242,8 @@
       if (L.beard === 2 || L.beard === 4) add('goatee', beardC, 'skull', 0, 0.03, 0.1);
       if (L.beard === 3 || L.beard === 4) add('moustache', beardC, 'skull', 0, 0.077, 0.108);
       // ---- cabelo ----
-      if (L.hair !== 7) add('hair' + (L.hair | 0), L.hair === 1 ? Humanoid.mix(hairC, skin, 0.35) : hairC, 'skull');
+      // penteados femininos (0 coque, 1 rabo de cavalo, 2 curto, 3 tranças) -> peças procedurais equivalentes
+      add('hair' + ([8, 6, 4, 5][(L.hair | 0) % 4]), hairC, 'skull');
       if (L.headband) add('headband', L.headbandColor, 'skull', 0, 0.175, -0.01);
       for (const s of ['L', 'R']) {
         const footY = -0.43 * B.legs;
@@ -307,6 +310,12 @@
       const model = 0.98 * B.legs + 0.07 + 0.33 * B.torso + 0.22 + 0.25;
       const s = (r.look.height || 1.8) / model;
       r.root.scaling.set(s, s, s);
+      // porte físico (largura) da jogadora no modelo GLB: peso, tipo físico e musculatura
+      if (r.rt && r.rt.holderBase && r.femaleBase) {
+        const Lk = FC.Appearance.normalize(r.look || {});
+        const bw = U.clamp(0.93 + (Lk.weight - 55) / 25 * 0.1 + ([-0.03, 0, 0.02, 0.05][Lk.build] || 0) + (Lk.muscle - 50) / 100 * 0.04, 0.88, 1.12);
+        const h = r.rt.holder.scaling, b0 = r.rt.holderBase; h.x = b0.x * bw; h.z = b0.z * bw;
+      }
     },
 
     restyle(r, look, kit, opts) {
@@ -505,10 +514,12 @@
   const RT_NAMES = {
     Hips: ['hips', 'pelvis', 'root_hips'], Spine: ['spine', 'spine_01', 'spine01'], Spine1: ['spine1', 'spine_02', 'spine02', 'chest'], Spine2: ['spine2', 'spine_03', 'spine03', 'upperchest', 'upper_chest'],
     Neck: ['neck', 'neck_01'], Head: ['head'], HeadTop: ['headtop_end', 'head_end', 'headtop'],
-    LeftArm: ['leftarm', 'upperarm_l', 'upper_arm.l', 'l_upperarm', 'arm_l', 'leftupperarm'], LeftForeArm: ['leftforearm', 'lowerarm_l', 'forearm.l', 'l_forearm', 'forearm_l', 'leftlowerarm'], LeftHand: ['lefthand', 'hand_l', 'hand.l', 'l_hand'],
-    RightArm: ['rightarm', 'upperarm_r', 'upper_arm.r', 'r_upperarm', 'arm_r', 'rightupperarm'], RightForeArm: ['rightforearm', 'lowerarm_r', 'forearm.r', 'r_forearm', 'forearm_r', 'rightlowerarm'], RightHand: ['righthand', 'hand_r', 'hand.r', 'r_hand'],
-    LeftUpLeg: ['leftupleg', 'thigh_l', 'thigh.l', 'l_thigh', 'leftupperleg'], LeftLeg: ['leftleg', 'calf_l', 'shin.l', 'l_calf', 'leftlowerleg'], LeftFoot: ['leftfoot', 'foot_l', 'foot.l', 'l_foot'],
-    RightUpLeg: ['rightupleg', 'thigh_r', 'thigh.r', 'r_thigh', 'rightupperleg'], RightLeg: ['rightleg', 'calf_r', 'shin.r', 'r_calf', 'rightlowerleg'], RightFoot: ['rightfoot', 'foot_r', 'foot.r', 'r_foot']
+    LeftArm: ['leftarm', 'upperarm_l', 'upper_arm.l', 'l_upperarm', 'arm_l', 'leftupperarm', 'lupperarm'], LeftForeArm: ['leftforearm', 'lowerarm_l', 'forearm.l', 'l_forearm', 'forearm_l', 'leftlowerarm', 'lforearm'], LeftHand: ['lefthand', 'hand_l', 'hand.l', 'l_hand', 'lhand'],
+    RightArm: ['rightarm', 'upperarm_r', 'upper_arm.r', 'r_upperarm', 'arm_r', 'rightupperarm', 'rupperarm'], RightForeArm: ['rightforearm', 'lowerarm_r', 'forearm.r', 'r_forearm', 'forearm_r', 'rightlowerarm', 'rforearm'], RightHand: ['righthand', 'hand_r', 'hand.r', 'r_hand', 'rhand'],
+    LeftUpLeg: ['leftupleg', 'thigh_l', 'thigh.l', 'l_thigh', 'leftupperleg', 'lthigh'], LeftLeg: ['leftleg', 'calf_l', 'shin.l', 'l_calf', 'leftlowerleg', 'lcalf'], LeftFoot: ['leftfoot', 'foot_l', 'foot.l', 'l_foot', 'lfoot'],
+    RightUpLeg: ['rightupleg', 'thigh_r', 'thigh.r', 'r_thigh', 'rightupperleg', 'rthigh'], RightLeg: ['rightleg', 'calf_r', 'shin.r', 'r_calf', 'rightlowerleg', 'rcalf'], RightFoot: ['rightfoot', 'foot_r', 'foot.r', 'r_foot', 'rfoot'],
+    LeftToe: ['lefttoebase', 'toe_l', 'toes.l', 'ltoe0', 'l_toe'], RightToe: ['righttoebase', 'toe_r', 'toes.r', 'rtoe0', 'r_toe'],
+    LeftEye: ['lefteye', 'eye_l', 'eye.l', 'leye'], RightEye: ['righteye', 'eye_r', 'eye.r', 'reye']
   };
   // osso -> [filho para direção, articulação procedural de origem, destino (ou deslocamento no nó de origem)]
   const RT_CHAIN = [
@@ -557,7 +568,19 @@
         const node = map[bn]; if (!node) continue;
         if (!node.rotationQuaternion) node.rotationQuaternion = Q.FromEulerAngles(node.rotation.x, node.rotation.y, node.rotation.z);
         let child = null; for (const k of kids.split('|')) if (map[k]) { child = map[k]; break; }
-        let c;
+        let c, pbx = pb;
+        // cabeça sem osso no topo (ex.: Rocketbox): usa o meio dos olhos como referência de direção
+        if (bn === 'Head' && !map.HeadTop && map.LeftEye && map.RightEye) {
+          const inv0 = node.computeWorldMatrix(true).clone().invert();
+          const mid = wp(map.LeftEye).add(wp(map.RightEye)).scale(0.5);
+          c = V3.TransformCoordinates(mid, inv0);
+          // o mesmo ponto no esqueleto do jogo (em relação ao pescoço/cabeça, de frente para +z)
+          const hd = wp(node), up = mid.subtract(hd);
+          const hs = Math.abs(wp(map.Head).y - wp(map.Hips).y) || 1;
+          pbx = [0, up.y / hs * 0.6 * 1.0, Math.hypot(up.x, up.z) / hs * 0.6];
+          rest.push({ node, R0: node.rotationQuaternion.clone(), c: c.normalize(), pa, pb: pbx });
+          continue;
+        }
         if (child && child.parent === node) c = child.position.clone();
         else if (child) { const inv = node.computeWorldMatrix(true).clone().invert(); c = V3.TransformCoordinates(wp(child), inv); }
         else c = new V3(0, 0.1, 0);
@@ -565,6 +588,22 @@
         rest.push({ node, R0: node.rotationQuaternion.clone(), c: c.normalize(), pa, pb });
       }
       r.rt = { map, rest, holder, tmpQ: new Q(), tmpQ2: new Q(), tmpV: new V3(), tmpS: new V3(), tmpP: new V3() };
+      // bacia: guarda a pose de repouso para receber altura, inclinação e giro da bacia procedural
+      const hips = map.Hips;
+      if (hips) {
+        if (!hips.rotationQuaternion) hips.rotationQuaternion = Q.FromEulerAngles(hips.rotation.x, hips.rotation.y, hips.rotation.z);
+        r.rt.hips = { node: hips, P0: hips.position.clone(), R0: hips.rotationQuaternion.clone() };
+      }
+      // pés: ficam paralelos ao chão (o calcanhar segue a perna, a ponta aponta para a frente)
+      r.rt.feet = [];
+      for (const [f, t] of [['LeftFoot', 'LeftToe'], ['RightFoot', 'RightToe']]) {
+        const fn = map[f], tn = map[t]; if (!fn || !tn) continue;
+        if (!fn.rotationQuaternion) fn.rotationQuaternion = Q.FromEulerAngles(fn.rotation.x, fn.rotation.y, fn.rotation.z);
+        const inv = fn.computeWorldMatrix(true).clone().invert();
+        const c = V3.TransformCoordinates(wp(tn), inv).normalize();
+        const restW = wp(tn).subtract(wp(fn));
+        r.rt.feet.push({ node: fn, R0: fn.rotationQuaternion.clone(), c, pitch: Math.atan2(restW.y, Math.hypot(restW.x, restW.z)) });
+      }
     },
     // aplica a pose procedural (já calculada em r.proc) ao esqueleto do GLB
     apply(r) {
@@ -572,6 +611,26 @@
       const P = r.proc.n, rt = r.rt;
       r.root.computeWorldMatrix(true);
       for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'shR', 'elR', 'hiL', 'knL', 'hiR', 'knR']) P[k].computeWorldMatrix(true);
+      // bacia: deslocamento e rotação da bacia procedural (agachar, pular, inclinar, girar)
+      if (rt.hips) {
+        const H = rt.hips, hp = P.hips, par = H.node.parent;
+        const Pw = par.computeWorldMatrix(true), Rw = r.root.getWorldMatrix();
+        const d = new V3(hp.position.x, hp.position.y - r.proc.hipY, hp.position.z);
+        const dw = V3.TransformNormal(d, Rw);
+        const dl = V3.TransformNormal(dw, Pw.clone().invert());
+        H.node.position.copyFrom(H.P0.add(dl));
+        // rotação: conjuga a rotação local da bacia procedural pelo espaço do pai do osso
+        const M = BABYLON.Matrix, rot = (m) => { const o = m.clone(); o.setTranslationFromFloats(0, 0, 0); return o; };
+        const Rr = rot(Rw), Rh = M.RotationYawPitchRoll(hp.rotation.y, hp.rotation.x, hp.rotation.z);
+        const Rworld = Rr.clone().invert().multiply(Rh).multiply(Rr);          // giro da bacia em coordenadas de mundo
+        const Pr = rot(Pw);
+        const D = Pr.multiply(Rworld).multiply(Pr.clone().invert());          // o mesmo giro no espaço do pai
+        const L0 = new M(); M.FromQuaternionToRef(H.R0, L0);
+        const Ln = L0.multiply(D);
+        const sx = Math.hypot(Ln.m[0], Ln.m[1], Ln.m[2]) || 1;
+        const Q2 = new Q(); try { Q.FromRotationMatrixToRef(Ln.scale ? Ln : Ln, Q2); H.node.rotationQuaternion.copyFrom(Q2.normalize()); } catch (e) { /* */ }
+        H.node.computeWorldMatrix(true);
+      }
       for (const e of rt.rest) {
         const a = P[e.pa].getAbsolutePosition();
         const b = Array.isArray(e.pb) ? V3.TransformCoordinates(new V3(e.pb[0], e.pb[1], e.pb[2]), P[e.pa].getWorldMatrix()) : P[e.pb].getAbsolutePosition();
@@ -584,6 +643,19 @@
         const Qd = Q.FromUnitVectorsToRef(v, tl, rt.tmpQ2);
         e.node.rotationQuaternion.copyFrom(e.R0.multiply(Qd));
         e.node.computeWorldMatrix(true);
+      }
+      // pés paralelos ao chão, apontando para a frente da jogadora
+      if (rt.feet && rt.feet.length) {
+        const fw = V3.TransformNormal(new V3(0, 0, 1), r.root.getWorldMatrix()).normalize();
+        for (const f of rt.feet) {
+          const parent = f.node.parent;
+          const t = new V3(fw.x * Math.cos(f.pitch), Math.sin(f.pitch), fw.z * Math.cos(f.pitch)).normalize();
+          f.node.rotationQuaternion.copyFrom(f.R0);
+          const inv = parent.computeWorldMatrix(true).clone().invert();
+          const tl = V3.TransformNormal(t, inv).normalize();
+          const v = f.c.rotateByQuaternionToRef(f.R0, rt.tmpV).normalize();
+          f.node.rotationQuaternion.copyFrom(f.R0.multiply(Q.FromUnitVectorsToRef(v, tl, rt.tmpQ2)));
+        }
       }
     }
   };
@@ -608,12 +680,15 @@
         try { Retarget.setup(r, map); for (const g of Object.values(r.groups)) g.stop(); } catch (e) { console.warn('Retargeting indisponível para este modelo', e); r.proc = null; r.rt = null; }
       }
       Humanoid.tintGLB(r);
+      // porte físico (largura) da jogadora
+      if (r.rt && r.rt.holder && r.femaleBase) r.rt.holderBase = r.rt.holder.scaling.clone();   // largura pelo porte: ver setLook
       if (!(opts && opts.noShadow)) { const sh = shadowSource(lib.scene).createInstance('sh' + id); sh.isPickable = false; sh.alwaysSelectAsActiveMesh = true; r.shadow = sh; }
       Humanoid.setLook(r, look);
       return r;
     },
     // pinta materiais chamados shirt/camisa, shorts/calcao, socks/meia, skin/pele
     tintGLB(r) {
+      if (FC.Female && FC.Female.apply(r)) return;
       const col = (hex) => { const c = U.hexToRgb(hex); return new BABYLON.Color3(c[0], c[1], c[2]); };
       const skin = FC.Appearance.SKIN[FC.Appearance.normalize(r.look || {}).skin] || FC.Appearance.SKIN[2];
       for (const m of r.parts) {
@@ -676,6 +751,7 @@
         Humanoid.pose(r.proc, st);
         r.phase = r.proc.phase;
         Retarget.apply(r);
+        if (r.pony && FC.Female) FC.Female.sway(r, st);
         r.offR = r.proc.offR; r.offY = r.proc.offY;
         return;
       }
@@ -712,6 +788,9 @@
         if (!okLoader) return false;
         this.container = await BABYLON.SceneLoader.LoadAssetContainerAsync('assets/models/', file, scene);
         this.available = !!(this.container && this.container.meshes.length);
+        // modelo leve das jogadoras: vale para todas as pessoas em campo
+        this.light = this.available && this.container.meshes.some((m) => m.material && /f021_/.test(m.material.name || ''));
+        if (this.light && FC.Female) FC.Female.init(scene);
         return this.available;
       } catch (e) { console.warn('Modelo GLB não carregado, usando modelo procedural.', e); return false; }
     },

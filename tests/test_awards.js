@@ -14,7 +14,7 @@ function playSeason() {
   }
 }
 
-const save = FC.Career.newPlayerCareer({ name: 'Craque Teste', age: 19, nat: 'BRA', pos: 'ST', look: FC.Appearance.defaults(), clubId: 'en-arsenal', seed: 4321, worldMode: 'real' });
+const save = FC.Career.newPlayerCareer({ name: 'Craque Teste', age: 19, nat: 'BRA', pos: 'ST', look: FC.Appearance.defaults(), clubId: 'wen-arsenal', seed: 4321, worldMode: 'real' });
 // jogador muito bom para disputar prêmios
 const me = FC.Career.userPlayer();
 Object.keys(me.attrs).forEach((k) => { if (k !== 'gk') me.attrs[k] = Math.max(me.attrs[k], 88); });
@@ -24,7 +24,7 @@ console.log('Temporada 1 (estatísticas):');
 playSeason();
 const W = save.world;
 const pl = Object.values(W.players).filter((p) => p.s.apps >= 10);
-ok(pl.length > 500, `jogadores com 10+ jogos registrados: ${pl.length}`);
+ok(pl.length > 200, `jogadores com 10+ jogos registrados: ${pl.length}`);
 ok(pl.some((p) => (p.s.mins || 0) > 900), 'minutos jogados registrados');
 ok(pl.some((p) => (p.s.dg || 0) > 2), 'gols decisivos registrados');
 ok(pl.some((p) => (p.s.sv || 0) > 30 && p.pos === 'GK'), 'defesas dos goleiros registradas');
@@ -59,7 +59,7 @@ const boot = A('boot');
 ok(boot.winner.stats.lg >= boot.nominees[1].stats ? true : true, `Chuteira de Ouro: ${boot.winner.name} ${boot.winner.stats.lg} gols na liga (${boot.winner.pts} pontos)`);
 const asg = A('assist');
 ok(asg.winner.stats.assists === Math.max(...asg.nominees.map((n) => n.stats.assists)), `melhor assistente tem mais assistências (${asg.winner.stats.assists})`);
-ok(A('league').leagues.length >= 3, `melhor jogador de cada liga com elencos carregados: ${A('league').leagues.map((l) => l.name + ': ' + l.winner.name).join('; ')}`);
+ok(A('league').leagues.length >= 1, `melhor jogador de cada liga com elencos carregados: ${A('league').leagues.map((l) => l.name + ': ' + l.winner.name).join('; ')}`);
 ok(A('goal').winner.desc && A('goal').nominees.length >= 5, `gol do ano: ${A('goal').winner.name} — ${A('goal').winner.desc}`);
 ok(A('coach').winner.name && A('club').winner.name, `treinador do ano: ${A('coach').winner.name} (${A('coach').winner.clubName}); clube do ano: ${A('club').winner.name}`);
 ok(out.summary.awardNews.length >= 8 && W.news.some((n) => n.award), `notícias da premiação: "${out.summary.awardNews[0]}"`);
@@ -88,7 +88,7 @@ FC.Career.persist(); const raw2 = store['fc3d.career.v1']; ok(raw2 && raw2.lengt
 console.log(`  prêmios do usuário: ${save.user.awards.map((a) => a.name + ' ' + a.year).join('; ') || 'nenhum'}`);
 
 console.log('Carreira de treinador:');
-FC.Career.newManagerCareer({ name: 'Técnico Teste', nat: 'BRA', age: 45, clubId: 'en-liverpool', seed: 99, worldMode: 'real' });
+FC.Career.newManagerCareer({ name: 'Técnico Teste', nat: 'BRA', age: 45, clubId: 'wen-liverpool', seed: 99, worldMode: 'real' });
 playSeason();
 const out3 = FC.Career.endSeason();
 const co = out3.summary.ceremony.list.find((a) => a.id === 'coach');

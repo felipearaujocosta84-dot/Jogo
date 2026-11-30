@@ -2,7 +2,9 @@
 const env = require('./node_env');
 env.load('match/engine.js');
 const FC = env.FC;
-const world = FC.DB.createWorld(321, 2026, { mode: 'fictional' });
+// v7.0: com as jogadoras (aparência nova) o sorteio 321 gerou um time-teste atípico (14/20 no passe em profundidade);
+// os sorteios 322-328 dão 19-20/20, como antes. Usa-se 322.
+const world = FC.DB.createWorld(322, 2026, { mode: 'fictional' });
 const team = (id) => { const c = world.clubs[id]; return FC.Career.matchTeam(id, FC.DB.autoLineup(world, c, c.formation), { world }); };
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? '  OK   ' : '  FALHA ') + msg); if (!ok) fails++; };

@@ -103,17 +103,17 @@
     render() {
       FC.View.menuMode && FC.View.mode !== 'menu' && FC.View.menuMode();
       const sum = FC.Storage.summary();
-      const cont = sum ? `<button class="menu-item primary" data-act="continue"><b>Continuar carreira</b><small>${sum.mode === 'player' ? 'Carreira de jogador' : 'Carreira de treinador'}${sum.year ? ' · temporada ' + sum.year : ''}</small></button>` : '';
+      const cont = sum ? `<button class="menu-item primary" data-act="continue"><b>Continuar carreira</b><small>${sum.mode === 'player' ? 'Carreira de Jogadora' : 'Carreira de Técnica'}${sum.year ? ' · temporada ' + sum.year : ''}</small></button>` : '';
       return `
       <div class="menu-wrap">
         <div class="brand">
           <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 14l10 7-4 12H26l-4-12z" fill="currentColor"/><path d="M32 14V3M42 21l10-5M38 33l7 10M26 33l-7 10M22 21l-10-5" stroke="currentColor" stroke-width="3"/></svg>
           <h1>FOOTBALL<br>CAREER <em>3D</em></h1>
-          <p class="tag">Carreira de jogador e de treinador · versão ${FC.VERSION}</p>
+          <p class="tag">Futebol feminino · Carreira de Jogadora e de Técnica · versão ${FC.VERSION}</p>
         </div>
         <nav class="menu-list">
           ${cont}
-          <button class="menu-item ${sum ? '' : 'primary'}" data-act="newCareer"><b>Nova carreira</b><small>Jogador ou treinador</small></button>
+          <button class="menu-item ${sum ? '' : 'primary'}" data-act="newCareer"><b>Nova carreira</b><small>Jogadora ou técnica</small></button>
           <button class="menu-item" data-act="quick"><b>Partida rápida</b><small>Amistoso entre dois clubes</small></button>
           <button class="menu-item" data-act="tournament"><b>Torneio</b><small>Mata-mata com 8 clubes</small></button>
           <button class="menu-item" data-act="settings"><b>Configurações</b><small>Gráficos, controles, som e partida</small></button>
@@ -147,13 +147,13 @@
       <div class="mode-grid">
         <button class="mode-card" data-act="player">
           <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="10" r="6" fill="currentColor"/><path d="M14 44l5-16-5-6 7-6h6l7 6-5 6 5 16" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="38" cy="40" r="4" fill="currentColor"/></svg>
-          <h3>Carreira de jogador</h3>
-          <p>Crie seu atleta, controle-o em campo, evolua atributos, receba propostas, seja convocado e conquiste prêmios.</p>
+          <h3>Carreira de Jogadora</h3>
+          <p>Crie seu atleta, controle-o em campo, evolua atributos, receba propostas, seja convocada e conquiste prêmios.</p>
         </button>
         <button class="mode-card" data-act="manager">
           <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="30" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 8v30M6 23h36" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="23" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="16" r="2" fill="currentColor"/><circle cx="14" cy="30" r="2" fill="currentColor"/><circle cx="33" cy="20" r="2" fill="currentColor"/></svg>
-          <h3>Carreira de treinador</h3>
-          <p>Escale o time, defina táticas e instruções, faça substituições, negocie jogadores e cumpra os objetivos da diretoria.</p>
+          <h3>Carreira de Técnica</h3>
+          <p>Escale o time, defina táticas e instruções, faça substituições, negocie jogadoras e cumpra os objetivos da diretoria.</p>
         </button>
       </div>`;
     },
@@ -168,9 +168,9 @@
   const HAIR_NAMES = ['Curto', 'Raspado', 'Volumoso', 'Moicano'];
   Screens.createPlayer = {
     render() {
-      const f = UI.form = UI.form || { mode: 'player', name: FC.randomName(FC.rng, 'BRA'), age: 17, nat: 'BRA', pos: 'ST', look: { skin: 1, hairColor: 0, hair: 0, height: 1.8 }, seed: (Math.random() * 1e9) >>> 0 };
+      const f = UI.form = UI.form || { mode: 'player', name: FC.randomName(FC.rng, 'BRA'), age: 17, nat: 'BRA', pos: 'ST', look: { skin: 1, hairColor: 0, hair: 1, height: 1.7 }, seed: (Math.random() * 1e9) >>> 0 };
       const natOpts = Object.keys(FC.NATIONS).sort((a, b) => natName(a).localeCompare(natName(b))).map((n) => `<option value="${n}" ${n === f.nat ? 'selected' : ''}>${esc(natName(n))}</option>`).join('');
-      return `${top('Crie seu jogador', 'backMode')}
+      return `${top('Crie sua jogadora', 'backMode')}
       <div class="create-layout">
         <form class="panel form" onsubmit="return false">
           <label>Nome<input id="cpName" maxlength="28" value="${esc(f.name)}" data-inp="name" autocomplete="off"></label>
@@ -214,7 +214,7 @@
     render() {
       const f = UI.form = UI.form && UI.form.mode === 'manager' ? UI.form : { mode: 'manager', name: FC.randomName(FC.rng, 'BRA'), age: 42, nat: 'BRA', seed: (Math.random() * 1e9) >>> 0 };
       const natOpts = Object.keys(FC.NATIONS).sort((a, b) => natName(a).localeCompare(natName(b))).map((n) => `<option value="${n}" ${n === f.nat ? 'selected' : ''}>${esc(natName(n))}</option>`).join('');
-      return `${top('Crie seu treinador', 'backMode')}
+      return `${top('Crie sua técnica', 'backMode')}
       <div class="create-layout single">
         <form class="panel form" onsubmit="return false">
           <label>Nome<input id="cmName" maxlength="28" value="${esc(f.name)}" autocomplete="off"></label>
@@ -368,7 +368,7 @@
       },
       mkSearch() { UI.mk = { pos: $('#mkPos').value, max: +$('#mkMax').value, minOvr: +$('#mkOvr').value }; UI.refresh(); },
       bid(el) { Dialogs.bid(+el.dataset.id); },
-      job(el) { C().acceptJob(el.dataset.id); UI.toast('Bem-vindo ao novo clube!'); UI.refresh(); },
+      job(el) { C().acceptJob(el.dataset.id); UI.toast('Bem-vinda ao novo clube!'); UI.refresh(); },
       newCareer() { UI.show('mode'); },
       save() { const ok = C().persist(); UI.toast(ok ? 'Carreira salva neste aparelho.' : 'Não foi possível salvar (armazenamento indisponível).'); },
       settings() { UI.show('settings', { back: 'hub' }); },
@@ -376,7 +376,7 @@
       importSave() { Dialogs.importSave(); },
       menu() { C().persist(); UI.show('menu'); },
       deleteCareer() { UI.confirm('Apagar a carreira salva? Isso não pode ser desfeito.', () => { FC.Storage.deleteCareer(); C().save = null; UI.show('menu'); }); },
-      retire() { UI.confirm('Encerrar sua carreira de jogador agora?', () => { C().save.user.retired = true; C().persist(); UI.show('careerOver'); }); }
+      retire() { UI.confirm('Encerrar sua carreira de jogadora agora?', () => { C().save.user.retired = true; C().persist(); UI.show('careerOver'); }); }
     }
   };
 
@@ -413,7 +413,7 @@
       } else {
         const club = C().userClub();
         me = `<div class="card me">
-          <div class="me-info"><b>${esc(u.name)}</b><small>Treinador · ${esc(natName(u.nat))} · reputação ${Math.round(u.rep)}</small>
+          <div class="me-info"><b>${esc(u.name)}</b><small>Técnica · ${esc(natName(u.nat))} · reputação ${Math.round(u.rep)}</small>
             <div class="kv"><span>Objetivo</span><b>${esc(u.objective.text)}</b></div>
             <div class="kv"><span>Confiança da diretoria</span>${bar(u.confidence, u.confidence < 30 ? 'bad' : 'fit')}<b>${u.confidence}%</b></div>
             <div class="kv"><span>Campanha</span><b>${u.record.w}V ${u.record.d}E ${u.record.l}D</b></div>
@@ -433,7 +433,7 @@
       const keys = p.pos === 'GK' ? ['gk', 'pas', 'phy', 'pac'] : ['pac', 'sho', 'pas', 'dri', 'def', 'phy'];
       const w = FC.ATTR_WEIGHTS[p.pos];
       return `<div class="card"><h3>Atributos <small class="muted">${u.points} ponto(s) de evolução · geral ${p.ovr} · potencial ${p.pot}</small></h3>
-        <p class="muted">Ganhe experiência jogando bem, treinando e sendo convocado. Cada 100 de experiência vira 1 ponto. Atributos mais importantes para ${FC.POS_NAMES[p.pos].toLowerCase()} pesam mais no geral.</p>
+        <p class="muted">Ganhe experiência jogando bem, treinando e sendo convocada. Cada 100 de experiência vira 1 ponto. Atributos mais importantes para ${FC.POS_NAMES[p.pos].toLowerCase()} pesam mais no geral.</p>
         ${keys.map((k) => { const cost = C().attrCost(p.attrs[k]); return `<div class="attr"><span class="an">${FC.ATTR_NAMES[k]}${w[k] ? ` <small>peso ${Math.round(w[k] * 100)}%</small>` : ''}</span>${bar(p.attrs[k], ovrCls(p.attrs[k]))}<b>${p.attrs[k]}</b><button class="btn small" data-act="up" data-k="${k}" ${u.points >= cost ? '' : 'disabled'}>+1 <small>(${cost})</small></button></div>`; }).join('')}
         <div class="kv"><span>Experiência</span>${bar(u.xp)}<b>${u.xp}/100</b></div></div>
         <div class="card"><h3>Treino semanal</h3>
@@ -446,7 +446,7 @@
       const ps = FC.DB.squad(W, club).sort((a, b) => FC.POSITIONS.indexOf(a.pos) - FC.POSITIONS.indexOf(b.pos) || b.ovr - a.ovr);
       const mgr = s.mode === 'manager';
       const xi = mgr && s.user.lineup ? s.user.lineup.xi : [];
-      return `<div class="card"><h3>Elenco <small class="muted">${ps.length} jogadores · média ${Math.round(FC.Season.clubAvg(W, club))}</small></h3>
+      return `<div class="card"><h3>Elenco <small class="muted">${ps.length} jogadoras · média ${Math.round(FC.Season.clubAvg(W, club))}</small></h3>
         <div class="table-wrap"><table class="tbl squad"><thead><tr><th>Nº</th><th>Pos</th><th class="l">Nome</th><th>Idade</th><th>Geral</th><th>Cond.</th><th>Jogos</th><th>Gols</th><th class="r">Valor</th></tr></thead><tbody>
         ${ps.map((p) => `<tr class="${p.userControlled ? 'me-row' : ''} ${xi.indexOf(p.id) >= 0 ? 'starter' : ''}" data-act="player" data-id="${p.id}">
           <td>${p.num}</td><td><span class="pos-tag">${FC.POS_SHORT[p.pos]}</span></td><td class="l">${esc(p.name)} ${p.injury > 0 ? '<span class="st inj">lesão</span>' : ''}${p.susp > 0 ? '<span class="st sus">susp.</span>' : ''}${s.user.listed && s.user.listed.indexOf(p.id) >= 0 ? '<span class="st sale">à venda</span>' : ''}</td>
@@ -478,7 +478,7 @@
           <label>Pressão${sel('pressing', ['Baixa', 'Média', 'Alta'])}</label>
           <button class="btn small" data-act="autoLineup">Escalação automática</button></div>
           <div class="pitch">${tokens}</div>
-          <p class="muted">${UI.selSlot ? 'Agora toque no jogador que vai ocupar essa vaga.' : 'Toque numa posição do campo (ou num reserva) e depois no jogador para trocar.'} ${issues.length ? '<span class="warn">' + esc(issues.join('; ')) + '</span>' : ''}</p>
+          <p class="muted">${UI.selSlot ? 'Agora toque na jogadora que vai ocupar essa vaga.' : 'Toque numa posição do campo (ou num reserva) e depois na jogadora para trocar.'} ${issues.length ? '<span class="warn">' + esc(issues.join('; ')) + '</span>' : ''}</p>
         </div>
         <div class="card"><h3>Reservas (banco)</h3>${lu.bench.map((id, i) => W.players[id] ? row(W.players[id], 'b' + i) : '').join('')}
           <h3>Não relacionados</h3>${others.map((p) => row(p, 'o' + p.id)).join('') || '<p class="muted">Todos relacionados.</p>'}</div>
@@ -494,7 +494,7 @@
       const opts = Object.keys(S.leagues).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(W.leagues[id].name)}</option>`).join('') + Object.keys(S.comps).map((id) => `<option value="${id}" ${id === comp ? 'selected' : ''}>${esc(FC.Comps.name(W, id))}</option>`).join('');
       const scorers = S.leagues[comp] ? FC.Season.leagueScorers(W, comp, 15) : FC.Season.cupScorers(W, comp, 15);
       const assists = S.leagues[comp] ? FC.Season.topScorers(W, (p) => (p.clubId && W.clubs[p.clubId] && W.clubs[p.clubId].leagueId === comp ? p.s.assists : 0), 10) : [];
-      const list = (arr, label) => `<table class="tbl"><thead><tr><th>#</th><th class="l">Jogador</th><th class="l">Clube</th><th>${label}</th></tr></thead><tbody>${arr.map((o, i) => { const c = o.p.clubId && W.clubs[o.p.clubId]; return `<tr class="${o.p.userControlled ? 'me-row' : ''}"><td>${i + 1}</td><td class="l">${esc(o.p.name)}</td><td class="l">${c ? badge(c) + ' ' + esc(c.short) : '-'}</td><td><b>${o.g}</b></td></tr>`; }).join('') || '<tr><td colspan="4" class="muted">Ainda sem dados.</td></tr>'}</tbody></table>`;
+      const list = (arr, label) => `<table class="tbl"><thead><tr><th>#</th><th class="l">Jogadora</th><th class="l">Clube</th><th>${label}</th></tr></thead><tbody>${arr.map((o, i) => { const c = o.p.clubId && W.clubs[o.p.clubId]; return `<tr class="${o.p.userControlled ? 'me-row' : ''}"><td>${i + 1}</td><td class="l">${esc(o.p.name)}</td><td class="l">${c ? badge(c) + ' ' + esc(c.short) : '-'}</td><td><b>${o.g}</b></td></tr>`; }).join('') || '<tr><td colspan="4" class="muted">Ainda sem dados.</td></tr>'}</tbody></table>`;
       let mine = '';
       if (s.mode === 'player') { const p = C().userPlayer(); mine = `<div class="card"><h3>Suas estatísticas na temporada</h3><div class="me-season"><div><b>${p.s.apps}</b><small>jogos</small></div><div><b>${p.s.goals}</b><small>gols</small></div><div><b>${p.s.assists}</b><small>assistências</small></div><div><b>${p.s.motm}</b><small>melhor em campo</small></div><div><b>${p.s.yel}/${p.s.red}</b><small>cartões A/V</small></div><div><b>${p.intl.caps}</b><small>jogos pela seleção</small></div></div></div>`; }
       return `${mine}<div class="card"><div class="card-head"><h3>Artilharia</h3><select data-chg="statComp">${opts}</select></div><div class="grid2">${list(scorers, 'Gols')}${assists.length ? list(assists, 'Assist.') : ''}</div></div>`;
@@ -521,10 +521,10 @@
         <label>Valor máximo<select id="mkMax">${maxOpts}</select></label>
         <label>Geral mínimo<select id="mkOvr">${[0, 60, 65, 70, 75, 80, 85].map((v) => `<option value="${v}" ${mk.minOvr === v ? 'selected' : ''}>${v || 'Qualquer'}</option>`).join('')}</select></label>
         <button class="btn small primary" data-act="mkSearch">Buscar</button></div>
-        <div class="table-wrap"><table class="tbl"><thead><tr><th>Pos</th><th class="l">Jogador</th><th>Idade</th><th>Geral</th><th class="l">Clube</th><th class="r">Valor</th><th></th></tr></thead><tbody>
-        ${results.map((p) => { const c = p.clubId && W.clubs[p.clubId]; return `<tr><td><span class="pos-tag">${FC.POS_SHORT[p.pos]}</span></td><td class="l">${esc(p.name)}</td><td>${p.age}</td><td><b class="${ovrCls(p.ovr)}">${p.ovr}</b></td><td class="l">${c ? badge(c) + ' ' + esc(c.short) : 'Livre'}</td><td class="r">${U.fmtMoney(p.value)}</td><td><button class="btn small" data-act="bid" data-id="${p.id}" ${open ? '' : 'disabled'}>Proposta</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nenhum jogador encontrado com esses filtros.</td></tr>'}
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Pos</th><th class="l">Jogadora</th><th>Idade</th><th>Geral</th><th class="l">Clube</th><th class="r">Valor</th><th></th></tr></thead><tbody>
+        ${results.map((p) => { const c = p.clubId && W.clubs[p.clubId]; return `<tr><td><span class="pos-tag">${FC.POS_SHORT[p.pos]}</span></td><td class="l">${esc(p.name)}</td><td>${p.age}</td><td><b class="${ovrCls(p.ovr)}">${p.ovr}</b></td><td class="l">${c ? badge(c) + ' ' + esc(c.short) : 'Livre'}</td><td class="r">${U.fmtMoney(p.value)}</td><td><button class="btn small" data-act="bid" data-id="${p.id}" ${open ? '' : 'disabled'}>Proposta</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Nenhuma jogadora encontrada com esses filtros.</td></tr>'}
         </tbody></table></div></div>
-        <div class="card"><h3>Propostas recebidas</h3>${saleOffers || '<p class="muted">Coloque jogadores à venda pelo Elenco para receber propostas (somente com a janela aberta).</p>'}</div>`;
+        <div class="card"><h3>Propostas recebidas</h3>${saleOffers || '<p class="muted">Coloque jogadoras à venda pelo Elenco para receber propostas (somente com a janela aberta).</p>'}</div>`;
     },
 
     carreira() {
@@ -566,7 +566,7 @@
     fired() {
       const s = C().save, W = s.world;
       const jobs = (s.user.jobOffers || []).map((id) => { const c = W.clubs[id]; return `<div class="offer">${badge(c)}<div><b>${esc(c.name)}</b><small>${esc(W.leagues[c.leagueId].name)}</small></div><button class="btn small primary" data-act="job" data-id="${id}">Aceitar</button></div>`; }).join('');
-      return `<div class="card"><h3>Você foi demitido</h3><p>A diretoria encerrou seu trabalho. Escolha uma das propostas abaixo para continuar a carreira.</p>${jobs || '<p class="muted">Nenhum clube fez proposta.</p>'}<button class="btn" data-act="newCareer">Começar nova carreira</button></div>`;
+      return `<div class="card"><h3>Você foi demitida</h3><p>A diretoria encerrou seu trabalho. Escolha uma das propostas abaixo para continuar a carreira.</p>${jobs || '<p class="muted">Nenhum clube fez proposta.</p>'}<button class="btn" data-act="newCareer">Começar nova carreira</button></div>`;
     }
   };
 
@@ -672,7 +672,7 @@
       let enter = 0, pre = null;
       if (s.mode === 'player' && info.status.code === 'bench') {
         enter = c.benchDecision();
-        if (!enter) { UI.toast('O técnico não colocou você em campo desta vez.', 3200); Flow.simulate(info); return; }
+        if (!enter) { UI.toast('A comissão técnica não colocou você em campo desta vez.', 3200); Flow.simulate(info); return; }
       }
       let startScore = [0, 0];
       if (enter) {
@@ -717,7 +717,7 @@
       let status = '', canPlay = true;
       if (s.mode === 'player') {
         const st = info.status;
-        status = `<p class="status st-${st.code}">Sua situação: <b>${esc(st.text)}</b>${st.code === 'bench' ? ' — se o técnico chamar, você entra no 2º tempo.' : ''}</p>`;
+        status = `<p class="status st-${st.code}">Sua situação: <b>${esc(st.text)}</b>${st.code === 'bench' ? ' — se a comissão técnica chamar, você entra no 2º tempo.' : ''}</p>`;
         canPlay = st.code === 'start' || st.code === 'bench';
       }
       return `${top(esc(info.comp) + ' · ' + esc(info.round), 'toHub')}
@@ -872,10 +872,10 @@
         <div class="card"><h3>Partida</h3>
           <div class="set-row"><span>Duração</span>${seg('matchMinutes', [[4, '4 min'], [6, '6 min'], [10, '10 min'], [16, '16 min']])}</div>
           <div class="set-row"><span>Dificuldade</span>${seg('difficulty', [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil']])}</div>
-          <div class="set-row"><span>Câmera inicial</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogador'], [2, 'Panorâmica']])}</div>
+          <div class="set-row"><span>Câmera inicial</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogadora'], [2, 'Panorâmica']])}</div>
           <div class="set-row"><span>Zoom da câmera</span>${seg('camZoom', [[0.85, 'Perto'], [1, 'Normal'], [1.2, 'Longe']])}</div>
           <div class="set-row"><span>Assistência de passe</span>${seg('passAssist', [[0, 'Manual'], [1, 'Semi'], [2, 'Total']])}</div>
-          <div class="set-row"><span>Troca automática de jogador</span>${seg('autoSwitch', [[true, 'Ligada'], [false, 'Desligada']])}</div>
+          <div class="set-row"><span>Troca automática de jogadora</span>${seg('autoSwitch', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Radar</span>${seg('radar', [[true, 'Mostrar'], [false, 'Ocultar']])}</div></div>
         <div class="card"><h3>Controles e som</h3>
           <div class="set-row"><span>Tamanho dos botões</span>${seg('controlsScale', [[0.85, 'Pequeno'], [1, 'Médio'], [1.18, 'Grande'], [1.32, 'Muito grande']])}</div>
@@ -883,7 +883,7 @@
           <div class="set-row"><span>Zona morta do joystick</span>${seg('joyDead', [[0.06, 'Pequena'], [0.12, 'Média'], [0.2, 'Grande']])}</div>
           <div class="set-row"><span>Vibração</span>${seg('vibrate', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Volume</span>${seg('sound', [[0, 'Mudo'], [0.35, 'Baixo'], [0.7, 'Médio'], [1, 'Alto']])}</div>
-          <p class="muted">Assistência de passe: Manual = a bola vai exatamente para onde o joystick aponta; Semi = escolhe o companheiro naquela direção; Total = escolhe o melhor companheiro livre. Controles: os botões da direita mudam sozinhos — ATAQUE (chute, passe, enfiada, cruzar/lançar, drible, correr) quando seu time tem a bola e DEFESA (desarme, pressionar, cobertura, carrinho, trocar, correr) quando o adversário tem. Segure CHUTE ou PASSE para mais força (o anel mostra a força); toque rápido em DRIBLE faz finta/corte/pedalada conforme o marcador e segurar faz arrancada; PRESSIONAR e COBERTURA funcionam enquanto segura. Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pressionar · O enfiada/cobertura · L cruzar/carrinho · U drible/trocar · C câmera · P pausa</p></div>
+          <p class="muted">Assistência de passe: Manual = a bola vai exatamente para onde o joystick aponta; Semi = escolhe o companheiro naquela direção; Total = escolhe a melhor companheira livre. Controles: os botões da direita mudam sozinhos — ATAQUE (chute, passe, enfiada, cruzar/lançar, drible, correr) quando seu time tem a bola e DEFESA (desarme, pressionar, cobertura, carrinho, trocar, correr) quando o adversário tem. Segure CHUTE ou PASSE para mais força (o anel mostra a força); toque rápido em DRIBLE faz finta/corte/pedalada conforme o marcador e segurar faz arrancada; PRESSIONAR e COBERTURA funcionam enquanto segura. Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pressionar · O enfiada/cobertura · L cruzar/carrinho · U drible/trocar · C câmera · P pausa</p></div>
       </div>`;
     },
     on: {

@@ -1,6 +1,8 @@
-# FOOTBALL CAREER 3D — versão 6.0 beta
+# FOOTBALL CAREER 3D — versão 7.0 beta (futebol feminino)
 
-Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+Jogo de **futebol feminino** 3D para Android com **Carreira de Jogadora** e **Carreira de Técnica**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+
+**Novo na 7.0 — transformação completa em futebol feminino (seção 3d):** todas as atletas do jogo são mulheres (titulares, reservas, goleiras, adversárias e a arbitragem), com o modelo 3D feminino `Sports_Female_01` (avatar Rocketbox, licença MIT) recebendo todas as animações do jogo. Cada jogadora tem tom de pele, cabelo (coque, rabo de cavalo, curto ou tranças), cor dos olhos, formato do rosto, altura (1,55–1,86 m) e porte próprios. Banco de dados trocado por clubes e competições **femininos reais** de 2026/27: Brasileirão Feminino A1, WSL, Liga F, Frauen-Bundesliga, Première Ligue, Serie A Women, NWSL, Liga MX Femenil, Women's Champions League, Women's Europa Cup, Libertadores Femenina, Concacaf W Champions Cup, FIFA Women's Champions Cup, Mundial de Clubes Feminino, Copa do Mundo Feminina (Brasil 2027), EURO feminina e demais torneios de seleções. Nomes femininos, textos no feminino e prêmios femininos (Bola de Ouro Feminina, The Best, Golden Girl, Kopa e Yashin femininos).
 
 **Novo na 6.0:** estádios com arquitetura própria (12 estádios reais modelados por parâmetros + um estádio gerado para cada outro clube), torcida 3D com bandeiras, bandeirão, mosaico, palmas, comemoração e cânticos, clima dinâmico com 6 tipos (até tempestade com raios) que muda durante o jogo, umidade do gramado de 0 a 100% que altera a física, 21 premiações mundiais com votação simulada, cerimônia 3D, galeria de troféus, recordes e notícias (seção 3c).
 
@@ -122,6 +124,33 @@ Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pression
 - **Cerimônia 3D:** palco com telão, refletores, plateia, apresentador, indicados (o seu jogador sobe ao palco quando indicado), suspense, anúncio, caminhada do vencedor, entrega do troféu, fotos com flashes, confete e notícia. Se você vence, ergue o troféu acima da cabeça (os outros vencedores seguram no peito).
 - **Galeria:** aba Carreira → "Galeria de troféus 3D" (pedestais com os troféus, recordes pessoais, histórico de indicações), "Premiações mundiais" (todos os prêmios por ano com indicados, pontos e critério) e "Galeria do clube". Funciona para jogador, treinador e clube.
 - **Notícias:** as manchetes usam os números reais da temporada simulada.
+
+## 3d. Futebol feminino (7.0)
+
+**Personagens.** Modelo base `assets/models/female/f021.glb` (convertido de `Sports_Female_01.glb`: o arquivo original usa compressão meshopt; `tools/descompactar-glb.py` descompacta sem perder nada). Uniforme, chuteira, pele, cabelo e olhos são pintados por máscaras (`f021_body_mask.png`, `f021_head_mask.png`, geradas por `tools/preparar-jogadora.py`), então cada clube usa as próprias cores. O rosto muda de verdade pelos ossos faciais (mandíbula, bochechas, nariz, lábios, sobrancelhas, olhos); a altura muda a escala do esqueleto e o peso/porte muda a largura do corpo. Penteados: coque (do modelo), rabo de cavalo e tranças (malhas presas ao osso da cabeça, o rabo balança na corrida) e curto. Número e nome nas costas e braçadeira de capitã. Árbitra e assistentes também usam o modelo feminino. Se o modelo não carregar, o corpo procedural de reserva usa silhueta e penteados femininos (sem barba).
+
+**Honestamente:** existe **um** modelo base; a variedade vem de pele, cabelo, olhos, ossos do rosto, altura e porte — não são rostos esculpidos diferentes. Mais avatares femininos Rocketbox (MIT) podem ser adicionados em `assets/models/female/` com o mesmo processo.
+
+**Banco de dados** (`js/data/world-women.js`, gerado por `tools/gerar-mundo-feminino.js`; o banco masculino `world-real.js` ficou só como cópia de segurança e não é carregado):
+
+| Liga | Clubes | Temporada |
+|---|---|---|
+| Brasileirão Feminino A1 | 20 (com Vasco, Atlético-PI, Minas Brasília e Itabirito, promovidos da A2 2026) | 2027 |
+| Barclays Women's Super League | 14 | 2026-27 |
+| Liga F Moeve | 16 | 2026-27 |
+| Google Pixel Frauen-Bundesliga | 14 | 2026-27 |
+| Arkema Première Ligue | 12 (com RC Lens no lugar do Dijon) | 2026-27 |
+| Serie A Women Athora | 12 | 2026-27 |
+| NWSL | 16 (com Boston Legacy e Denver Summit) | 2026 |
+| Liga MX Femenil | 18 | 2026-27 |
+
+Mais 27 clubes "convidados" (Häcken, Benfica, OH Leuven, HB Køge, Austria Wien, Servette, Colo-Colo, Boca Juniors, Dragonas IDV, Olimpia etc.) que disputam as copas continentais sem campeonato próprio. Na primeira temporada, a Women's Champions League usa os **18 clubes reais da fase de liga 2026/27** e a Libertadores Femenina os **16 clubes reais de 2026**. Força das seleções pelo ranking FIFA feminino (posições depois da 30ª são estimativas).
+
+**Competições** (`js/game/competitions.js`, lista `CATALOG`): UWCL (fase de liga com 18, playoffs e mata-mata), Women's Europa Cup, Libertadores Femenina (sede única), Concacaf W Champions Cup, FIFA Women's Champions Cup (anos sem Mundial de Clubes), Mundial de Clubes Feminino (16 clubes, 2028), Copa do Mundo Feminina (32 seleções em 2027 no Brasil; 48 a partir de 2031) com eliminatórias, EURO feminina 2029 (Alemanha), Women's Nations League, Copa América Femenina, WAFCON, Copa da Ásia Feminina, W Gold Cup, copas nacionais (Copa do Brasil Feminina, Women's FA Cup, Copa de la Reina, DFB-Pokal Frauen, Coupe de France, Coppa Italia) e supercopas. Para **adicionar uma competição**, acrescente um item ao `CATALOG` (id, nome, confederação, `entrants` e `stages`); para mudar o formato por edição use `stagesFor(ano)`.
+
+**Carreiras:** Carreira de Jogadora (contratos, transferências, evolução, convocações, prêmios e histórico) e Carreira de Técnica (contratações, tática, escalação, finanças e competições) — os mesmos sistemas da versão anterior, agora com os textos no feminino.
+
+**Ainda não incluído:** segundas divisões femininas (as ligas não têm acesso/rebaixamento), ligas da Suécia/Portugal/Japão/Austrália e da América do Sul fora do Brasil como campeonatos jogáveis, Champions femininas da AFC/CAF/OFC, elencos com nomes reais de atletas (as jogadoras são geradas).
 
 ## 4. O que está implementado de verdade nesta versão
 

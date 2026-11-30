@@ -45,6 +45,14 @@ function download(url, dst) {
     console.log('Baixando Babylon.js...');
     await download(BABYLON_URL, path.join(www, 'libs', 'babylon.js'));
   }
-  try { await download(LOADERS_URL, path.join(www, 'libs', 'babylonjs.loaders.min.js')); } catch (e) { console.log('Aviso: carregador GLB não baixado (só é necessário com modelos GLB).'); }
+  // v7.0: o carregador GLB é obrigatório (as jogadoras usam o modelo 3D assets/models/female/f021.glb)
+  const ldst = path.join(www, 'libs', 'babylonjs.loaders.min.js');
+  if (!fs.existsSync(ldst)) {
+    console.log('Baixando o carregador GLB...');
+    await download(LOADERS_URL, ldst);
+  }
+  if (!fs.existsSync(ldst) || fs.statSync(ldst).size < 50000) throw new Error('carregador GLB (babylonjs.loaders) não foi baixado');
+  // a pasta www não precisa do banco masculino antigo (cópia de segurança fora do APK)
+  fs.rmSync(path.join(www, 'js', 'data', 'world-real.js'), { force: true });
   console.log('Pronto: pasta www/ criada. Próximo passo: npx cap sync android');
 })().catch((e) => { console.error('Erro:', e.message); process.exit(1); });

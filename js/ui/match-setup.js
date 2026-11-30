@@ -161,7 +161,7 @@
     return `<section class="ms-side ${i ? 'r' : 'l'}">
       <div class="ms-tag">${i ? 'VISITANTE' : 'MANDANTE'}${S.ctx !== 'quick' && i === S.human.side ? ' · VOCÊ' : ''}${S.ctx === 'quick' && S.human.mode === 'team' && S.human.side === i ? ' · VOCÊ' : ''}</div>
       <div class="ms-crest">${K.badge(c, 'xl')}</div>
-      <h2 class="ms-name">${esc(c.name)}</h2>
+      <h2 class="ms-name ${c.name.length > 22 ? 'xlong' : c.name.length > 15 ? 'long' : ''}">${esc(c.name)}</h2>
       <p class="ms-sub">${esc(L ? L.name : (c.isNation ? 'Seleção' : ''))}${c.nat ? ' · ' + esc(K.natName(c.nat)) : ''}</p>
       <div class="ms-meta">${K.stars(U.clamp((lvl - 45) / 9, 1, 5))}<span>Nível ${lvl}</span></div>
       ${p ? `<p class="ms-rep"><b>${p.num}</b> ${esc(p.name)} <small>${FC.POS_SHORT[p.pos]} · ${p.ovr}</small></p>` : ''}
@@ -237,7 +237,7 @@
         <div class="ms-row2"><span>Dificuldade</span>${seg('difficulty', [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil']])}</div>
         <div class="ms-row2"><span>Velocidade do jogo</span>${seg('gameSpeed', [[0.85, 'Lenta'], [1, 'Normal'], [1.15, 'Rápida']])}</div>
         <div class="ms-row2"><span>Assistência</span>${seg('passAssist', [[0, 'Manual'], [1, 'Semi'], [2, 'Total']])}</div>
-        <div class="ms-row2"><span>Câmera</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogador'], [2, 'Panorâmica']])}</div>
+        <div class="ms-row2"><span>Câmera</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogadora'], [2, 'Panorâmica']])}</div>
         <div class="ms-row2"><span>Gráficos</span>${seg('quality', [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta']])}</div>
         <div class="ms-row2"><span>Som</span>${seg('sound', [[0, 'Mudo'], [0.35, 'Baixo'], [0.7, 'Médio'], [1, 'Alto']])}</div>
         <div class="ms-row2"><span>Narração</span>${seg('narration', [[true, 'Em texto'], [false, 'Desligada']])}</div>
@@ -299,7 +299,7 @@
           <header class="ms-top"><button class="ms-back" data-act="msBack" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
             <div class="ms-title"><small>${esc(t1)}</small><b>Escalações e estratégia</b></div></header>
           <div class="ml-grid">${teamCard(S, 0)}${teamCard(S, 1)}</div>
-          <footer class="ms-bar ml-bar"><p class="muted">${ed ? (S.sel ? 'Agora toque no jogador que vai trocar de lugar.' : 'Toque num jogador e depois em outro para trocar (titular ↔ reserva). "C" escolhe o capitão.') : 'Na carreira de jogador a escalação é definida pelo técnico.'}</p>
+          <footer class="ms-bar ml-bar"><p class="muted">${ed ? (S.sel ? 'Agora toque na jogadora que vai trocar de lugar.' : 'Toque numa jogadora e depois em outro para trocar (titular ↔ reserva). "C" escolhe a capitã.') : 'Na carreira de jogadora a escalação é definida pela comissão técnica.'}</p>
             <button class="ms-next go" data-act="msStart">INICIAR PARTIDA<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></footer>
         </div>`;
       }

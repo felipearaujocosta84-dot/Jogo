@@ -1,5 +1,6 @@
 /* FOOTBALL CAREER 3D - nacionalidades e nomes fictícios (editável)
-   Os nomes são combinações aleatórias de nomes comuns; não representam jogadores reais. */
+   Jogo de futebol feminino: os prenomes são femininos. Os nomes são combinações aleatórias de nomes comuns;
+   não representam jogadoras reais. */
 (function (FC) {
   'use strict';
 
@@ -31,67 +32,67 @@
 
   FC.NAME_SETS = {
     br: {
-      first: ['Lucas', 'Gabriel', 'Matheus', 'Rafael', 'Thiago', 'Bruno', 'Felipe', 'Gustavo', 'Vinícius', 'Caio', 'Diego', 'Rodrigo', 'Igor', 'Leandro', 'Danilo', 'Murilo', 'Renan', 'Wesley', 'Everton', 'Júnior', 'Heitor', 'Davi', 'Enzo', 'Arthur', 'Pedro', 'João', 'Anderson', 'Marcos'],
+      first: ['Ana', 'Beatriz', 'Larissa', 'Gabriela', 'Júlia', 'Mariana', 'Letícia', 'Camila', 'Bruna', 'Fernanda', 'Amanda', 'Isabela', 'Rafaela', 'Thaís', 'Tamires', 'Kerolin', 'Yasmin', 'Giovana', 'Luana', 'Bianca', 'Duda', 'Ludmila', 'Jaqueline', 'Vitória', 'Priscila', 'Raquel', 'Lorena', 'Manuela'],
       last: ['Silva', 'Santos', 'Oliveira', 'Souza', 'Lima', 'Pereira', 'Costa', 'Ferreira', 'Almeida', 'Ribeiro', 'Carvalho', 'Gomes', 'Martins', 'Araújo', 'Barbosa', 'Rocha', 'Dias', 'Teixeira', 'Moreira', 'Cardoso', 'Nascimento', 'Freitas', 'Monteiro', 'Mendes', 'Batista', 'Campos', 'Vieira', 'Nogueira']
     },
     pt: {
-      first: ['João', 'Tiago', 'Rúben', 'Diogo', 'André', 'Nuno', 'Rui', 'Gonçalo', 'Bernardo', 'Francisco', 'Miguel', 'Pedro', 'Ricardo', 'Hugo', 'Vasco', 'Duarte', 'Tomás', 'Afonso', 'Martim', 'Rafael'],
+      first: ['Inês', 'Beatriz', 'Carolina', 'Ana', 'Catarina', 'Mariana', 'Francisca', 'Joana', 'Diana', 'Kika', 'Andreia', 'Dolores', 'Tatiana', 'Matilde', 'Leonor', 'Sofia', 'Marta', 'Rita', 'Lúcia', 'Margarida'],
       last: ['Fernandes', 'Sousa', 'Pinto', 'Lopes', 'Correia', 'Cunha', 'Neves', 'Tavares', 'Matos', 'Antunes', 'Brito', 'Coelho', 'Faria', 'Leite', 'Magalhães', 'Pires', 'Quintas', 'Ramos', 'Seixas', 'Valente', 'Esteves', 'Pacheco']
     },
     en: {
-      first: ['James', 'Jack', 'Harry', 'Oliver', 'George', 'Charlie', 'Thomas', 'Mason', 'Ethan', 'Callum', 'Ryan', 'Lewis', 'Kyle', 'Jordan', 'Tyler', 'Connor', 'Liam', 'Nathan', 'Owen', 'Daniel', 'Josh', 'Reece'],
+      first: ['Lucy', 'Ella', 'Lauren', 'Georgia', 'Chloe', 'Jess', 'Alex', 'Millie', 'Keira', 'Hannah', 'Grace', 'Lotte', 'Beth', 'Emily', 'Sophie', 'Megan', 'Rachel', 'Jade', 'Mary', 'Niamh', 'Abbie', 'Olivia'],
       last: ['Smith', 'Walker', 'Clarke', 'Turner', 'Hughes', 'Wright', 'Baker', 'Hall', 'Bennett', 'Cooper', 'Mills', 'Harper', 'Fletcher', 'Webb', 'Shaw', 'Holmes', 'Barnes', 'Lambert', 'Doyle', 'Pearce', 'Morgan', 'Reid', 'Ward', 'Price']
     },
     es: {
-      first: ['Pablo', 'Álvaro', 'Sergio', 'Javier', 'Iker', 'Adrián', 'Marcos', 'Mateo', 'Nicolás', 'Santiago', 'Facundo', 'Lautaro', 'Joaquín', 'Emiliano', 'Agustín', 'Julián', 'Andrés', 'Cristian', 'Héctor', 'Raúl', 'Óscar', 'Gonzalo'],
+      first: ['Laia', 'Aitana', 'Alexia', 'Irene', 'Salma', 'Olga', 'Mariona', 'Clàudia', 'Patricia', 'Teresa', 'Lucía', 'Sara', 'Paula', 'Jana', 'Ona', 'Vicky', 'Carla', 'Martina', 'Valentina', 'Camila', 'Daniela', 'Sofía'],
       last: ['García', 'Martínez', 'López', 'Sánchez', 'Romero', 'Torres', 'Díaz', 'Navarro', 'Molina', 'Ortega', 'Herrera', 'Medina', 'Castro', 'Vargas', 'Ruiz', 'Morales', 'Delgado', 'Suárez', 'Ibáñez', 'Rojas', 'Aguirre', 'Benítez', 'Paredes', 'Acosta']
     },
     it: {
-      first: ['Marco', 'Luca', 'Giorgio', 'Federico', 'Alessandro', 'Lorenzo', 'Matteo', 'Andrea', 'Davide', 'Simone', 'Riccardo', 'Nicolò', 'Gianluca', 'Stefano', 'Paolo', 'Fabio', 'Emanuele', 'Tommaso', 'Pietro', 'Filippo'],
+      first: ['Martina', 'Giulia', 'Sara', 'Valentina', 'Arianna', 'Cristiana', 'Manuela', 'Elisa', 'Barbara', 'Lisa', 'Chiara', 'Michela', 'Federica', 'Alice', 'Benedetta', 'Giada', 'Aurora', 'Francesca', 'Emma', 'Elena'],
       last: ['Rossi', 'Bianchi', 'Romano', 'Colombo', 'Ricci', 'Marino', 'Greco', 'Bruno', 'Gallo', 'Conti', 'De Luca', 'Mancini', 'Costa', 'Giordano', 'Rizzo', 'Lombardi', 'Moretti', 'Barbieri', 'Fontana', 'Santoro', 'Mariani', 'Ferri']
     },
     de: {
-      first: ['Lukas', 'Leon', 'Jonas', 'Felix', 'Maximilian', 'Paul', 'Niklas', 'Tim', 'Jan', 'Florian', 'Kai', 'Julian', 'Moritz', 'Fabian', 'Tobias', 'Sebastian', 'Mats', 'Timo', 'Nico', 'Benedikt'],
+      first: ['Lena', 'Giulia', 'Klara', 'Lea', 'Sydney', 'Jule', 'Laura', 'Sjoeke', 'Linda', 'Selina', 'Felicitas', 'Sara', 'Alexandra', 'Ann-Katrin', 'Marina', 'Merle', 'Vivien', 'Lina', 'Nicole', 'Janina'],
       last: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Hoffmann', 'Schulz', 'Koch', 'Richter', 'Klein', 'Wolf', 'Neumann', 'Braun', 'Zimmermann', 'Krüger', 'Hartmann', 'Lange', 'Brandt', 'Vogel']
     },
     fr: {
-      first: ['Hugo', 'Antoine', 'Théo', 'Lucas', 'Kylian', 'Mathis', 'Raphaël', 'Adrien', 'Clément', 'Bastien', 'Maxime', 'Yanis', 'Nathan', 'Florian', 'Romain', 'Jules', 'Benoît', 'Aurélien', 'Rayan', 'Moussa'],
+      first: ['Wendie', 'Marie', 'Kadidiatou', 'Grace', 'Sakina', 'Selma', 'Sandie', 'Delphine', 'Clara', 'Élisa', 'Amel', 'Pauline', 'Manon', 'Léa', 'Inès', 'Chloé', 'Maëlle', 'Melvine', 'Kenza', 'Ève'],
       last: ['Martin', 'Bernard', 'Dubois', 'Durand', 'Lefèvre', 'Moreau', 'Laurent', 'Simon', 'Michel', 'Garnier', 'Rousseau', 'Fournier', 'Girard', 'Bonnet', 'Mercier', 'Lambert', 'Faure', 'Chevalier', 'Blanc', 'Perrin', 'Gauthier', 'Masson']
     },
     nl: {
-      first: ['Daan', 'Sem', 'Thijs', 'Jesse', 'Bram', 'Lars', 'Ruben', 'Stijn', 'Joep', 'Luuk', 'Tim', 'Wout', 'Jasper', 'Niels', 'Koen', 'Milan', 'Teun', 'Siem', 'Floris', 'Gijs'],
+      first: ['Lieke', 'Vivianne', 'Jill', 'Daniëlle', 'Sherida', 'Jackie', 'Esmee', 'Victoria', 'Damaris', 'Lineth', 'Romée', 'Wieke', 'Fenna', 'Kerstin', 'Sanne', 'Lize', 'Marit', 'Femke', 'Iris'],
       last: ['de Jong', 'Jansen', 'de Vries', 'van Dijk', 'Bakker', 'Visser', 'Smit', 'Meijer', 'de Boer', 'Mulder', 'de Groot', 'Bos', 'Vos', 'Peters', 'Hendriks', 'van Leeuwen', 'Dekker', 'Brouwer', 'de Wit', 'Dijkstra', 'Kok', 'Verbeek']
     },
     ar: {
-      first: ['Mohammed', 'Abdullah', 'Faisal', 'Salem', 'Yasser', 'Saud', 'Fahad', 'Nawaf', 'Hamza', 'Youssef', 'Achraf', 'Hakim', 'Sofiane', 'Ilyas', 'Karim', 'Omar', 'Ayoub', 'Bilal', 'Tariq', 'Ziad'],
+      first: ['Ghizlane', 'Fatima', 'Nouhaila', 'Ibtissam', 'Sanaa', 'Rosella', 'Salma', 'Hanane', 'Yasmin', 'Aya', 'Nour', 'Leila', 'Amina', 'Sara', 'Imane', 'Rania', 'Hiba', 'Malak', 'Zineb', 'Farah'],
       last: ['Al-Harbi', 'Al-Qahtani', 'Al-Dossari', 'Al-Shahrani', 'Al-Ghamdi', 'Al-Otaibi', 'Al-Zahrani', 'Benali', 'El Amrani', 'Bennani', 'Ouahbi', 'Tazi', 'Haddad', 'Mansour', 'Saidi', 'Belhaj', 'Rahimi', 'Idrissi', 'Chakir', 'Fassi']
     },
     hr: {
-      first: ['Luka', 'Ivan', 'Marko', 'Josip', 'Ante', 'Mateo', 'Nikola', 'Domagoj', 'Petar', 'Filip', 'Mario', 'Dario', 'Tomislav', 'Bruno', 'Karlo', 'Lovro'],
+      first: ['Ana', 'Ivana', 'Petra', 'Lucija', 'Marija', 'Katarina', 'Jelena', 'Mia', 'Lea', 'Nika', 'Tena', 'Dora', 'Ema', 'Sara', 'Ivona', 'Maja'],
       last: ['Horvat', 'Kovačević', 'Babić', 'Marić', 'Jurić', 'Novak', 'Knežević', 'Vuković', 'Perić', 'Pavlović', 'Barišić', 'Matić', 'Šarić', 'Lončar', 'Grgić', 'Radić']
     },
     ja: {
-      first: ['Takumi', 'Kaoru', 'Daichi', 'Ritsu', 'Hiroki', 'Kenta', 'Yuto', 'Sota', 'Haruto', 'Ren', 'Kaito', 'Shota', 'Takehiro', 'Ao', 'Junya', 'Wataru'],
+      first: ['Yui', 'Hinata', 'Saki', 'Maika', 'Mina', 'Aoba', 'Fuka', 'Riko', 'Momoko', 'Hana', 'Kiko', 'Moeka', 'Yuka', 'Toko', 'Honoka', 'Miyabi'],
       last: ['Tanaka', 'Suzuki', 'Takahashi', 'Watanabe', 'Ito', 'Nakamura', 'Kobayashi', 'Kato', 'Yoshida', 'Yamada', 'Sasaki', 'Matsumoto', 'Inoue', 'Kimura', 'Hayashi', 'Mori']
     },
     wa: {
-      first: ['Moussa', 'Ibrahima', 'Cheikh', 'Pape', 'Mamadou', 'Ismaila', 'Sadio', 'Chinedu', 'Emeka', 'Samuel', 'Victor', 'Ademola', 'Kelechi', 'Wilfred', 'Babacar', 'Ousmane', 'Alhassan', 'Tunde'],
+      first: ['Asisat', 'Rasheedat', 'Ajara', 'Michelle', 'Gabrielle', 'Barbra', 'Chiamaka', 'Uchenna', 'Halimatu', 'Esther', 'Grace', 'Racheal', 'Sandrine', 'Ngozi', 'Christabel', 'Ifeoma', 'Aminata', 'Fatou', 'Awa', 'Mariam'],
       last: ['Diop', 'Ndiaye', 'Sarr', 'Fall', 'Gueye', 'Mendy', 'Sow', 'Cissé', 'Okafor', 'Eze', 'Okonkwo', 'Adeyemi', 'Balogun', 'Nwosu', 'Ogunleye', 'Diallo', 'Touré', 'Kouyaté']
     }
   };
 
   Object.assign(FC.NAME_SETS, {
-    tr: { first: ['Emre', 'Burak', 'Mert', 'Kerem', 'Arda', 'Oğuz', 'Cenk', 'Hakan', 'Yusuf', 'Kaan', 'Ozan', 'Berk', 'Serdar', 'Umut', 'Furkan', 'Barış'],
+    tr: { first: ['Ece', 'Zeynep', 'Elif', 'Defne', 'Melike', 'Busem', 'Ebru', 'İpek', 'Kader', 'Didem', 'Selin', 'Yağmur', 'Derya', 'Seda', 'Gamze', 'Sevgi'],
       last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt'] },
-    gr: { first: ['Giorgos', 'Kostas', 'Dimitris', 'Nikos', 'Giannis', 'Christos', 'Vasilis', 'Panagiotis', 'Thanasis', 'Stelios', 'Manolis', 'Anastasios'],
+    gr: { first: ['Maria', 'Eleni', 'Katerina', 'Sofia', 'Georgia', 'Anastasia', 'Despoina', 'Vasiliki', 'Christina', 'Athina', 'Ioanna', 'Danai'],
       last: ['Papadopoulos', 'Georgiou', 'Nikolaidis', 'Karagiannis', 'Vlachos', 'Konstantinou', 'Ioannou', 'Dimitriou', 'Pappas', 'Antoniou', 'Makris', 'Theodorou'] },
-    ko: { first: ['Min-jae', 'Heung-min', 'Jae-sung', 'Woo-young', 'Kang-in', 'Hyun-woo', 'Seung-ho', 'Ji-sung', 'Tae-hwan', 'Dong-hyun', 'Jun-ho', 'Sang-woo'],
+    ko: { first: ['Ji-so', 'Min-a', 'Ga-eun', 'So-hyun', 'Yu-ri', 'Hye-ri', 'Seo-yeon', 'Ye-eun', 'Su-bin', 'Ji-yun', 'Hee-young', 'Chae-won'],
       last: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon', 'Jang', 'Lim', 'Han', 'Oh'] },
-    zh: { first: ['Wei', 'Lei', 'Hao', 'Jun', 'Yang', 'Peng', 'Bin', 'Chen', 'Long', 'Tao', 'Xin', 'Feng', 'Minh', 'Quang', 'Arif', 'Rizky'],
+    zh: { first: ['Shanshan', 'Linyan', 'Jun', 'Lina', 'Ying', 'Mengyu', 'Xin', 'Rui', 'Yan', 'Wenjing', 'Lan', 'Mei', 'Thao', 'Huong', 'Putri', 'Siti'],
       last: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Zhao', 'Huang', 'Zhou', 'Wu', 'Nguyen', 'Tran', 'Pham', 'Santoso', 'Pratama', 'Wijaya'] },
-    sl: { first: ['Jakub', 'Tomáš', 'Piotr', 'Mateusz', 'Andriy', 'Oleksandr', 'Bogdan', 'Dávid', 'Martin', 'Stefan', 'Ivan', 'Milan', 'Lukáš', 'Mihai', 'Adrian', 'Kamil'],
+    sl: { first: ['Ewa', 'Natalia', 'Katarzyna', 'Tereza', 'Kateřina', 'Olha', 'Daryna', 'Andrea', 'Zsanett', 'Nikola', 'Mihaela', 'Ioana', 'Jelena', 'Lucie', 'Klára', 'Zuzana'],
       last: ['Nowak', 'Kowalski', 'Novák', 'Horváth', 'Popescu', 'Shevchenko', 'Kovalenko', 'Wiśniewski', 'Dvořák', 'Nagy', 'Ionescu', 'Bondarenko', 'Krejčí', 'Szabó', 'Lewandowski', 'Marin'] },
-    nr: { first: ['Erik', 'Lars', 'Magnus', 'Kristoffer', 'Anders', 'Emil', 'Mikkel', 'Oskar', 'Viktor', 'Jonas', 'Sander', 'Rasmus', 'Aron', 'Eero', 'Teemu', 'Gylfi'],
+    nr: { first: ['Ada', 'Caroline', 'Fridolina', 'Stina', 'Pernille', 'Signe', 'Hanna', 'Kosovare', 'Johanna', 'Emma', 'Sveindís', 'Guro', 'Amalie', 'Linda', 'Frida', 'Tuva'],
       last: ['Hansen', 'Johansson', 'Nielsen', 'Andersen', 'Larsen', 'Karlsson', 'Pedersen', 'Olsen', 'Lindqvist', 'Berg', 'Halvorsen', 'Sigurdsson', 'Virtanen', 'Korhonen', 'Holm', 'Eriksen'] }
   });
 

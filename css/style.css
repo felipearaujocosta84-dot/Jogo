@@ -633,3 +633,8 @@ label.inline { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 .gal-sel { display: flex; flex-direction: column; gap: 2px; } .gal-sel b { font-family: var(--fh); font-size: 18px; color: #ffd25a; } .gal-sel p { font-size: 12px; margin: 4px 0 0; }
 .gal-noms { list-style: none; padding: 0; margin: 0; font-size: 12px; } .gal-noms li { display: flex; flex-direction: column; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.07); }
 .gal-noms li.won b { color: #ffd25a; } .gal-noms small { opacity: .65; }
+
+/* v7.0: nomes de clubes femininos costumam ser longos ("Eintracht Frankfurt Frauen"): fonte menor para caber */
+.ms-name.long { font-size: clamp(16px, 2.6vw, 23px); }
+.ms-name.xlong { font-size: clamp(14px, 2.1vw, 19px); }
+.ms-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

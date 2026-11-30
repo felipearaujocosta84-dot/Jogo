@@ -4,32 +4,32 @@
    2) compute(): no fim da temporada calcula 21 prêmios, cada um com critério próprio e, quando faz
       sentido, votação simulada (jornalistas, técnicos, capitães, ex-vencedores, torcedores).
       O vencedor NÃO é o maior overall: conta o que aconteceu na temporada.
-   Prêmios femininos: o jogo ainda não tem futebol feminino (sem ligas nem elencos femininos no banco),
-   então as versões femininas não se aplicam nesta versão. */
+   v7.0: o jogo é de futebol feminino; todos os prêmios usam os nomes das premiações femininas
+   (Bola de Ouro Feminina, The Best FIFA, Golden Girl, Troféu Kopa e Troféu Yashin femininos). */
 (function (FC) {
   'use strict';
   const U = FC.U;
 
   const DEFS = [
-    { id: 'ballon', name: 'Bola de Ouro', icon: 'ball', major: true, voters: 'jornalistas de 100 países' },
-    { id: 'best', name: 'The Best', icon: 'star', major: true, voters: 'técnicos, capitães, jornalistas e torcedores (25% cada)' },
-    { id: 'goldenboy', name: 'Golden Boy', icon: 'boy', major: true, voters: 'jornalistas especializados (até 21 anos)' },
-    { id: 'kopa', name: 'Troféu Kopa', icon: 'boy', major: true, voters: 'ex-vencedores da Bola de Ouro (até 21 anos)' },
-    { id: 'yashin', name: 'Troféu Yashin', icon: 'glove', major: true, voters: 'jornalistas (goleiros)' },
+    { id: 'ballon', name: 'Bola de Ouro Feminina', icon: 'ball', major: true, voters: 'jornalistas de 100 países' },
+    { id: 'best', name: 'The Best FIFA — Melhor Jogadora', icon: 'star', major: true, voters: 'técnicos, capitães, jornalistas e torcedores (25% cada)' },
+    { id: 'goldenboy', name: 'Golden Girl', icon: 'boy', major: true, voters: 'jornalistas especializados (até 21 anos)' },
+    { id: 'kopa', name: 'Troféu Kopa Feminino', icon: 'boy', major: true, voters: 'ex-vencedores da Bola de Ouro (até 21 anos)' },
+    { id: 'yashin', name: 'Troféu Yashin Feminino', icon: 'glove', major: true, voters: 'jornalistas (goleiras)' },
     { id: 'boot', name: 'Chuteira de Ouro', icon: 'boot', major: true, voters: 'gols na liga × peso da liga (sem votação)' },
-    { id: 'season', name: 'Melhor jogador da temporada', icon: 'star', voters: 'índice de desempenho (sem votação)' },
+    { id: 'season', name: 'Melhor jogadora da temporada', icon: 'star', voters: 'índice de desempenho (sem votação)' },
     { id: 'fw', name: 'Melhor atacante', icon: 'star', voters: 'painel de técnicos' },
     { id: 'mf', name: 'Melhor meio-campista', icon: 'star', voters: 'painel de técnicos' },
     { id: 'df', name: 'Melhor defensor', icon: 'star', voters: 'painel de técnicos' },
-    { id: 'gk', name: 'Melhor goleiro', icon: 'glove', voters: 'painel de técnicos' },
+    { id: 'gk', name: 'Melhor goleira', icon: 'glove', voters: 'painel de técnicos' },
     { id: 'young', name: 'Melhor jovem', icon: 'boy', voters: 'índice de desempenho (até 23 anos)' },
     { id: 'assist', name: 'Melhor assistente', icon: 'star', voters: 'assistências (desempate pela nota)' },
-    { id: 'league', name: 'Melhor jogador da liga', icon: 'cup', voters: 'técnicos de cada liga' },
-    { id: 'ucl', name: 'Melhor jogador da Champions League', icon: 'cup', comp: 'ucl', voters: 'observadores técnicos da competição' },
-    { id: 'lib', name: 'Melhor jogador da Libertadores', icon: 'cup', comp: 'lib', voters: 'observadores técnicos da competição' },
-    { id: 'wc', name: 'Melhor jogador da Copa do Mundo', icon: 'ball', comp: 'wc', voters: 'observadores técnicos da competição' },
+    { id: 'league', name: 'Melhor jogadora da liga', icon: 'cup', voters: 'técnicos de cada liga' },
+    { id: 'ucl', name: 'Melhor jogadora da Women\'s Champions League', icon: 'cup', comp: 'ucl', voters: 'observadores técnicos da competição' },
+    { id: 'lib', name: 'Melhor jogadora da Libertadores Femenina', icon: 'cup', comp: 'lib', voters: 'observadores técnicos da competição' },
+    { id: 'wc', name: 'Melhor jogadora da Copa do Mundo Feminina', icon: 'ball', comp: 'wc', voters: 'observadores técnicos da competição' },
     { id: 'goal', name: 'Gol do ano', icon: 'ball', voters: 'votação dos torcedores' },
-    { id: 'coach', name: 'Treinador do ano', icon: 'cup', major: true, voters: 'jornalistas e técnicos' },
+    { id: 'coach', name: 'Técnica do ano', icon: 'cup', major: true, voters: 'jornalistas e técnicos' },
     { id: 'club', name: 'Clube do ano', icon: 'cup', voters: 'jornalistas' },
     { id: 'fans', name: 'Escolha da torcida', icon: 'star', voters: 'votação aberta dos torcedores' }
   ];
@@ -332,16 +332,16 @@
       const out = [];
       const W = (id) => res.list.find((a) => a.id === id);
       const fmt = (a, f) => { if (a && a.winner) out.push(f(a.winner)); };
-      fmt(W('ballon'), (w) => `${w.name} (${w.clubName}) vence a Bola de Ouro ${res.year}: ${w.stats.goals} gols, ${w.stats.assists} assistências e nota média ${w.stats.avg.toFixed(2)}.`);
-      fmt(W('best'), (w) => `The Best: ${w.name} é eleito o melhor do mundo por técnicos, capitães, jornalistas e torcedores.`);
+      fmt(W('ballon'), (w) => `${w.name} (${w.clubName}) vence a Bola de Ouro Feminina ${res.year}: ${w.stats.goals} gols, ${w.stats.assists} assistências e nota média ${w.stats.avg.toFixed(2)}.`);
+      fmt(W('best'), (w) => `The Best: ${w.name} é eleita a melhor do mundo por técnicos, capitãs, jornalistas e torcedores.`);
       fmt(W('boot'), (w) => `Chuteira de Ouro: ${w.name} termina com ${w.stats.lg} gols na liga pelo ${w.clubName}.`);
-      fmt(W('yashin'), (w) => `Goleiro do ${w.clubName}, ${w.name} é eleito o melhor do mundo e leva o Troféu Yashin (${w.stats.cs} jogos sem sofrer gols).`);
-      fmt(W('kopa'), (w) => `Jovem talento: ${w.name}, ${w.age} anos, ganha o Troféu Kopa.`);
-      fmt(W('goldenboy'), (w) => `${w.name} (${w.clubName}) conquista o Golden Boy.`);
-      fmt(W('coach'), (w) => `${w.name} conquista o prêmio de Treinador do Ano pelo trabalho no ${w.clubName} (${w.desc}).`);
+      fmt(W('yashin'), (w) => `Goleira do ${w.clubName}, ${w.name} é eleita a melhor do mundo e leva o Troféu Yashin Feminino (${w.stats.cs} jogos sem sofrer gols).`);
+      fmt(W('kopa'), (w) => `Jovem talento: ${w.name}, ${w.age} anos, ganha o Troféu Kopa Feminino.`);
+      fmt(W('goldenboy'), (w) => `${w.name} (${w.clubName}) conquista o Golden Girl.`);
+      fmt(W('coach'), (w) => `${w.name} conquista o prêmio de Técnica do Ano pelo trabalho no ${w.clubName} (${w.desc}).`);
       fmt(W('club'), (w) => `${w.name} é eleito o Clube do Ano (${w.desc}).`);
       fmt(W('goal'), (w) => `Gol do ano: ${w.name} vence a votação dos torcedores com gol ${w.desc}.`);
-      fmt(W('fans'), (w) => `Na votação aberta, a torcida escolhe ${w.name} como seu jogador favorito da temporada.`);
+      fmt(W('fans'), (w) => `Na votação aberta, a torcida escolhe ${w.name} como sua jogadora favorita da temporada.`);
       out.forEach((t) => world.news.push({ y: world.year, t, award: true }));
       return out;
     }

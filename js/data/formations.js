@@ -15,7 +15,7 @@
 
   // Posições individuais e seus grupos
   FC.POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LM', 'RM', 'LW', 'RW', 'ST'];
-  FC.POS_NAMES = { GK: 'Goleiro', CB: 'Zagueiro', LB: 'Lateral esq.', RB: 'Lateral dir.', DM: 'Volante', CM: 'Meia central', AM: 'Meia ofensivo', LM: 'Meia esq.', RM: 'Meia dir.', LW: 'Ponta esq.', RW: 'Ponta dir.', ST: 'Centroavante' };
+  FC.POS_NAMES = { GK: 'Goleira', CB: 'Zagueira', LB: 'Lateral esq.', RB: 'Lateral dir.', DM: 'Volante', CM: 'Meia central', AM: 'Meia ofensivo', LM: 'Meia esq.', RM: 'Meia dir.', LW: 'Ponta esq.', RW: 'Ponta dir.', ST: 'Centroavante' };
   FC.POS_SHORT = { GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', DM: 'VOL', CM: 'MC', AM: 'MEI', LM: 'ME', RM: 'MD', LW: 'PE', RW: 'PD', ST: 'ATA' };
   FC.POS_GROUP = { GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', DM: 'MF', CM: 'MF', AM: 'MF', LM: 'MF', RM: 'MF', LW: 'FW', RW: 'FW', ST: 'FW' };
 

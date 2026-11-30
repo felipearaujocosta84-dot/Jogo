@@ -168,7 +168,7 @@
         o.anim = 'idle'; o.home = { x, z: 4.2 }; o.data = n;
         return o;
       });
-      this.pres = this.rig({ skin: 1, hair: 2, hairColor: 0, beard: 0, height: 1.78 }, PRES, -5.4, 2.85, Math.PI, { detail: false });
+      this.pres = this.rig({ skin: 1, hair: 0, hairColor: 0, beard: 0, height: 1.7 }, PRES, -5.4, 2.85, Math.PI, { detail: false });
       this.pres.anim = 'pTalk';
       this.award = award; this.t = 0; this.phase = 'intro';
       this.winner = this.nom[award.winnerIdx || 0];

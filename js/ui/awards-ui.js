@@ -179,7 +179,7 @@
       UI.galItems = items;
       const sel = Math.min(UI.galSel || 0, Math.max(0, items.length - 1));
       const it = items[sel];
-      const title = who === 'club' ? 'Galeria — ' + W.clubs[clubId].name : who === 'manager' ? 'Galeria do treinador' : 'Galeria de troféus';
+      const title = who === 'club' ? 'Galeria — ' + W.clubs[clubId].name : who === 'manager' ? 'Galeria da técnica' : 'Galeria de troféus';
       const noms = who === 'club' ? [] : (s.user.nominations || []).slice().reverse();
       return `<div class="gal">
         <header class="ms-top"><button class="ms-back" data-act="galBack" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button><div class="ms-title"><small>${items.length} conquista(s)</small><b>${esc(title)}</b></div>
@@ -221,7 +221,7 @@
       const nom = (out.nominated || []).filter((n) => !/— /.test(n.name) || n.won);
       const bo = cer.list.find((a) => a.id === 'ballon');
       const extra = `<div class="card gold aw-se"><h3>Premiação mundial ${cer.year}</h3>
-        ${bo ? `<p>Bola de Ouro: <b>${esc(bo.winner.name)}</b> (${esc(bo.winner.clubName)})</p>` : ''}
+        ${bo ? `<p>Bola de Ouro Feminina: <b>${esc(bo.winner.name)}</b> (${esc(bo.winner.clubName)})</p>` : ''}
         ${nom.length ? `<ul>${nom.map((n) => `<li>${esc(n.name)}: ${n.won ? '<b>VENCEU</b>' : n.rank + 'º lugar'}</li>`).join('')}</ul>` : '<p class="muted">Você não foi indicado nesta temporada.</p>'}
         <div class="row">${FC.App.has3D ? '<button class="btn primary" data-act="seCer">Assistir à cerimônia 3D</button>' : ''}<button class="btn" data-act="seAw">Ver todos os prêmios</button></div></div>`;
       return html.replace('<div class="card"><h3>Campeões</h3>', extra + '<div class="card"><h3>Campeões</h3>');

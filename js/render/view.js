@@ -167,7 +167,7 @@
       this.cam.fov = 0.75;
       this.menuT = 0;
       if (!this.showcase) {
-        this.showcase = FC.Humanoid.create({ skin: 1, hairColor: 0, hair: 0, height: 1.82 }, { shirt: '#c8102e', sleeve: '#c8102e', shorts: '#ffffff', socks: '#c8102e' }, { detail: true });
+        this.showcase = FC.Humanoid.create({ skin: 1, hairColor: 0, hair: 1, height: 1.72 }, { shirt: '#c8102e', sleeve: '#c8102e', shorts: '#ffffff', socks: '#c8102e' }, { detail: true });
       }
       FC.Humanoid.setVisible(this.showcase, true);
       this.showcase.root.position.set(0, 0, 0);
@@ -295,7 +295,7 @@
       // árbitro e assistentes
       this.officials = [];
       for (let i = 0; i < 3; i++) {
-        const rig = FC.Humanoid.create({ skin: i % 3, hairColor: 0, hair: 1, height: 1.8 }, kits.ref);
+        const rig = FC.Humanoid.create({ skin: i % 3, hairColor: 0, hair: i % 4, height: 1.68 }, kits.ref);
         this.addCasters(rig);
         const o = { rig, x: i === 0 ? -6 : i === 1 ? 20 : -20, z: i === 0 ? 8 : i === 1 ? 35.8 : -35.8, fx: 0, fz: 1, speed: 0, line: i };
         this.officials.push(o);
@@ -314,7 +314,7 @@
     },
 
     cycleCamera() { this.camMode = (this.camMode + 1) % 3; return this.camMode; },
-    camName() { return ['Transmissão', 'Jogador', 'Panorâmica'][this.camMode]; },
+    camName() { return ['Transmissão', 'Jogadora', 'Panorâmica'][this.camMode]; },
 
     // direção do joystick (tela) para o mundo
     screenToWorld(jx, jy) {

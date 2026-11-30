@@ -3,7 +3,7 @@
   'use strict';
   const U = FC.U;
   const ATTRS = ['pac', 'sho', 'pas', 'dri', 'def', 'phy'];
-  FC.ATTR_NAMES = { pac: 'Velocidade', sho: 'Finalização', pas: 'Passe', dri: 'Drible', def: 'Defesa', phy: 'Físico', gk: 'Goleiro' };
+  FC.ATTR_NAMES = { pac: 'Velocidade', sho: 'Finalização', pas: 'Passe', dri: 'Drible', def: 'Defesa', phy: 'Físico', gk: 'Goleira' };
 
   const W = {
     GK: { gk: 0.85, phy: 0.1, pas: 0.05 },
@@ -150,7 +150,7 @@
         source: R.source, dataSeasons: {} };
       const focus = new Set(opts.focus || []);
       for (const lg of R.leagues) {
-        const L = { id: lg.id, name: lg.name, country: lg.country, tier: lg.tier, strength: lg.strength, wealth: lg.wealth, clubIds: [], noLeague: false,
+        const L = { id: lg.id, name: lg.name, country: lg.country, tier: lg.tier, strength: lg.strength, wealth: lg.wealth, clubIds: [], noLeague: !!lg.noLeague,
           down: lg.down || 0, lower: lg.lower || null, up: lg.up || 0, upper: lg.upper || null, code: lg.code };
         world.leagues[lg.id] = L;
         world.dataSeasons[lg.id] = lg.season;

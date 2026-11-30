@@ -31,7 +31,7 @@
       const f = UI.form;
       f.worldMode = f.worldMode || (FC.WORLD_REAL ? 'real' : 'fictional');
       const W = UI.tmpWorld && UI.tmpWorld.mode === f.worldMode && UI.tmpWorld.seed === f.seed ? UI.tmpWorld : (UI.tmpWorld = FC.DB.createWorld(f.seed, 2026, { mode: f.worldMode }));
-      const modeSeg = FC.WORLD_REAL ? `<div class="seg">${[['real', 'Mundo real (clubes reais)'], ['fictional', 'Mundo fictício (clássico)']].map((m) => `<button class="seg-btn ${f.worldMode === m[0] ? 'sel' : ''}" data-act="wmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div>` : '';
+      const modeSeg = FC.WORLD_REAL ? `<div class="seg">${[['real', 'Mundo real (clubes femininos reais)'], ['fictional', 'Mundo fictício (clássico)']].map((m) => `<button class="seg-btn ${f.worldMode === m[0] ? 'sel' : ''}" data-act="wmode" data-v="${m[0]}">${m[1]}</button>`).join('')}</div>` : '';
       let body;
       if (W.mode === 'real') {
         const cont = UI.pickCont = UI.pickCont || 'EU';
@@ -159,11 +159,11 @@
 
   // ---------- aba Mundo ----------
   const NOT_INCLUDED = [
-    ['Ligas sem dados abertos atualizados', 'Saudi Pro League, K League, ligas da Suíça, Dinamarca, Croácia e outras: o banco do OpenFootball não tem a temporada atual completa. O importador inclui essas ligas automaticamente quando os dados forem publicados (ou adicionados em tools/dados-extras.json).'],
-    ['Futebol feminino', 'Não há dados abertos de clubes e elencos femininos no OpenFootball. O sistema de competições já suporta, falta a fonte de dados.'],
-    ['Categorias de base, Jogos Olímpicos e competições juvenis', 'Precisam de elencos sub-17/sub-20/sub-23, que o jogo ainda não gera.'],
-    ['Campeonatos estaduais e regionais', 'Sem dados abertos atualizados de participantes.'],
-    ['Liga MX Apertura/Clausura e playoffs da MLS', 'Simplificados como pontos corridos.']
+    ['Segundas divisões femininas', 'Série A2 do Brasileirão Feminino, WSL 2, Segunda Federación etc. ainda não estão no banco: as ligas femininas do jogo não têm acesso nem rebaixamento.'],
+    ['Outras ligas femininas', 'Damallsvenskan (Suécia), Liga BPI (Portugal), WE League (Japão), A-League Women e ligas sul-americanas: os clubes de copas continentais desses países existem como convidados, sem campeonato próprio.'],
+    ['Champions femininas da AFC, CAF e OFC', 'Ainda sem clubes asiáticos, africanos e da Oceania no banco; a estrutura do catálogo já permite adicionar.'],
+    ['Elencos reais', 'Os clubes e competições são reais, mas as jogadoras são geradas (nomes fictícios), para não usar nomes e imagens de atletas reais.'],
+    ['Categorias de base, Jogos Olímpicos e estaduais', 'Precisam de elencos e dados que o jogo ainda não gera.']
   ];
 
   function nextEdition(W, def) {
@@ -242,7 +242,7 @@
       if (showSquad) {
         FC.DB.ensureSquad(W, c);
         const ps = FC.DB.squad(W, c).sort((a, b) => FC.POSITIONS.indexOf(a.pos) - FC.POSITIONS.indexOf(b.pos) || b.ovr - a.ovr);
-        squad = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Nº</th><th>Pos</th><th class="l">Jogador</th><th>Idade</th><th class="l">País</th><th>Geral</th></tr></thead><tbody>${ps.map((p) => `<tr class="${p.userControlled ? 'me-row' : ''}"><td>${p.num}</td><td><span class="pos-tag">${FC.POS_SHORT[p.pos]}</span></td><td class="l">${esc(p.name)}</td><td>${p.age}</td><td class="l">${esc(natName(p.nat))}</td><td><b class="${K.ovrCls(p.ovr)}">${p.ovr}</b></td></tr>`).join('')}</tbody></table></div><p class="muted small">Elenco gerado pelo jogo (o banco aberto não traz elencos reais).</p>`;
+        squad = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Nº</th><th>Pos</th><th class="l">Jogadora</th><th>Idade</th><th class="l">País</th><th>Geral</th></tr></thead><tbody>${ps.map((p) => `<tr class="${p.userControlled ? 'me-row' : ''}"><td>${p.num}</td><td><span class="pos-tag">${FC.POS_SHORT[p.pos]}</span></td><td class="l">${esc(p.name)}</td><td>${p.age}</td><td class="l">${esc(natName(p.nat))}</td><td><b class="${K.ovrCls(p.ovr)}">${p.ovr}</b></td></tr>`).join('')}</tbody></table></div><p class="muted small">Elenco gerado pelo jogo (o banco aberto não traz elencos reais).</p>`;
       }
       const real = W.mode === 'real';
       return `${top(esc(c.name), 'back')}

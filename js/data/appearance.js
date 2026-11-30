@@ -19,8 +19,9 @@
     MOUTH: ['Fina', 'Média', 'Larga', 'Carnuda'],
     EARS: ['Pequenas', 'Médias', 'Grandes', 'De abano'],
     BEARD: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Bigode', 'Bigode e cavanhaque', 'Barba curta', 'Barba cheia'],
-    HAIR: ['Curto', 'Raspado', 'Black power', 'Moicano', 'Médio', 'Longo', 'Rabo de cavalo', 'Careca', 'Coque', 'Topete'],
-    HAIR_GROUP: { curtos: [0, 1, 7, 9], medios: [3, 4, 8], longos: [2, 5, 6] },
+    // penteados das jogadoras (cada um existe de verdade no modelo 3D feminino: ver js/render/female.js)
+    HAIR: ['Coque', 'Rabo de cavalo', 'Curto', 'Tranças'],
+    HAIR_GROUP: { curtos: [2], medios: [0], longos: [1, 3] },
     BUILD: ['Magro', 'Normal', 'Atlético', 'Forte'],
     SLEEVES: ['Manga curta', 'Manga longa'],
     SHORTS: ['Normal', 'Curto', 'Longo'],
@@ -32,7 +33,7 @@
 
     defaults() {
       return {
-        skin: 2, hairColor: 0, hair: 0, height: 1.8, weight: 75, build: 1, muscle: 50, legs: 100, torso: 100, shoulders: 100,
+        skin: 2, hairColor: 0, hair: 1, height: 1.68, weight: 60, build: 1, muscle: 50, legs: 100, torso: 100, shoulders: 100,
         face: 0, eyes: 0, eyeColor: 0, brows: 1, nose: 1, mouth: 1, ears: 1, beard: 0,
         sleeves: 0, shortsLen: 0, socks: 0, kit: { shirt: '#f2f2f2', shorts: '#151515', socks: '#f2f2f2' },
         bootModel: 0, bootColor: '#151515', bootColor2: '#f2f2f2',
@@ -49,8 +50,10 @@
       // compatibilidade: tons de pele antigos (0-3) viraram 6 tons
       if (l && l.skinV !== 2 && typeof l.skin === 'number' && l.skin <= 3 && !l.v2) o.skin = [0, 2, 3, 5][l.skin];
       o.v2 = 1;
-      o.height = U.clamp(+o.height || 1.8, 1.6, 2.0);
-      o.weight = U.clamp(+o.weight || 75, 55, 100);
+      o.height = U.clamp(+o.height || 1.68, 1.5, 1.92);
+      o.weight = U.clamp(+o.weight || 60, 45, 90);
+      o.hair = ((o.hair | 0) % 4 + 4) % 4;   // saves antigos (10 cortes) viram um dos 4 penteados femininos
+      o.beard = 0;
       o.muscle = U.clamp(+o.muscle, 0, 100); o.legs = U.clamp(+o.legs || 100, 90, 110);
       o.torso = U.clamp(+o.torso || 100, 90, 110); o.shoulders = U.clamp(+o.shoulders || 100, 90, 115);
       return o;
@@ -69,14 +72,14 @@
       for (let i = 0; i < 6; i++) { r -= skinW[i]; if (r <= 0) { skin = i; break; } }
       const dark = skin >= 4;
       const hairColor = dark || set === 'ja' || set === 'ar' || set === 'ko' || set === 'zh' ? rng.weighted([0, 1], (h) => (h ? 1 : 5)) : rng.weighted([0, 1, 2, 3, 4, 5], (h) => [4, 3, 2, 1.2, set === 'de' || set === 'nl' || set === 'en' || set === 'hr' || set === 'nr' || set === 'sl' ? 2 : 0.4, 0.3][h]);
-      const hair = dark ? rng.weighted([0, 1, 2, 7, 3, 9], (h) => ({ 0: 3, 1: 4, 2: 1.5, 7: 1, 3: 0.6, 9: 0.6 }[h])) : rng.weighted([0, 1, 4, 9, 7, 5, 8, 3, 6], (h) => ({ 0: 5, 1: 3, 4: 2, 9: 1.5, 7: 0.6, 5: 0.6, 8: 0.5, 3: 0.4, 6: 0.3 }[h]));
-      const height = Math.round(rng.range(1.68, 1.95) * 100) / 100;
+      const hair = rng.weighted([0, 1, 2, 3], (h) => (dark ? [3, 3, 2, 3] : [3, 4, 2, 1.5])[h]);
+      const height = Math.round(U.clamp(1.69 + rng.gauss() * 0.065, 1.55, 1.86) * 100) / 100;
       return {
-        skin, hairColor, hair, height, weight: Math.round(U.clamp(height * height * rng.range(21.5, 25), 58, 98)),
+        skin, hairColor, hair, height, weight: Math.round(U.clamp(height * height * rng.range(19.5, 23.5), 48, 80)),
         build: rng.weighted([0, 1, 2, 3], (b) => [1, 4, 3, 1][b]), muscle: rng.int(30, 75), legs: rng.int(96, 104), torso: 100, shoulders: rng.int(96, 106),
         face: rng.int(0, 4), eyes: rng.int(0, 3), eyeColor: dark ? 0 : rng.weighted([0, 1, 2, 3], (e) => [4, 3, 1, 1][e]), brows: rng.int(0, 3),
         nose: rng.int(0, 4), mouth: rng.int(0, 3), ears: rng.weighted([0, 1, 2, 3], (e) => [2, 5, 2, 0.5][e]),
-        beard: rng() < 0.55 ? 0 : rng.int(1, 6), foot: rng() < 0.22 ? 'E' : 'D',
+        beard: 0, foot: rng() < 0.22 ? 'E' : 'D',
         socks: rng() < 0.75 ? 0 : rng.int(1, 2), bootModel: rng.int(0, 2), bootColor: rng.pick(A.BOOT_COLORS), bootColor2: rng.pick(['#151515', '#f2f2f2']),
         sleeves: rng() < 0.12 ? 1 : 0, wrist: rng() < 0.15 ? rng.int(1, 3) : 0, wristColor: '#f2f2f2', headband: rng() < 0.04 ? 1 : 0, v2: 1
       };
