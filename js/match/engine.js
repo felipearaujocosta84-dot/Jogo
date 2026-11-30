@@ -716,12 +716,30 @@
         const carrier = b.owner;
         // apoio: os mais próximos oferecem linha de passe
         const near = this.active(t).filter((q) => q !== carrier && !q.isGK).sort((a, c) => hyp(a.x - carrier.x, a.z - carrier.z) - hyp(c.x - carrier.x, c.z - carrier.z));
+        const near0 = near;
         const k = near.indexOf(p);
-        if (k >= 0 && k < 2 && this.time > p.runUntil) {
-          const side = k === 0 ? 1 : -1;
-          const fwd = this.rel(t, carrier.x) < 30 ? 7 : 2;
-          const sx = carrier.x + t.dir * fwd, sz = carrier.z + side * 11 * (Math.abs(carrier.z) > 24 ? -Math.sign(carrier.z) * side : 1);
-          tg = { x: U.lerp(tg.x, sx, 0.55), z: U.clamp(U.lerp(tg.z, sz, 0.55), -32, 32) };
+        if (k >= 0 && (k < 2 || (k === 2 && p.group !== 'FW')) && this.time > p.runUntil) {
+          // v8.0: as companheiras mais próximas procuram ESPAÇO de verdade — testam alguns pontos ao redor da posição de
+          // apoio e ficam onde a linha de passe está limpa e as adversárias estão mais longe (reavalia a cada ~0,6 s)
+          if (!p.space || this.time > p.space.t || p.space.c !== carrier) {
+            const side = k === 0 ? 1 : k === 1 ? -1 : (p.z > carrier.z ? 1 : -1);
+            const fwd = this.rel(t, carrier.x) < 30 ? (k === 2 ? 14 : 7) : 2;
+            const bx = carrier.x + t.dir * fwd, bz = carrier.z + side * 11 * (Math.abs(carrier.z) > 24 ? -Math.sign(carrier.z) * side : 1);
+            const base = { x: U.lerp(tg.x, bx, 0.55), z: U.clamp(U.lerp(tg.z, bz, 0.55), -32, 32) };
+            const opp = this.active(this.opp(t));
+            let best = base, bs = 1e9;
+            for (const [ox, oz] of [[0, 0], [5, 0], [-4, 0], [0, 5], [0, -5], [4, 4], [4, -4], [-3, 5], [-3, -5]]) {
+              const cx = U.clamp(base.x + ox * t.dir, -P.HL + 3, P.HL - 3), cz = U.clamp(base.z + oz, -P.HW + 2, P.HW - 2);
+              if (this.rel(t, cx) > this.offsideLine(t) - 0.5) continue;    // não se coloca em impedimento
+              let near = 99; for (const q of opp) near = Math.min(near, hyp(q.x - cx, q.z - cz));
+              let mate = 99; for (const q of near0) if (q !== p) mate = Math.min(mate, hyp(q.x - cx, q.z - cz));
+              const dc = hyp(cx - carrier.x, cz - carrier.z);
+              const sc = this.passRisk(carrier, cx, cz, false, p) * 3 + Math.max(0, 6 - near) * 0.6 + Math.max(0, 7 - mate) * 0.5 + Math.max(0, dc - 24) * 0.15 + Math.max(0, 6 - dc) * 0.5 + hyp(ox, oz) * 0.05;
+              if (sc < bs) { bs = sc; best = { x: cx, z: cz }; }
+            }
+            p.space = { x: best.x, z: best.z, t: this.time + 0.5 + this.rng() * 0.3, c: carrier };
+          }
+          tg = { x: p.space.x, z: p.space.z };
         }
         // infiltrações
         const runner = p.group === 'FW' || p.instr === 'run' || (p.wide && p.group !== 'DF' && this.rng() < 0.3);
@@ -753,6 +771,16 @@
           tg = { x: mark.x + dx / d * tight, z: mark.z + dz / d * tight };
           if (this.rel(t, b.x) < -20) p.sprint = hyp(p.x - tg.x, p.z - tg.z) > 4;
         }
+      }
+      // v8.0: espaçamento — longe da jogada, o alvo se afasta das companheiras próximas (sem grupinhos); a formação continua mandando
+      if (hyp(tg.x - b.x, tg.z - b.z) > 9 && !(this.time < p.runUntil) && !(ph === 'att' && p.group === 'FW')) {
+        let px = 0, pz = 0;
+        for (const q of t.players) {
+          if (q === p || q.sentOff || q.isGK) continue;
+          const dx = tg.x - q.x, dz = tg.z - q.z, d = hyp(dx, dz);
+          if (d < 6.5 && d > 0.01) { const f = (6.5 - d) / 6.5; px += dx / d * f * 3.2; pz += dz / d * f * 3.2; }
+        }
+        tg = { x: U.clamp(tg.x + px, -P.HL + 3, P.HL - 3), z: U.clamp(tg.z + pz, -P.HW + 1.5, P.HW - 1.5) };
       }
       p.tx = tg.x; p.tz = tg.z;
       if (!p.sprint) p.sprint = hyp(p.x - tg.x, p.z - tg.z) > 12;
@@ -1068,9 +1096,19 @@
       // de primeira: bola acabou de chegar, quase sem preparação
       const first = !k.restart && k.kind !== 'header' && this.time - (p.receiveT || -9) < 0.35;
       // (só muda a animação: a física do chute de primeira é a mesma)
-      p.anim = { type: animT, t: 0, dur: wind + 0.3, hit: wind, first };
+      p.anim = { type: animT, t: 0, dur: wind + 0.3, hit: wind, first, power: k.power == null ? 0.55 : k.power, kind: k.kind };
       if (wind === 0) return this.fireKick(p, k);
       p.pending = Object.assign({ fireAt: this.time + wind }, k);
+      // v8.0: o corpo se posiciona para o passe/chute durante a preparação (vira para o alvo antes do contato)
+      let ax = null, az = null;
+      if (k.kind === 'shot') { ax = this.goalX(p.team); az = k.aimZ != null ? k.aimZ * P.GW * 0.8 : 0; }
+      else if (k.point) { ax = k.point.x; az = k.point.z; }
+      else if (k.target) { ax = k.target.x; az = k.target.z; }
+      if (ax != null) {
+        const dx = ax - p.x, dz = az - p.z, dl = hyp(dx, dz);
+        // calcanhar e reposições de mão não giram o corpo
+        if (dl > 1 && animT !== 'heel' && animT !== 'bicycle' && !p.isGK) { p.pending.aimX = dx / dl; p.pending.aimZ = dz / dl; }
+      }
       p.tx = p.x + p.fx * 0.5; p.tz = p.z + p.fz * 0.5; p.sprint = false;
     }
 
@@ -1414,6 +1452,12 @@
       if (this.state !== 'play') return;
       const b = this.ball;
       if (action === 'switch') { this.switchPlayer(); return; }
+      // v8.0: apertar antes de a bola chegar guarda o comando por até 0,7 s e joga de primeira no domínio
+      if (!p.hasBall && this.human.mode === 'team' && !b.owner && ['pass', 'long', 'through', 'cross', 'shoot'].indexOf(action) >= 0 &&
+        (b.receiver === p || hyp(b.x - p.x, b.z - p.z) < 6)) {
+        this.buffered = { action, o: Object.assign({}, o), t: this.time, pid: p.id };
+        return;
+      }
       if (p.hasBall) {
         if (b.hold && p.isGK) b.hold = false;
         // passe: toque = força automática; segurar = mais força (alcança mais longe e a bola chega mais rápido)
@@ -1539,14 +1583,40 @@
         if (d > 0.01) { ux = dx / d; uz = dz / d; }
         if (p.hasBall && !human) { ux = p.dribDirX; uz = p.dribDirZ; const l = hyp(ux, uz) || 1; ux /= l; uz /= l; if (d < 0.2) want = 0; else want = p.maxSpeed(p.sprint); }
         if (this.state === 'intro' && this.stateT < 2.5) { ux = 0; uz = 1; }
+        let steered = false;
+        if (!human && want > 1.5 && this.state === 'play' && !p.hasBall) {
+          // v8.0: desvio — olha ~1 s à frente; se alguém está no caminho, inclina a direção para o lado mais livre
+          let sx = 0, sz = 0;
+          const look = Math.min(want * 0.9, 6);
+          for (const t2 of this.teams) for (const q of t2.players) {
+            if (q === p || q.sentOff) continue;
+            const rx = q.x - p.x, rz = q.z - p.z;
+            const ahead = rx * ux + rz * uz;
+            if (ahead <= 0 || ahead > look) continue;
+            const lat = rx * -uz + rz * ux;               // >0: a outra está à esquerda do caminho
+            if (Math.abs(lat) > 1.1) continue;
+            if (d < ahead + 0.5) continue;                // o alvo fica antes dela: não precisa desviar
+            const w = (1.1 - Math.abs(lat)) / 1.1 * (1 - ahead / look);
+            const s2 = lat >= 0 ? -1 : 1;
+            sx += -uz * s2 * w; sz += ux * s2 * w;
+          }
+          if (sx || sz) { ux += sx * 0.9; uz += sz * 0.9; const l = hyp(ux, uz) || 1; ux /= l; uz /= l; steered = true; }
+        }
         const tvx = ux * want, tvz = uz * want;
         let acc = (p.hasBall ? 7 : 8) + p.a.pac * 0.04;
+        if (human || (p === this.ctrl && this.human.mode !== 'none')) {
+          // v8.0: resposta do joystick — soltar freia forte e inverter a direção usa a força de frenagem
+          const sp0 = p.speed || 0;
+          const cosV = sp0 > 0.5 && want > 0.3 ? (p.vx * tvx + p.vz * tvz) / (sp0 * want) : 1;
+          if (want < sp0 * 0.6 || cosV < 0.2) acc = (p.hasBall ? 13 : 15) + p.a.dri * 0.03;
+          else if (cosV < 0.7) acc *= 1.35;
+        }
         if (this.wet > 0.05 && p.speed > 3 && want > 0.5) {
           // aderência: mudança brusca de direção em velocidade perde força no molhado
           const cosA = (p.vx * tvx + p.vz * tvz) / (p.speed * want);
           if (cosA < 0.6) {
             acc *= 1 - 0.38 * this.wet * Math.min(1, (0.6 - cosA) / 1.2);
-            if (this.state === 'play' && cosA < 0.15 && p.speed > 4.8 && !p.anim && this.time > (p.slipCd || 0)) {
+            if (this.state === 'play' && cosA < 0.15 && p.speed > 4.8 && !p.anim && !steered && this.time > (p.slipCd || 0)) {
               p.slipCd = this.time + 1.6;
               this.trySlip(p, cosA);
               if (p.stun > 0) continue;
@@ -1563,11 +1633,13 @@
         if (p.hasBall && !p.anim && prevSp > 3.5 && p.speed < 2 && !b.hold) p.anim = { type: 'trap', t: 0, dur: 0.45 };
         // orientação
         let fx = p.fx, fz = p.fz;
-        if (p.speed > 0.6) { fx = p.vx / p.speed; fz = p.vz / p.speed; }
+        const aim = p.pending && p.pending.aimX != null ? p.pending : null;
+        if (aim) { fx = aim.aimX; fz = aim.aimZ; }
+        else if (p.speed > 0.6) { fx = p.vx / p.speed; fz = p.vz / p.speed; }
         else if (!p.hasBall && this.state !== 'intro') { const lx = b.x - p.x, lz = b.z - p.z, l = hyp(lx, lz) || 1; fx = lx / l; fz = lz / l; }
         const ca = Math.atan2(p.fx, p.fz), ta = Math.atan2(fx, fz);
         const da = U.wrapAngle(ta - ca);
-        const turn = (p.hasBall ? 7 : 10) * dt;
+        const turn = (aim ? 14 : p.hasBall ? 7 : 10) * dt;
         const na = ca + U.clamp(da, -turn, turn);
         p.fx = Math.sin(na); p.fz = Math.cos(na);
         p.turnRate = U.clamp(da / Math.max(dt, 1e-3), -6, 6);
@@ -1953,6 +2025,11 @@
       this.setDribble(p);
       if (this.human.mode === 'team' && this.human.side === p.tIdx && !p.isGK) this.ctrl = p;
       this.emit('control', { pid: p.id, side: p.tIdx });
+      const q = this.buffered;
+      if (q) {
+        this.buffered = null;
+        if (p === this.ctrl && this.time - q.t < 0.7 && !b.hold) { p.anim = null; this.press(q.action, q.o); }
+      }
     }
 
     // ------------------------------------------------------------ resultado

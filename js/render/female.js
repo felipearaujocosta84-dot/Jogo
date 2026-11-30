@@ -114,7 +114,7 @@
       m = new BABYLON.StandardMaterial('fc_' + kind + '_' + L.mats.size, L.scene);
       const B = BASES[base];
       m.diffuseTexture = (kind === 'body' && B.bodyTex) ? this.texture(B.bodyTex) : (srcMat.albedoTexture || srcMat.diffuseTexture);
-      if (FC.settings && FC.settings.quality === 'high' && (srcMat.bumpTexture)) m.bumpTexture = srcMat.bumpTexture;
+      if (FC.settings && (FC.settings.quality === 'high' || FC.settings.quality === 'ultra') && (srcMat.bumpTexture)) m.bumpTexture = srcMat.bumpTexture;
       m.specularColor = new BABYLON.Color3(0.06, 0.06, 0.06); m.specularPower = 32;
       m.emissiveColor = new BABYLON.Color3(0.06, 0.06, 0.06);
       if (Plugin) { m.fcRecolor = new Plugin(m, kind === 'head'); m.fcRecolor.mask = this.mask(BASES[base][kind === 'head' ? 'headMask' : 'bodyMask']); setup(m.fcRecolor); }

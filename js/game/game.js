@@ -95,7 +95,8 @@
         const teamHasBall = !!(b.owner && b.owner.tIdx === side);
         const looseOurs = !b.owner && ((b.receiver && b.receiver.tIdx === side) || (b.lastTeam === side && m.time - b.kickT < 1.5));
         const wide = !!(p && p.hasBall && Math.abs(p.z) > 14 && m.rel(p.team, p.x) > 12);
-        FC.Controls.setContext({ hasBall: !!(p && p.hasBall), teamHasBall, looseOurs, wide, playerMode: m.human.mode === 'player',
+        const incoming = !!(p && !p.hasBall && !b.owner && (b.receiver === p || (looseOurs && Math.hypot(b.x - p.x, b.z - p.z) < 6)));
+        FC.Controls.setContext({ hasBall: !!(p && p.hasBall), teamHasBall, looseOurs, wide, incoming, playerMode: m.human.mode === 'player',
           restart: m.state === 'restart' && m.restart && m.restart.taker === p ? m.restart.type : (m.state === 'restart' && m.restart && m.restart.team === side ? 'wait' : null) });
       }
       m.update(dt * (FC.settings.gameSpeed || 1));
@@ -367,6 +368,7 @@
 
     cleanup() {
       FC.UI.closeModal();
+      FC.Controls.show(false);
       $('#hud').hidden = true; $('#hud').innerHTML = '';
       document.body.classList.remove('in-match');
       FC.Audio.stopCrowd();

@@ -1,4 +1,4 @@
-# FOOTBALL CAREER 3D — versão 7.0 beta (futebol feminino)
+# FOOTBALL CAREER 3D — versão 8.0 beta (futebol feminino)
 
 Jogo de **futebol feminino** 3D para Android com **Carreira de Jogadora** e **Carreira de Técnica**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
 
@@ -151,6 +151,22 @@ Mais 27 clubes "convidados" (Häcken, Benfica, OH Leuven, HB Køge, Austria Wien
 **Carreiras:** Carreira de Jogadora (contratos, transferências, evolução, convocações, prêmios e histórico) e Carreira de Técnica (contratações, tática, escalação, finanças e competições) — os mesmos sistemas da versão anterior, agora com os textos no feminino.
 
 **Ainda não incluído:** segundas divisões femininas (as ligas não têm acesso/rebaixamento), ligas da Suécia/Portugal/Japão/Austrália e da América do Sul fora do Brasil como campeonatos jogáveis, Champions femininas da AFC/CAF/OFC, elencos com nomes reais de atletas (as jogadoras são geradas).
+
+## 3e. Qualidade e jogabilidade (8.0)
+
+**Controles** (`js/ui/controls.js`): 7 botões que trocam sozinhos — ataque: CHUTE, PASSE, ENFIADA, LANÇAMENTO, CRUZAMENTO, DRIBLE, CORRER; defesa: DESARME, PRESSÃO, COBERTURA, CARRINHO, TROCAR, CORRER (o 7º botão some na defesa, não fica botão de enfeite). Joystick 360° com resposta imediata: ao soltar o dedo o comando zera no mesmo quadro e a jogadora freia forte (parada em ~0,5 s a partir do sprint, antes 0,75 s; virada de 180° em 0,7 s, antes 0,95 s). Sensibilidade ajustável (Baixa/Média/Alta) além da zona morta. Vários dedos ao mesmo tempo, sem comando duplicado. Proteções contra joystick preso (toque cancelado pelo Android, troca de app, todos os dedos fora da tela). Apertar PASSE/CHUTE/etc. antes de a bola chegar guarda o comando por 0,7 s e joga de primeira. Editor em Configurações → "Personalizar": arrastar joystick e botões, mudar o tamanho de cada um, aviso se encostarem, salvar ou restaurar o padrão.
+
+**Animações**: corrigido um erro na transferência das animações para o esqueleto da jogadora (ordem das rotações) que deixava braços e pernas alguns graus tortos e muito tortos em poses grandes — agora o modelo segue exatamente a pose calculada. A cabeça recebe a orientação completa (antes, virar o rosto saía como pescoço torto) e a jogadora acompanha a bola com o olhar. Pés planos no chão e naturais no ar (ponta para baixo na saída do passo e no chute). Corpo vira para o alvo durante a preparação do passe/chute. Chute colocado (parte interna, pouco balanço) diferente do chute forte (balanço amplo e impulso); passe curto de parte interna com o pé virado; lançamento com o corpo para trás. Giro de corpo puxado pelo tronco e cabeça. Queda com levantada real (mãos no chão, um joelho, levanta), levantada depois do carrinho, da falta e do mergulho da goleira.
+
+**IA**: companheiras próximas da portadora procuram espaço livre testando vários pontos (linha de passe limpa, longe das marcadoras, sem impedimento); espaçamento entre companheiras longe da jogada; desvio de quem está no caminho (sem empurra-empurra). Em 24 partidas de teste: acerto de passe 63% → 66%, chutes 8,9 → 9,3 por jogo, sem jogadoras presas nem sobrepostas.
+
+**Câmeras**: Transmissão (TV, ~36 m de campo na tela: jogadoras cerca de 2× maiores), Jogadora, Panorâmica e a nova Dinâmica (mais baixa, aproxima nas disputas e abre em bolas longas). O zoom é calculado pelo enquadramento em metros para qualquer formato de tela; troca de câmera com transição suave.
+
+**Gráficos** (níveis Baixa, Média, Alta e Ultra): a resolução agora é uma fração da tela física com piso mínimo — antes, no celular, o jogo desenhava a 593×267 e caía até 410×184 (imagem borrada); agora no mínimo 640 px de largura (Baixa) até a resolução cheia (Ultra). Antialiasing FXAA a partir da Média e MSAA no Alta/Ultra; cores com contraste e curva de cinema (ACES) no Alta/Ultra; sombras realistas de 1024/2048. Gramado com manchas naturais de cor, folhas visíveis de perto e linhas nítidas (textura 2048 também no Baixo). Sombra suave da bola. Mais precisão de profundidade (plano distante 2600 → 1200).
+
+**Desempenho**: animação de jogadoras longe da câmera atualizada a cada 2–3 quadros e pausada fora da tela (−40% de processamento de animação medido); estrutura do estádio congelada; 4 partidas seguidas sem acúmulo de malhas, materiais ou texturas.
+
+**Limitações honestas**: as animações continuam procedurais (calculadas pelo jogo), não capturas de movimento; não foi encontrado nenhum arquivo de animação compatível com o esqueleto Rocketbox no projeto. Os testes de FPS foram em Chrome com renderização por software, não num celular real — o ajuste automático de resolução cuida de celulares mais fracos.
 
 ## 4. O que está implementado de verdade nesta versão
 

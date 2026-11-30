@@ -150,6 +150,27 @@
   const ROT = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', 'shR', 'elR', 'hiL', 'knL', 'hiR', 'knR'];
 
   function ease(x) { x = U.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  // v8.0: queda e levantada em fases — cai amortecendo com as mãos, fica no chão, apoia as mãos e um joelho e levanta
+  // u: progresso (0-1); lie: inclinação no chão (rad); tFall/tLie: fim da queda e fim do tempo deitada. Devolve o deslocamento vertical.
+  function getUp(r, N, u, lie, tFall, tLie) {
+    const tKneel = tLie + (1 - tLie) * 0.45;
+    let rootX, kneel = 0, push = 0, stand = 0;
+    if (u < tFall) { const k = ease(u / tFall); rootX = lie * k; N.shL.rotation.x = N.shR.rotation.x = -1.5 * k; N.elL.rotation.x = N.elR.rotation.x = -0.25; N.knL.rotation.x = N.knR.rotation.x = 0.35 * k; N.head.rotation.x = -0.4 * k; }
+    else if (u < tLie) { rootX = lie; N.shL.rotation.x = N.shR.rotation.x = -1.25; N.elL.rotation.x = N.elR.rotation.x = -1.1; N.head.rotation.x = -0.35 + Math.sin(u * 30) * 0.02; N.knL.rotation.x = 0.3; N.knR.rotation.x = 0.45; }
+    else if (u < tKneel) { push = ease((u - tLie) / (tKneel - tLie)); rootX = lie * Math.pow(1 - push, 1.6); kneel = push; }
+    else { stand = ease((u - tKneel) / (1 - tKneel)); rootX = 0; kneel = 1 - stand; }
+    r.root.rotation.x = rootX;
+    if (kneel > 0 || push > 0) {
+      // ajoelhada: quadril baixo, joelho esquerdo no chão, pé direito à frente, mãos empurrando o chão
+      N.hips.position.y = r.hipY - 0.42 * kneel;
+      N.hiL.rotation.x = -0.15 * kneel; N.knL.rotation.x = 1.75 * kneel;
+      N.hiR.rotation.x = -1.25 * kneel; N.knR.rotation.x = 1.45 * kneel;
+      N.spine.rotation.x = 0.55 * kneel; N.head.rotation.x = -0.3 * kneel;
+      const arms = push > 0 && push < 1 ? 1 - push * 0.6 : 0.4 * (1 - stand);
+      N.shL.rotation.x = N.shR.rotation.x = -0.9 * arms; N.elL.rotation.x = N.elR.rotation.x = -0.2 * arms;
+    }
+    return 0;
+  }
 
   const Humanoid = {
     init(scene) {
@@ -347,6 +368,7 @@
       for (const k of ROT) N[k].rotation.set(0, 0, 0);
       N.hips.position.y = r.hipY;
       r.root.rotation.x = 0; r.root.rotation.z = 0;
+      r.footYawL = 0; r.footYawR = 0;
       let offR = 0, offY = 0;
       const sp = st.speed || 0;
       const a = U.clamp(sp / 8.5, 0, 1);
@@ -370,6 +392,15 @@
       r.root.rotation.z = U.clamp(-(st.turn || 0) * 0.05 * a, -0.28, 0.28);
       // movimento lateral, aceleração/freada, marcação e proteção da bola
       if (FC.AnimLib) FC.AnimLib.locomotion(r, N, st, a);
+      // v8.0: giro de corpo (o tronco e a cabeça puxam a virada) e olhar acompanhando a bola
+      const tr = U.clamp(st.turn || 0, -6, 6);
+      if (Math.abs(tr) > 0.4) { N.chest.rotation.y += U.clamp(tr * 0.055, -0.3, 0.3); N.head.rotation.y += U.clamp(tr * 0.07, -0.35, 0.35); if (sp < 3) N.spine.rotation.z += U.clamp(-tr * 0.025, -0.12, 0.12); }
+      if (st.look != null && !st.anim) {
+        const ly = U.clamp(st.look, -1.3, 1.3);
+        r._look = r._look == null ? ly : r._look + (ly - r._look) * Math.min(1, (st.dt || 0.016) * 6);
+        N.head.rotation.y += U.clamp(r._look * 0.55, -0.75, 0.75); N.neck.rotation.y += U.clamp(r._look * 0.25, -0.35, 0.35);
+        N.chest.rotation.y += U.clamp(r._look * 0.08, -0.12, 0.12);
+      }
       if (st.holding) { N.shL.rotation.x = -1.2; N.shR.rotation.x = -1.2; N.elL.rotation.x = -0.9; N.elR.rotation.x = -0.9; N.shL.rotation.z = 0.25; N.shR.rotation.z = -0.25; }
       if (st.overhead) { N.shL.rotation.x = -2.95; N.shR.rotation.x = -2.95; N.elL.rotation.x = -1.0; N.elR.rotation.x = -1.0; N.shL.rotation.z = 0.15; N.shR.rotation.z = -0.15; }
       // ---- ações ----
@@ -382,18 +413,30 @@
             const H1 = lf ? N.hiL : N.hiR, K1 = lf ? N.knL : N.knR, H2 = lf ? N.hiR : N.hiL, K2 = lf ? N.knR : N.knL;
             const A1 = lf ? N.shR : N.shL, A2 = lf ? N.shL : N.shR, sg = lf ? -1 : 1;
             const h = an.hit != null ? U.clamp(an.hit / an.dur, 0.15, 0.7) : 0.35;
-            const back = an.type === 'shoot' ? 0.85 : 0.6, fwd = an.type === 'shoot' ? -1.35 : an.type === 'longpass' ? -1.1 : -0.7;
+            // v8.0: a força muda o gesto — chute colocado (parte interna, pouco balanço) x chute forte (peito do pé, balanço amplo,
+            // impulso no fim); passe curto de parte interna com o pé virado; lançamento com o corpo para trás
+            const pw = an.power == null ? 0.5 : U.clamp(an.power, 0, 1);
+            const shot = an.type === 'shoot', longp = an.type === 'longpass', placed = shot && pw < 0.4, sideF = !shot && !longp;
+            const back = shot ? 0.62 + 0.5 * pw : longp ? 0.85 : 0.45, fwd = shot ? -(0.95 + 0.65 * pw) : longp ? -1.2 : -0.6;
+            const kneeB = shot ? 1.1 + 0.35 * pw : 1.15;
+            const footOut = sideF || placed ? sg * (placed ? 0.75 : 1.0) : 0;
+            const setOut = (v) => { if (lf) r.footYawL = v; else r.footYawR = v; };
             if (u < h) {
               const w = ease(u / h);
-              H1.rotation.x = U.lerp(H1.rotation.x, back, w); K1.rotation.x = U.lerp(K1.rotation.x, 1.25, w);
-              A1.rotation.z = sg * (-0.15 - 0.75 * w); A2.rotation.x = 0.4 * w;
-              N.spine.rotation.x = U.lerp(N.spine.rotation.x, an.type === 'longpass' ? -0.12 : 0.05, w);
+              H1.rotation.x = U.lerp(H1.rotation.x, back, w); K1.rotation.x = U.lerp(K1.rotation.x, kneeB, w);
+              A1.rotation.z = sg * (-0.15 - (0.55 + 0.4 * pw) * w); A2.rotation.x = 0.4 * w;
+              N.spine.rotation.x = U.lerp(N.spine.rotation.x, longp ? -0.12 : shot ? 0.04 + 0.08 * pw : 0.06, w);
+              N.chest.rotation.y = -sg * (shot ? 0.15 + 0.15 * pw : 0.12) * w;      // ombros abrem na preparação
+              if (footOut) { setOut(footOut * w); H1.rotation.z = sg * -0.12 * w; }
             } else {
               const f = (u - h) / (1 - h);
               const g = f < 0.45 ? ease(f / 0.45) : 1 - ease((f - 0.45) / 0.55) * 0.85;
-              H1.rotation.x = U.lerp(back, fwd, g); K1.rotation.x = U.lerp(1.25, 0.05, Math.min(1, f * 3));
-              A1.rotation.z = sg * (-0.9 + 0.5 * f); A2.rotation.x = 0.4 - 0.8 * g;
-              N.spine.rotation.x = an.type === 'longpass' ? -0.15 : 0.12 * g;
+              H1.rotation.x = U.lerp(back, fwd, g); K1.rotation.x = U.lerp(kneeB, 0.05, Math.min(1, f * 3));
+              A1.rotation.z = sg * (-(0.7 + 0.4 * pw) + 0.5 * f); A2.rotation.x = 0.4 - 0.8 * g;
+              N.spine.rotation.x = longp ? -0.15 : shot ? (0.1 + 0.12 * pw) * g : 0.1 * g;
+              N.chest.rotation.y = sg * (shot ? 0.2 + 0.2 * pw : 0.1) * g;          // o tronco gira junto com a perna
+              if (footOut) { setOut(footOut * Math.max(1 - Math.min(1, f * 1.6), 0.3)); H1.rotation.z = sg * -0.12; }
+              if (shot && pw > 0.6) offY = 0.08 * (pw - 0.4) * Math.sin(Math.PI * U.clamp((f - 0.1) / 0.6, 0, 1));
             }
             if ((st.speed || 0) < 2.5) { H2.rotation.x = -0.1; K2.rotation.x = 0.25; }   // em movimento a perna de apoio segue a passada
             break;
@@ -413,6 +456,8 @@
             N.hiL.rotation.x = -0.2 * e; N.knL.rotation.x = 1.7 * e;
             N.shL.rotation.z = -1.1 * e; N.shR.rotation.z = 0.6 * e; N.spine.rotation.x = 0.35 * e;
             offY = -0.05 * e;
+            // v8.0: no fim do carrinho, levanta com a perna dobrada (sem "deslizar" de volta em pé)
+            if (u > 0.72) { const k = ease((u - 0.72) / 0.28), q = Math.sin(Math.PI * k); N.hips.position.y = r.hipY - 0.3 * (1 - k); N.knL.rotation.x = Math.max(N.knL.rotation.x, 1.4 * (1 - k)); N.hiL.rotation.x = Math.min(N.hiL.rotation.x, -0.8 * (1 - k)); N.knR.rotation.x = 0.5 * q; N.spine.rotation.x += 0.3 * q; }
             break;
           }
           case 'tackle': {
@@ -424,6 +469,8 @@
           case 'dive': {
             const side = an.side || 1;
             const e = ease(Math.min(1, u / 0.32)) * (1 - ease((u - 0.78) / 0.22));
+            // v8.0: depois do mergulho a goleira levanta apoiando um joelho
+            if (u > 0.74) { const k = Math.sin(Math.PI * U.clamp((u - 0.74) / 0.26, 0, 1)); N.hips.position.y = r.hipY - 0.3 * k; N.knL.rotation.x = 1.3 * k; N.hiR.rotation.x = -0.9 * k; N.knR.rotation.x = 1.0 * k; N.spine.rotation.x = 0.35 * k; }
             r.root.rotation.z = -side * 1.3 * e;
             offR = side * 1.35 * e;
             offY = (an.high ? 0.7 : 0.35) * Math.sin(Math.PI * Math.min(1, u / 0.55)) * (u < 0.55 ? 1 : 0);
@@ -468,9 +515,8 @@
             break;
           }
           case 'fall': {
-            const e = ease(Math.min(1, u * 3)) * (1 - ease((u - 0.7) / 0.3));
-            r.root.rotation.x = 1.25 * e;
-            N.shL.rotation.x = -1.4 * e; N.shR.rotation.x = -1.4 * e; N.knL.rotation.x = 0.4 * e; N.knR.rotation.x = 0.6 * e;
+            // v8.0: cai para a frente amortecendo com as mãos, fica no chão um instante e levanta apoiando um joelho
+            offY = getUp(r, N, u, 1.32, 0.28, 0.5);
             break;
           }
           case 'slip': {   // escorregão no gramado molhado: pé escapa, cai sentado e levanta
@@ -588,6 +634,13 @@
         rest.push({ node, R0: node.rotationQuaternion.clone(), c: c.normalize(), pa, pb });
       }
       r.rt = { map, rest, holder, tmpQ: new Q(), tmpQ2: new Q(), tmpV: new V3(), tmpS: new V3(), tmpP: new V3() };
+      // v8.0: a cabeça recebe a orientação completa (girar, inclinar e virar), não só a direção — antes, virar o rosto
+      // para o lado aparecia como pescoço torto (a direção sozinha não define a torção)
+      const headNode = map.Head;
+      if (headNode) {
+        const Wh = headNode.computeWorldMatrix(true).clone(), Wr = r.root.computeWorldMatrix(true).clone();
+        r.rt.head = { node: headNode, A0: Wh.multiply(Wr.clone().invert()) };
+      }
       // bacia: guarda a pose de repouso para receber altura, inclinação e giro da bacia procedural
       const hips = map.Hips;
       if (hips) {
@@ -602,7 +655,8 @@
         const inv = fn.computeWorldMatrix(true).clone().invert();
         const c = V3.TransformCoordinates(wp(tn), inv).normalize();
         const restW = wp(tn).subtract(wp(fn));
-        r.rt.feet.push({ node: fn, R0: fn.rotationQuaternion.clone(), c, pitch: Math.atan2(restW.y, Math.hypot(restW.x, restW.z)) });
+        r.rt.feet.push({ node: fn, R0: fn.rotationQuaternion.clone(), c, pitch: Math.atan2(restW.y, Math.hypot(restW.x, restW.z)), side: f === 'LeftFoot' ? 'L' : 'R',
+          h0: (wp(fn).y - r.root.getAbsolutePosition().y) / (r.root.scaling.y || 1) });
       }
     },
     // aplica a pose procedural (já calculada em r.proc) ao esqueleto do GLB
@@ -632,6 +686,7 @@
         H.node.computeWorldMatrix(true);
       }
       for (const e of rt.rest) {
+        if (rt.head && e.node === rt.head.node) continue;
         const a = P[e.pa].getAbsolutePosition();
         const b = Array.isArray(e.pb) ? V3.TransformCoordinates(new V3(e.pb[0], e.pb[1], e.pb[2]), P[e.pa].getWorldMatrix()) : P[e.pb].getAbsolutePosition();
         const t = b.subtract(a); if (t.length() < 1e-6) continue; t.normalize();
@@ -641,20 +696,48 @@
         const tl = V3.TransformNormal(t, inv).normalize();
         const v = e.c.rotateByQuaternionToRef(e.R0, rt.tmpV).normalize();
         const Qd = Q.FromUnitVectorsToRef(v, tl, rt.tmpQ2);
-        e.node.rotationQuaternion.copyFrom(e.R0.multiply(Qd));
+        // v8.0: ordem correta — primeiro a rotação de repouso (leva o osso à direção de repouso no espaço do pai),
+        // depois a correção Qd (no espaço do pai). Antes estava invertida: braços e pernas saíam alguns graus tortos,
+        // e muito tortos em poses grandes (ajoelhar, carrinho, mergulho)
+        e.node.rotationQuaternion.copyFrom(Qd.multiply(e.R0));
         e.node.computeWorldMatrix(true);
       }
-      // pés paralelos ao chão, apontando para a frente da jogadora
+      if (rt.head) {
+        const M = BABYLON.Matrix, Hd = rt.head;
+        const Wr = r.root.getWorldMatrix(), Wri = Wr.clone().invert();
+        const D = P.head.getWorldMatrix().multiply(Wri); D.setTranslationFromFloats(0, 0, 0);
+        // a escala da raiz entra na matriz relativa: normaliza para rotação pura
+        const sx = Math.hypot(D.m[0], D.m[1], D.m[2]) || 1;
+        for (let i = 0; i < 11; i++) if (i % 4 !== 3) D.m[i] /= sx;
+        D.markAsUpdated && D.markAsUpdated();
+        const desired = Hd.A0.multiply(D).multiply(Wr);
+        const parentW = Hd.node.parent.computeWorldMatrix(true);
+        const local = desired.multiply(parentW.clone().invert());
+        const sc = new V3(), q = new Q(), tr = new V3();
+        if (local.decompose(sc, q, tr)) Hd.node.rotationQuaternion.copyFrom(q.normalize());
+        Hd.node.computeWorldMatrix(true);
+      }
+      // pés: no chão ficam paralelos ao gramado (sem atravessar nem flutuar); no ar seguem a canela naturalmente
+      // (ponta para baixo na saída do passo e no chute); o pé pode girar para fora no passe de parte interna (v8.0)
       if (rt.feet && rt.feet.length) {
-        const fw = V3.TransformNormal(new V3(0, 0, 1), r.root.getWorldMatrix()).normalize();
+        const W = r.root.getWorldMatrix();
+        const sc = r.root.scaling.y || 1;
         for (const f of rt.feet) {
           const parent = f.node.parent;
+          const yaw = (f.side === 'L' ? r.proc.footYawL : r.proc.footYawR) || 0;
+          const fw = V3.TransformNormal(new V3(Math.sin(yaw), 0, Math.cos(yaw)), W); fw.y = 0; fw.normalize();
           const t = new V3(fw.x * Math.cos(f.pitch), Math.sin(f.pitch), fw.z * Math.cos(f.pitch)).normalize();
           f.node.rotationQuaternion.copyFrom(f.R0);
           const inv = parent.computeWorldMatrix(true).clone().invert();
           const tl = V3.TransformNormal(t, inv).normalize();
           const v = f.c.rotateByQuaternionToRef(f.R0, rt.tmpV).normalize();
-          f.node.rotationQuaternion.copyFrom(f.R0.multiply(Q.FromUnitVectorsToRef(v, tl, rt.tmpQ2)));
+          const flat = Q.FromUnitVectorsToRef(v, tl, rt.tmpQ2).multiply(f.R0);
+          // altura do tornozelo acima do gramado: perto do chão = pé plano; levantado = orientação natural da perna
+          f.node.computeWorldMatrix(true);
+          const lift = (f.node.getAbsolutePosition().y / sc) - f.h0;
+          const w = yaw ? 1 : U.clamp(1 - (lift - 0.03) / 0.2, 0, 1);
+          if (w >= 0.999) f.node.rotationQuaternion.copyFrom(flat);
+          else Q.SlerpToRef(f.R0, flat, w, f.node.rotationQuaternion);
         }
       }
     }

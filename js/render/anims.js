@@ -327,11 +327,18 @@
           N.elL.rotation.x = -1.0; N.elR.rotation.x = -1.0; N.spine.rotation.x = -0.1; N.head.rotation.x = -0.1 + 0.08 * k;
           break;
         }
-        case 'hurt': { // reação à falta: no chão segurando a perna
-          rootX = 1.45; offY = 0.02;
-          N.hiR.rotation.x = -1.2; N.knR.rotation.x = 1.9; N.hiL.rotation.x = -0.2;
-          N.shL.rotation.x = -1.6; N.shR.rotation.x = -1.6; N.elL.rotation.x = -1.2; N.elR.rotation.x = -1.2;
-          N.spine.rotation.x = -0.6 + Math.sin(st.time * 3) * 0.08;
+        case 'hurt': { // reação à falta: no chão segurando a perna; no fim levanta apoiando um joelho (v8.0)
+          if (u < 0.76) {
+            rootX = 1.45 * ease(Math.min(1, u / 0.12)); offY = 0.02;
+            N.hiR.rotation.x = -1.2; N.knR.rotation.x = 1.9; N.hiL.rotation.x = -0.2;
+            N.shL.rotation.x = -1.6; N.shR.rotation.x = -1.6; N.elL.rotation.x = -1.2; N.elR.rotation.x = -1.2;
+            N.spine.rotation.x = -0.6 + Math.sin(st.time * 3) * 0.08;
+          } else {
+            const k = ease((u - 0.76) / 0.24), kn = Math.sin(Math.PI * Math.min(1, 0.5 + k * 0.5));
+            rootX = 1.45 * (1 - k) * 0.6;
+            N.hips.position.y = r.hipY - 0.42 * kn; N.hiL.rotation.x = -0.15 * kn; N.knL.rotation.x = 1.75 * kn; N.hiR.rotation.x = -1.2 * kn; N.knR.rotation.x = 1.45 * kn;
+            N.spine.rotation.x = 0.5 * kn; N.shL.rotation.x = N.shR.rotation.x = -0.6 * kn;
+          }
           break;
         }
         case 'warmup': { // aquecimento: polichinelo e alongamento alternados

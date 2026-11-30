@@ -6,7 +6,7 @@
 (function (FC) {
   'use strict';
   const U = FC.U;
-  const CAP = { low: 500, medium: 1400, high: 2800 };
+  const CAP = { low: 500, medium: 1400, high: 2800, ultra: 3600 };
   const SKIN = [[0.95, 0.79, 0.65], [0.85, 0.65, 0.49], [0.66, 0.44, 0.29], [0.42, 0.26, 0.16]];
   const rgb = (h) => U.hexToRgb(h);
 

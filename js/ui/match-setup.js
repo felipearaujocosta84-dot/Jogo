@@ -237,8 +237,8 @@
         <div class="ms-row2"><span>Dificuldade</span>${seg('difficulty', [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil']])}</div>
         <div class="ms-row2"><span>Velocidade do jogo</span>${seg('gameSpeed', [[0.85, 'Lenta'], [1, 'Normal'], [1.15, 'Rápida']])}</div>
         <div class="ms-row2"><span>Assistência</span>${seg('passAssist', [[0, 'Manual'], [1, 'Semi'], [2, 'Total']])}</div>
-        <div class="ms-row2"><span>Câmera</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogadora'], [2, 'Panorâmica']])}</div>
-        <div class="ms-row2"><span>Gráficos</span>${seg('quality', [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta']])}</div>
+        <div class="ms-row2"><span>Câmera</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogadora'], [2, 'Panorâmica'], [3, 'Dinâmica']])}</div>
+        <div class="ms-row2"><span>Gráficos</span>${seg('quality', [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta'], ['ultra', 'Ultra']])}</div>
         <div class="ms-row2"><span>Som</span>${seg('sound', [[0, 'Mudo'], [0.35, 'Baixo'], [0.7, 'Médio'], [1, 'Alto']])}</div>
         <div class="ms-row2"><span>Narração</span>${seg('narration', [[true, 'Em texto'], [false, 'Desligada']])}</div>
         <p class="muted">A narração é escrita na tela (sem voz). Mudanças de qualidade gráfica valem por completo após reabrir o jogo.</p></div></div>`;

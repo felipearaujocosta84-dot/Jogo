@@ -19,7 +19,7 @@
   // ---------- texturas ----------
   function pitchTexture(scene, q, pp) {
     pp = pp || {};
-    const W = q === 'high' ? 4096 : q === 'low' ? 1024 : 2048, H = W / 2;
+    const W = q === 'high' || q === 'ultra' ? 4096 : 2048, H = W / 2;   // v8.0: Baixo também em 2048 (linhas nítidas)
     const tex = new BABYLON.DynamicTexture('pitchTex', { width: W, height: H }, scene, true);
     const ctx = tex.getContext();
     const GW = 130, GH = 96;
@@ -33,9 +33,17 @@
       const nr = 8;
       for (let j = 0; j < nr; j += 2) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(0, j * H / nr, W, H / nr); }
     }
-    // ruído da grama
+    // v8.0: variação natural de cor — manchas grandes mais claras/escuras (gramado real nunca tem cor uniforme)
     const rnd = FC.makeRng(42);
-    const n = q === 'low' ? 9000 : q === 'high' ? 90000 : 36000;
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * W, y = rnd() * H, r = (0.04 + rnd() * 0.09) * W;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = rnd() < 0.5 ? '30,70,25' : '140,190,90';
+      g.addColorStop(0, `rgba(${c},${(0.05 + rnd() * 0.06).toFixed(3)})`); g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // ruído da grama
+    const n = q === 'low' ? 30000 : q === 'high' || q === 'ultra' ? 110000 : 50000;
     for (let i = 0; i < n; i++) {
       const v = rnd();
       ctx.fillStyle = v < 0.5 ? 'rgba(20,60,18,0.18)' : v < 0.85 ? 'rgba(120,180,90,0.10)' : 'rgba(90,70,40,0.08)';
@@ -72,7 +80,24 @@
     }
     ctx.restore();
     tex.update();
-    tex.anisotropicLevel = q === 'low' ? 2 : 8;
+    tex.anisotropicLevel = q === 'low' ? 4 : q === 'ultra' ? 16 : 8;
+    return tex;
+  }
+  // v8.0: textura de detalhe repetida (folhas de grama) que só aparece de perto — some com a distância pelas mipmaps
+  function grassDetailTexture(scene) {
+    const N = 256, tex = new BABYLON.DynamicTexture('grassDetail', { width: N, height: N }, scene, true);
+    const ctx = tex.getContext(), img = ctx.createImageData(N, N), rnd = FC.makeRng(7);
+    for (let i = 0; i < N * N; i++) {
+      const v = 236 + (rnd() - 0.5) * 34;   // multiplicador perto de 1 (0,86-1,0): escurece de leve, nunca apaga a cor
+      img.data[i * 4] = v; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+    }
+    // riscos verticais (folhas)
+    for (let k = 0; k < 2200; k++) {
+      const x = (rnd() * N) | 0, y0 = (rnd() * N) | 0, len = 3 + (rnd() * 7) | 0, dv = rnd() < 0.5 ? -38 : 34;
+      for (let j = 0; j < len; j++) { const y = (y0 + j) % N, o = (y * N + x) * 4; const v = Math.max(190, Math.min(255, img.data[o] + dv * 0.6)); img.data[o] = img.data[o + 1] = img.data[o + 2] = v; }
+    }
+    ctx.putImageData(img, 0, 0); tex.update(); tex.wrapU = tex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+    tex.uScale = 110; tex.vScale = 80; tex.anisotropicLevel = 4;
     return tex;
   }
 
@@ -256,6 +281,8 @@
         const gm = new BABYLON.StandardMaterial('pitchMat', scene);
         gm.diffuseTexture = pitchTexture(scene, q, null); S.pitchKey = 'default';
         gm.specularColor = new BABYLON.Color3(0.02, 0.03, 0.02);
+        // detalhe de perto: textura de folhas repetida multiplicada sobre o gramado (ambientTexture), só do Médio para cima
+        if (q !== 'low') { try { gm.ambientTexture = grassDetailTexture(scene); } catch (e) { /* sem detalhe */ } }
         ground.material = gm; ground.receiveShadows = true; ground.isPickable = false;
         S.ground = ground;
       });
@@ -343,6 +370,12 @@
       Stadium.disposeVenue(S);
       S.def = def;
       try { buildVenue(S, def); } catch (e) { console.error('Estádio ' + def.id, e); S.warnings.push('estádio ' + def.id + ': ' + e.message); }
+      // v8.0: arquibancadas, coberturas e placas não se mexem: congela a matriz de posição (menos cálculo por quadro)
+      try {
+        const moving = new Set(S.crowd || []);
+        if (S.venue) for (const m of S.venue.meshes) if (!moving.has(m) && m.freezeWorldMatrix && !m.isDisposed()) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
+        if (S.ground && !S.ground._fz) { S.ground.freezeWorldMatrix(); S.ground._fz = true; }
+      } catch (e) { /* */ }
       // gramado com o corte do estádio
       const key = JSON.stringify(def.pitch || {});
       if (S.ground && key !== S.pitchKey) {
@@ -772,7 +805,7 @@
       // partículas de chuva: um sistema com capacidade máxima; a intensidade muda a emissão
       if (wx.rain > 0.02 && !S.rainPS && BABYLON.ParticleSystem) {
         try {
-          const sc = S.scene, cap = S.low ? 900 : S.q === 'high' ? 4200 : 2600;
+          const sc = S.scene, cap = S.low ? 900 : S.q === 'high' || S.q === 'ultra' ? 4200 : 2600;
           const ps = new BABYLON.ParticleSystem('rain', cap, sc);
           const t = new BABYLON.DynamicTexture('rainTex', { width: 8, height: 64 }, sc, false);
           const c = t.getContext(); const g = c.createLinearGradient(0, 0, 0, 64);

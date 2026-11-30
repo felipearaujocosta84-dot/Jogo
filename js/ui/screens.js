@@ -863,16 +863,16 @@
       return `${top('Configurações', 'back')}
       <div class="settings">
         <div class="card"><h3>Gráficos</h3>
-          <div class="set-row"><span>Qualidade</span>${seg('quality', [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta']])}</div>
+          <div class="set-row"><span>Qualidade</span>${seg('quality', [['low', 'Baixa'], ['medium', 'Média'], ['high', 'Alta'], ['ultra', 'Ultra']])}</div>
           <div class="set-row"><span>Quadros por segundo</span>${seg('fps', [[30, '30'], [60, '60']])}</div>
           <div class="set-row"><span>Mostrar FPS</span>${seg('fpsMeter', [[false, 'Não'], [true, 'Sim']])}</div>
           <div class="set-row"><span>Sombras</span>${seg('shadows', [[0, 'Desligadas'], [1, 'Simples'], [2, 'Realistas']])}</div>
           <div class="set-row"><span>Horário das partidas</span>${seg('timeOfDay', [['auto', 'Tarde → noite'], ['day', 'Dia'], ['night', 'Noite']])}</div>
-          <p class="muted">Recomendado no celular: qualidade Baixa e 30 FPS. A resolução se ajusta sozinha se o jogo ficar pesado. Mudanças de qualidade valem por completo após reabrir o jogo.</p></div>
+          <p class="muted">Baixa: celulares simples (resolução cheia da tela pela metade, sem efeitos). Média: antialiasing e grama com detalhe. Alta: mais resolução, sombras realistas e cores de cinema. Ultra: resolução total e sombras mais finas (celulares fortes). A resolução se ajusta sozinha se o jogo ficar pesado, mas nunca fica borrada demais. Textura do gramado e antialiasing do Alto/Ultra valem por completo após reabrir o jogo.</p></div>
         <div class="card"><h3>Partida</h3>
           <div class="set-row"><span>Duração</span>${seg('matchMinutes', [[4, '4 min'], [6, '6 min'], [10, '10 min'], [16, '16 min']])}</div>
           <div class="set-row"><span>Dificuldade</span>${seg('difficulty', [[0, 'Fácil'], [1, 'Normal'], [2, 'Difícil']])}</div>
-          <div class="set-row"><span>Câmera inicial</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogadora'], [2, 'Panorâmica']])}</div>
+          <div class="set-row"><span>Câmera inicial</span>${seg('camera', [[0, 'Transmissão'], [1, 'Jogadora'], [2, 'Panorâmica'], [3, 'Dinâmica']])}</div>
           <div class="set-row"><span>Zoom da câmera</span>${seg('camZoom', [[0.85, 'Perto'], [1, 'Normal'], [1.2, 'Longe']])}</div>
           <div class="set-row"><span>Assistência de passe</span>${seg('passAssist', [[0, 'Manual'], [1, 'Semi'], [2, 'Total']])}</div>
           <div class="set-row"><span>Troca automática de jogadora</span>${seg('autoSwitch', [[true, 'Ligada'], [false, 'Desligada']])}</div>
@@ -881,6 +881,8 @@
           <div class="set-row"><span>Tamanho dos botões</span>${seg('controlsScale', [[0.85, 'Pequeno'], [1, 'Médio'], [1.18, 'Grande'], [1.32, 'Muito grande']])}</div>
           <div class="set-row"><span>Transparência dos controles</span>${seg('controlsOpacity', [[0.45, 'Bem transparente'], [0.65, 'Média'], [0.8, 'Leve'], [1, 'Opaco']])}</div>
           <div class="set-row"><span>Zona morta do joystick</span>${seg('joyDead', [[0.06, 'Pequena'], [0.12, 'Média'], [0.2, 'Grande']])}</div>
+          <div class="set-row"><span>Sensibilidade do joystick</span>${seg('joySens', [[0.8, 'Baixa (precisa)'], [1, 'Média'], [1.25, 'Alta (rápida)']])}</div>
+          <div class="set-row"><span>Posição e tamanho dos botões</span><div class="seg"><button class="seg-btn" data-act="editCtl">Personalizar</button>${s.ctlLayout && Object.keys(s.ctlLayout).length ? '<button class="seg-btn" data-act="resetCtl">Restaurar padrão</button>' : ''}</div></div>
           <div class="set-row"><span>Vibração</span>${seg('vibrate', [[true, 'Ligada'], [false, 'Desligada']])}</div>
           <div class="set-row"><span>Volume</span>${seg('sound', [[0, 'Mudo'], [0.35, 'Baixo'], [0.7, 'Médio'], [1, 'Alto']])}</div>
           <p class="muted">Assistência de passe: Manual = a bola vai exatamente para onde o joystick aponta; Semi = escolhe o companheiro naquela direção; Total = escolhe a melhor companheira livre. Controles: os botões da direita mudam sozinhos — ATAQUE (chute, passe, enfiada, cruzar/lançar, drible, correr) quando seu time tem a bola e DEFESA (desarme, pressionar, cobertura, carrinho, trocar, correr) quando o adversário tem. Segure CHUTE ou PASSE para mais força (o anel mostra a força); toque rápido em DRIBLE faz finta/corte/pedalada conforme o marcador e segurar faz arrancada; PRESSIONAR e COBERTURA funcionam enquanto segura. Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pressionar · O enfiada/cobertura · L cruzar/carrinho · U drible/trocar · C câmera · P pausa</p></div>
@@ -888,6 +890,8 @@
     },
     on: {
       back() { UI.show(UI.params.back === 'hub' && C().save ? 'hub' : 'menu'); },
+      editCtl() { FC.Controls.show(false); FC.Controls.editLayout((saved) => { if (saved) UI.toast('Controles salvos.'); UI.refresh(); }); },
+      resetCtl() { FC.settings.ctlLayout = {}; FC.Storage.saveSettings(FC.settings); FC.Controls.applyLayout(); UI.toast('Controles no lugar padrão.'); UI.refresh(); },
       set(el) {
         const k = el.dataset.k, v = JSON.parse(el.dataset.v);
         FC.settings[k] = v;

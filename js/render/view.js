@@ -46,6 +46,16 @@
     return tex;
   }
 
+  // v8.0: níveis de qualidade. render = largura interna desejada (px) em relação à tela física; minPx = piso da resolução
+  // adaptativa (antes caía até ~400 px de largura e tudo ficava borrado); fxaa = antialiasing barato; msaa = antialiasing do
+  // próprio WebGL (só vale a partir do próximo início do jogo); shadow = tamanho do mapa de sombras reais
+  const QUALITY = {
+    low: { scale: 0.5, minPx: 800, maxPx: 1100, floorPx: 640, fxaa: false, msaa: false, shadow: 0, tone: false },
+    medium: { scale: 0.67, minPx: 960, maxPx: 1400, floorPx: 720, fxaa: true, msaa: false, shadow: 1024, tone: false },
+    high: { scale: 0.85, minPx: 1200, maxPx: 1700, floorPx: 840, fxaa: true, msaa: true, shadow: 1024, tone: true },
+    ultra: { scale: 1, minPx: 1400, maxPx: 2200, floorPx: 960, fxaa: true, msaa: true, shadow: 2048, tone: true }
+  };
+  const QL = (q) => QUALITY[q] || QUALITY.medium;
   const View = {
     engine: null, scene: null, stadium: null, cam: null, settings: null,
     mode: 'menu', camMode: 0, rigs: [], match: null, last: 0,
@@ -54,7 +64,7 @@
     init(canvas, settings) {
       this.settings = settings;
       const q = settings.quality;
-      const aa = q === 'high';
+      const aa = QL(q).msaa;
       const engine = new BABYLON.Engine(canvas, aa, { preserveDrawingBuffer: false, stencil: false, powerPreference: 'high-performance', antialias: aa, alpha: false, premultipliedAlpha: false }, false);
       engine.enableOfflineSupport = false;
       this.engine = engine;
@@ -67,11 +77,12 @@
       try { if (scene.detachControl) scene.detachControl(); } catch (e) { /* */ }
       scene.skipFrustumClipping = false;
       scene.ambientColor = new BABYLON.Color3(0.25, 0.25, 0.25);
-      FC.Humanoid.init(scene).lowDetail = q !== 'high';
+      FC.Humanoid.init(scene).lowDetail = q !== 'high' && q !== 'ultra';
       this.stadium = FC.Stadium.build(scene, { quality: q, tod: 0.92 });
       if (this.stadium.warnings.length) setTimeout(() => FC.App.reportError(new Error(this.stadium.warnings.join(' | ')), 'estádio'), 500);
       const cam = new BABYLON.UniversalCamera('cam', new BABYLON.Vector3(0, 30, -90), scene);
-      cam.minZ = 0.3; cam.maxZ = 2600; cam.fov = 0.8; cam.inputs.clear && cam.inputs.clear();
+      // v8.0: plano distante menor = mais precisão de profundidade (menos tremedeira/sobreposição de linhas, redes e placas)
+      cam.minZ = 0.3; cam.maxZ = 1200; cam.fov = 0.8; cam.inputs.clear && cam.inputs.clear();
       cam.setTarget(BABYLON.Vector3.Zero());
       this.cam = cam;
       this.camPos = cam.position.clone(); this.camTgt = new BABYLON.Vector3(0, 0, 0);
@@ -90,7 +101,15 @@
       const am = new BABYLON.StandardMaterial('arrowMat', scene); am.emissiveColor = new BABYLON.Color3(1, 0.82, 0.2); am.disableLighting = true; arrow.material = am;
       arrow.isPickable = false; arrow.setEnabled(false);
       this.ring = ring; this.arrow = arrow; this.ringMat = rm; this.arrowMat = am;
-      this.ballShadow = null;
+      // sombra suave da bola (diminui e clareia quando a bola sobe)
+      const bsh = BABYLON.MeshBuilder.CreateDisc('ballShadow', { radius: 0.2, tessellation: 16 }, scene);
+      bsh.rotation.x = Math.PI / 2; bsh.position.y = 0.02; bsh.isPickable = false;
+      const bst = new BABYLON.DynamicTexture('ballShTex', { width: 64, height: 64 }, scene, false);
+      const bc = bst.getContext(); const grd = bc.createRadialGradient(32, 32, 2, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(0,0,0,0.75)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); bc.fillStyle = grd; bc.fillRect(0, 0, 64, 64); bst.hasAlpha = true; bst.update();
+      const bsm = new BABYLON.StandardMaterial('ballShMat', scene); bsm.diffuseTexture = bst; bsm.useAlphaFromDiffuseTexture = true; bsm.disableLighting = true; bsm.emissiveColor = new BABYLON.Color3(0, 0, 0);
+      bsm.zOffset = -2; bsh.material = bsm; bsh.setEnabled(false);
+      this.ballShadow = bsh;
       this.setupShadows();
       try { this.menuMode(); } catch (e) { FC.App.reportError(e, 'jogador do menu'); }
       // laço de renderização com limite de FPS
@@ -121,7 +140,7 @@
       P.t = 0; P.n = 0;
       this.realFps = real;
       const target = fps * 0.85;
-      if (real < target && this.level < 2.4) { this.level = Math.min(2.4, this.level + (real < target * 0.7 ? 0.3 : 0.15)); this.engine.setHardwareScalingLevel(this.level); P.good = 0; }
+      if (real < target && this.level < this.maxLevel) { this.level = Math.min(this.maxLevel, this.level + (real < target * 0.7 ? 0.2 : 0.1)); this.engine.setHardwareScalingLevel(this.level); P.good = 0; }
       else if (real >= fps * 0.97 && this.level > this.baseLevel) { if (++P.good >= 3) { this.level = Math.max(this.baseLevel, this.level - 0.1); this.engine.setHardwareScalingLevel(this.level); P.good = 0; } }
       const el = document.getElementById('fpsMeter');
       if (el) { el.hidden = !this.settings.fpsMeter; if (this.settings.fpsMeter) el.textContent = Math.round(real) + ' FPS · res ' + Math.round(100 / this.level) + '%'; }
@@ -129,23 +148,46 @@
 
     applyQuality(s) {
       this.settings = s;
-      const dpr = window.devicePixelRatio || 1;
-      const lvl = s.quality === 'low' ? 1.35 : s.quality === 'high' ? 1 / Math.min(dpr, 2) : 1;
-      this.baseLevel = lvl; this.level = lvl;
+      const Qd = QL(s.quality);
+      // resolução: fração da tela física, dentro de limites em pixels (nítido em celular de tela grande ou pequena)
+      const dpr = window.devicePixelRatio || 1, css = Math.max(window.innerWidth, window.innerHeight, 320), nat = css * dpr;
+      const want = U.clamp(nat * Qd.scale, Math.min(Qd.minPx, nat), Math.min(Qd.maxPx, nat));
+      const lvl = css / want, floor = css / Math.min(Qd.floorPx, want);
+      this.baseLevel = lvl; this.level = lvl; this.maxLevel = Math.max(lvl, floor);
       this.engine.setHardwareScalingLevel(lvl);
-      if (this.scene) this.setupShadows();
+      if (this.scene) {
+        this.setupShadows();
+        this.setupPost();
+        // cores: contraste/exposição leves em todos; curva de tons de cinema (ACES) a partir do Alto
+        const ip = this.scene.imageProcessingConfiguration;
+        ip.contrast = 1.12; ip.exposure = 1.04;
+        ip.toneMappingEnabled = !!Qd.tone; if (Qd.tone) { ip.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES; ip.exposure = 1.18; }
+        ip.vignetteEnabled = s.quality === 'ultra'; ip.vignetteWeight = 1.2; ip.vignetteStretch = 0.4;
+        if (this.stadium && this.stadium.ground && this.stadium.ground.material && this.stadium.ground.material.diffuseTexture) this.stadium.ground.material.diffuseTexture.anisotropicLevel = s.quality === 'low' ? 4 : s.quality === 'ultra' ? 16 : 8;
+      }
+    },
+    // antialiasing FXAA (pós-processamento barato) a partir do Médio
+    setupPost() {
+      const on = QL(this.settings.quality).fxaa;
+      if (on && !this.fxaa && this.cam) { try { this.fxaa = new BABYLON.FxaaPostProcess('fxaa', 1.0, this.cam); } catch (e) { this.fxaa = null; } }
+      else if (!on && this.fxaa) { this.fxaa.dispose(this.cam); this.fxaa = null; }
     },
 
     setupShadows() {
       const s = this.settings;
-      const real = s.shadows === 2 && s.quality === 'high';
+      const size = QL(s.quality).shadow;
+      const real = s.shadows === 2 && size > 0;
+      if (this.shadowGen && (!real || this.shadowGen.getShadowMap().getSize().width !== size)) { this.shadowGen.dispose(); this.shadowGen = null; }
       if (real && !this.shadowGen) {
-        this.shadowGen = new BABYLON.ShadowGenerator(1024, this.stadium.sun);
+        // sombras reais só das jogadoras e da bola (o estádio não projeta: economiza muito no celular)
+        this.shadowGen = new BABYLON.ShadowGenerator(size, this.stadium.sun);
         this.shadowGen.usePercentageCloserFiltering = true;
-        this.shadowGen.bias = 0.002;
+        this.shadowGen.filteringQuality = size >= 2048 ? BABYLON.ShadowGenerator.QUALITY_HIGH : BABYLON.ShadowGenerator.QUALITY_MEDIUM;
+        this.shadowGen.bias = 0.0015; this.shadowGen.normalBias = 0.01;
+        this.shadowGen.darkness = 0.35;
         for (const r of this.rigs) this.addCasters(r.rig);
         this.shadowGen.addShadowCaster(this.ball);
-      } else if (!real && this.shadowGen) { this.shadowGen.dispose(); this.shadowGen = null; }
+      }
       const blob = s.shadows >= 1 && !real;
       for (const r of this.rigs) if (r.rig.shadow) r.rig.shadow.setEnabled(blob && r.visible !== false);
       this.blob = blob;
@@ -309,12 +351,21 @@
 
     endMatch() {
       this.clearRigs();
+      if (this.ballShadow) this.ballShadow.setEnabled(false);
       this.ring.setEnabled(false); this.arrow.setEnabled(false);
       this.menuMode();
     },
 
-    cycleCamera() { this.camMode = (this.camMode + 1) % 3; return this.camMode; },
-    camName() { return ['Transmissão', 'Jogadora', 'Panorâmica'][this.camMode]; },
+    cycleCamera() { this.camMode = (this.camMode + 1) % 4; this.camBlend = 1; return this.camMode; },
+    camName() { return ['Transmissão', 'Jogadora', 'Panorâmica', 'Dinâmica'][this.camMode] || 'Transmissão'; },
+    // v8.0: zoom pelo enquadramento — o campo de visão é calculado para mostrar uma largura de campo em metros
+    // (assim as jogadoras não ficam pequenas e a câmera não mostra arquibancada à toa), em qualquer formato de tela
+    fovForWidth(pos, tgt, width) {
+      const d = Math.hypot(tgt.x - pos.x, tgt.y - pos.y, tgt.z - pos.z) || 1;
+      const aspect = this.engine ? this.engine.getAspectRatio(this.cam) : 16 / 9;
+      const hf = 2 * Math.atan((width / 2) / d);
+      return U.clamp(2 * Math.atan(Math.tan(hf / 2) / Math.max(1, aspect)), 0.22, 0.95);
+    },
 
     // direção do joystick (tela) para o mundo
     screenToWorld(jx, jy) {
@@ -406,6 +457,12 @@
       }
       // jogadores
       const b = m.ball;
+      // v8.0: LOD de animação — fora da tela a pose não é recalculada; longe da câmera, a cada 2 ou 3 quadros
+      // (a posição continua a cada quadro, então o movimento segue suave). Economiza muito processador no celular.
+      this.frameN = (this.frameN || 0) + 1;
+      const planes = BABYLON.Frustum.GetPlanes(this.cam.getTransformationMatrix());
+      const cpos = this.cam.position;
+      const inView = (x, z) => { for (const pl of planes) if (pl.normal.x * x + pl.normal.y * 0.9 + pl.normal.z * z + pl.d < -1.3) return false; return true; };
       for (const rr of this.rigs) {
         if (rr.official) { this.updateOfficial(rr, dt, time); continue; }
         const p = rr.p;
@@ -436,14 +493,22 @@
           const dx = b.x - p.x, dz = b.z - p.z, sc = r.root.scaling.y || 1;
           ballLocal = { x: (dx * p.fz - dz * p.fx) / sc, y: b.y / sc, z: (dx * p.fx + dz * p.fz) / sc };
         }
+        rr.accDt = (rr.accDt || 0) + dt;
+        const dCam = Math.hypot(p.x - cpos.x, p.z - cpos.z);
+        const step = !inView(p.x, p.z) ? 6 : (anim || p === m.ctrl || own === p) ? 1 : dCam > 70 ? 3 : dCam > 42 ? 2 : 1;
+        const doPose = step === 1 || ((this.frameN + rr.rig.id) % step) === 0;
         const vl = { x: p.vx * p.fz - p.vz * p.fx, z: p.vx * p.fx + p.vz * p.fz };
-        FC.Humanoid.pose(r, {
-          speed: spd, dt, time, anim, turn: p.turnRate, side, accel: rr.acc, jockey, shield, ballLocal, vl,
+        // v8.0: a jogadora acompanha a bola com a cabeça (ângulo da bola em relação à frente do corpo)
+        const lbx = b.x - p.x, lbz = b.z - p.z;
+        const look = own === p ? 0 : Math.atan2(lbx * p.fz - lbz * p.fx, lbx * p.fx + lbz * p.fz);
+        if (doPose) FC.Humanoid.pose(r, {
+          speed: spd, dt: rr.accDt, time, anim, turn: p.turnRate, side, accel: rr.acc, jockey, shield, ballLocal, vl, look: m.state === 'intro' ? null : look,
           withBall: own === p && !b.hold, touch: own === p ? p.touchPh : null, touchFoot: p.touchFoot || 1,
           gkReady: p.isGK && Math.abs(b.x - (p.x)) < 35 && m.state === 'play' && !(b.owner === p),
           holding: b.owner === p && b.hold,
           overhead: (b.owner === p && b.throwHold) || (restartTaker && m.restart.type === 'throwin' && Math.hypot(p.x - m.restart.x, p.z - m.restart.z) < 1.2)
         });
+        if (doPose) rr.accDt = 0;
         const ox = p.fz * r.offR, oz = -p.fx * r.offR;
         r.root.position.set(p.x + ox, r.offY, p.z + oz);
         r.root.rotation.y = Math.atan2(p.fx, p.fz);
@@ -453,6 +518,11 @@
       const bm = this.ball;
       const px = bm.position.x, pz = bm.position.z;
       bm.position.set(b.x, b.y, b.z);
+      if (this.ballShadow) {
+        const on = this.blob !== false && !this.shadowGen;
+        this.ballShadow.setEnabled(on);
+        if (on) { const k = U.clamp(1 - b.y / 8, 0.25, 1); this.ballShadow.position.set(b.x, 0.02, b.z); this.ballShadow.scaling.set(1 + (1 - k) * 0.8, 1 + (1 - k) * 0.8, 1); this.ballShadow.visibility = k; }
+      }
       const dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz);
       if (d > 0.0005 && d < 5) {
         const ax = new BABYLON.Vector3(dz / d, 0, -dx / d);
@@ -505,6 +575,8 @@
     },
 
     setCam(pos, tgt, dt, rate, fov) {
+      // troca de câmera: transição suave (a mola fica mais lenta por ~1 s, sem corte seco)
+      if (this.camBlend > 0) { this.camBlend = Math.max(0, this.camBlend - dt); rate *= 0.3 + 0.7 * (1 - this.camBlend); }
       this.camPos.x = U.smooth(this.camPos.x, pos.x, rate, dt);
       this.camPos.y = U.smooth(this.camPos.y, pos.y, rate, dt);
       this.camPos.z = U.smooth(this.camPos.z, pos.z, rate, dt);
@@ -544,17 +616,36 @@
       F.spread += (spreadT - F.spread) * (1 - Math.exp(-1.5 * dt));
       const Z = zUser * F.spread;
       const focus = this.camMode === 1 ? (ctrl || b.owner || null) : null;
+      const front = this.frontZ();
+      // largura de campo enquadrada (m): ajuste do usuário + abre um pouco em bolas rápidas e perto da área
       if (this.camMode === 0) {
-        const cx = U.clamp(F.x * 0.86, -40, 40);
-        return this.setCam(new V(cx, 21 * Z, -54 * (0.55 + 0.45 * Z) + F.z * 0.1), new V(U.clamp(F.x * 0.93, -50, 50), 0.6, F.z * 0.55 - 3), dt, 3.2, 0.58);
+        // TRANSMISSÃO: câmera de TV na lateral, acompanhando a bola; zoom pelo enquadramento (~36 m de largura)
+        const cx = U.clamp(F.x * 0.9, -46, 46);
+        const pos = new V(cx, 13.5 + 2 * (Z - 1), Math.max(front + 0.5, -46 - 8 * (Z - 1)) + F.z * 0.12);
+        const tgt = new V(U.clamp(F.x, -50, 50), 0.4, F.z * 0.72 - 1.5);
+        return this.setCam(pos, tgt, dt, 3.2, this.fovForWidth(pos, tgt, 36 * Z));
       }
       if (this.camMode === 1) {
+        // JOGADORA: atrás e acima da jogadora controlada, olhando para o ataque
         const tgt = focus ? { x: U.lerp(focus.x, F.x, 0.2), z: U.lerp(focus.z, F.z, 0.2) } : { x: F.x, z: F.z };
         const dir = focus ? focus.team.dir : (b.lastTeam >= 0 ? m.teams[b.lastTeam].dir : 1);
-        const px = tgt.x - dir * 11 * Z, pz = tgt.z * 0.92;
-        return this.setCam(new V(px, 6.2 * Z, pz), new V(tgt.x + dir * 7, 0.8, tgt.z * 0.96 + (b.z - tgt.z) * 0.2), dt, 3.6, 0.82);
+        const px = tgt.x - dir * 10.5 * Z, pz = tgt.z * 0.92;
+        const pos = new V(px, 5.6 * Z, pz), tg = new V(tgt.x + dir * 7, 0.8, tgt.z * 0.96 + (b.z - tgt.z) * 0.2);
+        return this.setCam(pos, tg, dt, 3.6, 0.8);
       }
-      return this.setCam(new V(F.x * 0.35, 40 * Z, -45 * Z), new V(F.x * 0.45, 0, 6), dt, 2.4, 0.9);
+      if (this.camMode === 3) {
+        // DINÂMICA: mais baixa e perto da bola; aproxima nas disputas e abre em bolas longas e chutes
+        const sp = Math.hypot(b.vx, b.vz);
+        const act = b.owner ? 1 : U.clamp(1 - (sp - 8) / 18, 0.35, 1);       // 1 = jogo parado/conduzido; menor = bola voando
+        const W = (22 + (1 - act) * 22 + nearGoal * 6) * Z;
+        const side = U.clamp(F.z * 0.35, -6, 6);
+        const pos = new V(U.clamp(F.x - (b.owner ? b.owner.team.dir : 0) * 4, -50, 50), 7.5 + (1 - act) * 4, Math.max(front + 0.5, F.z - 24 - (1 - act) * 6) + side);
+        const tgt = new V(F.x, 0.8, F.z);
+        return this.setCam(pos, tgt, dt, 2.6, this.fovForWidth(pos, tgt, W));
+      }
+      // PANORÂMICA: alta, mostra a maior parte do campo sem sobrar arquibancada
+      const pos = new V(F.x * 0.35, 38 * Z, -40 * Z), tgt = new V(F.x * 0.45, 0, 4);
+      return this.setCam(pos, tgt, dt, 2.4, this.fovForWidth(pos, tgt, 88 * Z));
     }
   };
   FC.View = View;
