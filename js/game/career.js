@@ -705,8 +705,12 @@
         else { u.confidence = Math.max(0, u.confidence - (pos <= obj.pos + 3 ? 8 : 20)); u.rep = Math.max(5, u.rep - 3); out.lines.push('Objetivo não cumprido: ' + obj.text + '.'); }
       }
       if (table[0].id === u.clubId) { u.trophies.push({ name: W.leagues[userLeague].name, year: S.year }); out.lines.push('CAMPEÃO DA LIGA!'); if (s.mode === 'manager') u.rep = Math.min(99, u.rep + 6); }
-      const sum = Season.finish(W, rng, { userPlayerId: s.mode === 'player' ? u.pid : null, userClubId: s.mode === 'manager' ? u.clubId : null });
+      const sum = Season.finish(W, rng, { userPlayerId: s.mode === 'player' ? u.pid : null, userClubId: s.mode === 'manager' ? u.clubId : null, userCoachName: s.mode === 'manager' ? u.name : null });
       out.summary = sum;
+      if (sum.ceremony) {
+        sum.awardNews = FC.Awards.news(W, sum.ceremony);
+        Career.registerAwards(sum.ceremony, out);
+      }
       if (s.mode === 'player') {
         const p = Career.userPlayer();
         for (const a of sum.awards) if (a.pid === p.id) {
@@ -760,6 +764,33 @@
       }
       Career.persist();
       return out;
+    },
+
+    // indicações e prêmios do usuário (jogador ou treinador) e do clube dele
+    registerAwards(cer, out) {
+      const s = Career.save, u = s.user, me = s.mode === 'player' ? u.pid : null;
+      u.nominations = u.nominations || [];
+      out.nominated = [];
+      for (const a of cer.list) {
+        const items = a.leagues ? a.leagues.map((l) => ({ id: a.id, name: a.name + ' — ' + l.name, winner: l.winner, nominees: l.nominees })) : [a];
+        for (const x of items) {
+          const nm = x.nominees || [];
+          let idx = -1;
+          if (me != null && a.kind !== 'coach' && a.kind !== 'club') idx = nm.findIndex((n) => n.pid === me);
+          if (s.mode === 'manager' && a.kind === 'coach') idx = nm.findIndex((n) => n.user);
+          if (s.mode === 'manager' && a.kind === 'club') idx = nm.findIndex((n) => n.club === u.clubId);
+          if (idx < 0) continue;
+          const won = idx === 0, w = nm[idx];
+          u.nominations.push({ year: cer.year, id: a.id, name: x.name, rank: idx + 1, won, club: w.clubName || '' });
+          out.nominated.push({ id: a.id, name: x.name, rank: idx + 1, won });
+          if (won) {
+            const dup = u.awards.some((t) => t.year === cer.year && t.name === x.name);
+            if (!dup) u.awards.push({ name: x.name, year: cer.year, id: a.id, club: w.clubName || '', stats: w.stats || null, major: !!(FC.Awards.DEF[a.id] && FC.Awards.DEF[a.id].major) });
+            if (out.awards.indexOf(x.name) < 0) out.awards.push(x.name);
+          }
+        }
+      }
+      if (u.nominations.length > 300) u.nominations.splice(0, u.nominations.length - 300);
     },
 
     clearSeasonEndPhase() { if (Career.save.user.seasonEndPhase) { Career.save.user.seasonEndPhase = false; Career.save.user.offers = Career.save.user.offers.filter((o) => o.renewal); Career.persist(); } }

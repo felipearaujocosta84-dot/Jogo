@@ -346,7 +346,7 @@
           break;
         }
         // ----- apresentação (tela de seleção de clubes) -----
-        case 'pHips': case 'pCross': case 'pBall': case 'pClap': {
+        case 'pHips': case 'pCross': case 'pBall': case 'pClap': case 'pHold': case 'pLift': case 'pWave': case 'pTalk': {
           const tt = st.time, br = Math.sin(tt * 1.7);               // respiração
           N.spine.rotation.x = 0.03 * br - 0.04; N.chest.rotation.x = -0.025 * br;
           N.neck.rotation.y = Math.sin(tt * 0.37) * 0.22; N.neck.rotation.x = -0.05 + Math.sin(tt * 0.29) * 0.04;
@@ -362,6 +362,20 @@
             const k = Math.abs(Math.sin(tt * 4.2));
             N.shL.rotation.set(-1.05, -0.35 + 0.18 * k, -0.15); N.shR.rotation.set(-1.05, 0.35 - 0.18 * k, 0.15);
             N.elL.rotation.set(-1.1, 0, 0); N.elR.rotation.set(-1.1, 0, 0);
+          } else if (an.type === 'pHold') {        // segura o troféu na frente do peito
+            N.shL.rotation.set(-0.55, 1.0, -0.3); N.shR.rotation.set(-0.55, -1.0, 0.3);
+            N.elL.rotation.set(-1.45, 0, 0); N.elR.rotation.set(-1.45, 0, 0);
+          } else if (an.type === 'pLift') {        // ergue o troféu acima da cabeça (comemoração)
+            const k = Math.sin(tt * 3.2) * 0.12;
+            N.shL.rotation.set(-0.25, 0, -2.75 + k); N.shR.rotation.set(-0.25, 0, 2.75 - k);
+            N.elL.rotation.set(-0.35, 0, 0); N.elR.rotation.set(-0.35, 0, 0);
+            N.spine.rotation.x = -0.12; N.neck.rotation.x = -0.25; offY = Math.abs(Math.sin(tt * 3.2)) * 0.05;
+          } else if (an.type === 'pWave') {        // acena para o público
+            N.shR.rotation.set(-0.2 + Math.sin(tt * 6) * 0.25, 0, 2.3); N.elR.rotation.set(-0.7, 0, 0);
+            N.shL.rotation.set(0, 0, -0.12); N.elL.rotation.set(-0.2, 0, 0);
+          } else if (an.type === 'pTalk') {        // apresentador gesticulando
+            N.shR.rotation.set(-0.8 + Math.sin(tt * 2.1) * 0.15, -0.3, 0.25); N.elR.rotation.set(-0.9 + Math.sin(tt * 2.7) * 0.2, 0, 0);
+            N.shL.rotation.set(-0.35, 0.6, -0.2); N.elL.rotation.set(-1.5, 0, 0);
           } else {                                 // braços soltos, balanço leve
             N.shL.rotation.set(0.05 * br, 0, -0.12); N.shR.rotation.set(-0.05 * br, 0, 0.12);
             N.elL.rotation.set(-0.25, 0, 0); N.elR.rotation.set(-0.25, 0, 0);

@@ -155,8 +155,11 @@
     // ---------------- modos ----------------
     menuMode() {
       if (!this.scene) return;
+      if (this.mode === 'ceremony' || this.mode === 'gallery') this.leaveStage();
       this.mode = 'menu';
       this.leaveSetup();
+      FC.Stadium.setPuddles(this.stadium, null);
+      if (FC.Crowd) FC.Crowd.dispose(this.stadium);
       this.clearRigs();
       FC.Stadium.setWeather(this.stadium, 'sun');
       this.ball.setEnabled(false); this.ring.setEnabled(false); this.arrow.setEnabled(false);
@@ -176,7 +179,7 @@
     previewMode(look, kit, opts) {
       if (!this.scene) return;
       if (this.mode !== 'preview') { this.mode = 'preview'; this.previewT = 0; }
-      if (!this.showcase || this.mode === 'setup') this.menuMode();
+      if (!this.showcase || this.mode === 'setup' || this.mode === 'ceremony' || this.mode === 'gallery') this.menuMode();
       this.mode = 'preview';
       this.showKey = null;
       FC.Humanoid.restyle(this.showcase, look, kit || this.showcase.kit, Object.assign({ detail: true }, opts || {}));
@@ -196,6 +199,7 @@
     // o: { sides: [{look, kit, num, backName}, {...}], tod, weather, rain, venue, screen }
     setupMode(o) {
       if (!this.scene) return;
+      if (this.mode === 'ceremony' || this.mode === 'gallery') this.leaveStage();
       if (this.mode !== 'setup') { this.mode = 'setup'; this.setupT = 0; this.camPos = new BABYLON.Vector3(0, 1.2, -33); this.camTgt = new BABYLON.Vector3(0, 1.0, -28.2); }
       this.clearRigs();
       if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
@@ -222,9 +226,27 @@
       if (ek !== this.setupEnvKey || this.mode !== 'setup') { this.setupEnvKey = ek; FC.Stadium.setTimeOfDay(this.stadium, tod); FC.Stadium.setWeather(this.stadium, env.weather || 'sun', env.rain); }
       if (o.venue) FC.Stadium.setVenue(this.stadium, o.venue);
       if (o.screen) FC.Stadium.setScreen(this.stadium, o.screen);
+      if (o.screen && o.screen.home) this.buildCrowd(o.screen.home, o.screen.away, env.importance);
       if (!this.keyLight && BABYLON.PointLight) { this.keyLight = new BABYLON.PointLight('setupKey', new BABYLON.Vector3(0, 3.2, -31), this.scene); }
       if (this.keyLight) { this.keyLight.setEnabled(true); this.keyLight.intensity = tod > 0.6 ? 0.55 : 0.3; }
       this.cam.fov = 0.72;
+    },
+    // linha da frente da arquibancada principal (câmeras baixas não podem entrar nela)
+    frontZ() { const V = this.stadium && this.stadium.venue; return V ? Math.max(-39.5, -V.B + 1.3) : -39.5; },
+    // cenário da cerimônia / galeria: esconde estádio e jogadores do menu
+    enterStage() {
+      this.leaveSetup(); this.clearRigs();
+      if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
+      if (this.ball) this.ball.setEnabled(false); if (this.ring) this.ring.setEnabled(false); if (this.arrow) this.arrow.setEnabled(false);
+      FC.Stadium.setHidden(this.stadium, true);
+    },
+    leaveStage() {
+      if (FC.Ceremony) { FC.Ceremony.end(this); FC.Ceremony.dispose(this); FC.Ceremony.gal = null; }
+      FC.Stadium.setHidden(this.stadium, false);
+    },
+    buildCrowd(h, a, importance) {
+      if (!FC.Crowd) return;
+      try { FC.Crowd.build(this.stadium, { quality: this.settings.quality || 'medium', importance: importance == null ? 0.8 : importance, home: { c1: h.c1, c2: h.c2, short: h.short }, away: { c1: a.c1, c2: a.c2, short: a.short } }); } catch (e) { console.error('torcida', e); }
     },
     leaveSetup() {
       this.setupEnvKey = null;
@@ -239,6 +261,7 @@
     },
 
     startMatch(match, teamsInfo, env) {
+      if (this.mode === 'ceremony' || this.mode === 'gallery') this.leaveStage();
       this.leaveSetup();
       this.clearRigs();
       if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
@@ -254,7 +277,11 @@
       this.todEnd = todSel === 'auto' ? 0.92 : this.todStart;
       FC.Stadium.setTimeOfDay(this.stadium, this.todStart);
       FC.Stadium.setWeather(this.stadium, env.weather || 'sun', env.rain);
-      if (env.venue) FC.Stadium.setVenue(this.stadium, env.venue);
+      if (match.weather) { FC.Stadium.setWx(this.stadium, match.weather, true); FC.Stadium.setWet(this.stadium, match.wet); }
+      FC.Stadium.setPuddles(this.stadium, match.puddles);
+      if (!env.venue) { const h = teamsInfo[0]; env.venue = { stadium: FC.Stadiums.forClub(null, { id: h.id || h.name, stadium: h.stadium, c1: h.c1, c2: h.c2, rep: h.rep }) }; }
+      FC.Stadium.setVenue(this.stadium, env.venue);
+      this.buildCrowd(teamsInfo[0], teamsInfo[1], env.importance);
       FC.Stadium.setScreen(this.stadium, { home: teamsInfo[0], away: teamsInfo[1], score: '0 - 0', venue: env.venueName || teamsInfo[0].stadium || '' });
       this.envVenueName = env.venueName || teamsInfo[0].stadium || '';
       for (const t of match.teams) {
@@ -276,7 +303,7 @@
       }
       this.ball.setEnabled(true);
       this.setupShadows();
-      this.camPos = new BABYLON.Vector3(10, 3.6, -39.5);
+      this.camPos = new BABYLON.Vector3(10, 3.6, this.frontZ());
       this.camTgt = new BABYLON.Vector3(0, 1.4, -36);
     },
 
@@ -303,8 +330,12 @@
     update(dt) {
       const S = this.stadium;
       FC.Stadium.update(S, dt);
+      FC.Stadium.camCull(S, this.cam);
+      if (FC.Crowd) FC.Crowd.update(S, dt, this.cam);
       const time = performance.now() / 1000;
       if (this.stadium.rainPS && this.camTgt) this.stadium.rainPS.emitter = new BABYLON.Vector3(this.camTgt.x, 16, this.camTgt.z + 6);
+      if (this.mode === 'ceremony') { if (FC.Ceremony) FC.Ceremony.update(this, dt); return; }
+      if (this.mode === 'gallery') { if (FC.Ceremony) FC.Ceremony.updateGallery(this, dt); return; }
       if (this.mode === 'setup') {
         this.setupT += dt;
         (this.setupRigs || []).forEach((r, i) => {
@@ -358,6 +389,21 @@
       const prog = U.clamp(m.clock / 5400, 0, 1);
       const tod = U.lerp(this.todStart, this.todEnd, prog);
       if (Math.abs(tod - S.tod) > 0.01) FC.Stadium.setTimeOfDay(S, tod);
+      // clima da partida (chuva que começa, aumenta, diminui e para) e gramado molhado
+      if (m.weather) {
+        this.wxT = (this.wxT || 0) - dt;
+        if (this.wxT <= 0) {
+          this.wxT = 0.5;
+          FC.Stadium.setWx(S, m.weather);
+          if (Math.abs((S.wet || 0) - m.wet) > 0.01) FC.Stadium.setWet(S, m.wet);
+        }
+        // respingos nos pés de quem corre (um jogador por quadro, para economizar)
+        if (m.wet > 0.25 && !S.low) {
+          const all = this.rigs; this.splashI = ((this.splashI || 0) + 1) % all.length;
+          const rr = all[this.splashI];
+          if (rr && rr.p && rr.p.speed > 3.5 && rr.visible) FC.Stadium.splash(S, rr.p.x, rr.p.z, Math.round(2 + 4 * m.wet * (rr.p.speed / 8)));
+        }
+      }
       // jogadores
       const b = m.ball;
       for (const rr of this.rigs) {
@@ -475,11 +521,11 @@
       const V = BABYLON.Vector3;
       if (m.state === 'intro') {
         const mz = -36 + Math.min(m.stateT, 9) * 3.5;
-        return this.setCam(new V(10, 3.6 + Math.min(m.stateT, 9) * 0.55, Math.max(mz - 9, -39.5)), new V(0, 1.4, mz), dt, 2, 0.7);
+        return this.setCam(new V(10, 3.6 + Math.min(m.stateT, 9) * 0.55, Math.max(mz - 9, this.frontZ())), new V(0, 1.4, mz), dt, 2, 0.7);
       }
       if (m.state === 'goal' && m.stateT < 3.8) {
         const sc = m.teams[m.lastGoalTeam].players.find((p) => p.anim && (p.anim.type === 'celebrate' || p.anim.celebrate)) || m.teams[m.lastGoalTeam].players[0];
-        return this.setCam(new V(U.clamp(sc.x - 4, -54, 54), 3.2, Math.max(sc.z - 9, -37)), new V(sc.x, 1.3, sc.z), dt, 2.2, 0.62);
+        return this.setCam(new V(U.clamp(sc.x - 4, -54, 54), 3.2, Math.max(sc.z - 9, Math.max(-37, this.frontZ()))), new V(sc.x, 1.3, sc.z), dt, 2.2, 0.62);
       }
       // foco suavizado por mola: acompanha a bola com antecipação (para onde ela vai) e enquadra o jogador controlado
       const F = this.camF || (this.camF = { x: b.x, z: b.z, vx: 0, vz: 0, bvx: 0, bvz: 0, spread: 1 });

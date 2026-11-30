@@ -2,6 +2,7 @@
    Para usar áudios reais, coloque arquivos em assets/audio (veja LEIA-ME). */
 (function (FC) {
   'use strict';
+  const U_clamp = (v) => Math.max(0, Math.min(1, v == null ? 0.7 : v));
   const A = {
     ctx: null, master: null, crowd: null, crowdGain: null, crowdFilter: null, vol: 0.7, ready: false, files: {},
 
@@ -62,7 +63,7 @@
       const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.6;
       const g = this.ctx.createGain(); g.gain.value = 0.0;
       src.connect(f); f.connect(g); g.connect(this.master); src.start();
-      g.gain.linearRampToValueAtTime(0.16, this.ctx.currentTime + 2);
+      g.gain.linearRampToValueAtTime(this.crowdBase || 0.16, this.ctx.currentTime + 2);
       this.crowd = src; this.crowdGain = g; this.crowdFilter = f;
     },
     stopCrowd() {
@@ -76,12 +77,49 @@
       if (!this.crowdGain) return;
       const t = this.ctx.currentTime, g = this.crowdGain.gain;
       g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-      g.linearRampToValueAtTime(0.16 + 0.55 * strength, t + 0.25);
-      g.linearRampToValueAtTime(0.16 + 0.3 * strength, t + 2.2);
-      g.linearRampToValueAtTime(0.16, t + 4.5);
+      const base = this.crowdBase || 0.16;
+      g.linearRampToValueAtTime(base + 0.55 * strength, t + 0.25);
+      g.linearRampToValueAtTime(base + 0.3 * strength, t + 2.2);
+      g.linearRampToValueAtTime(base, t + 4.5);
       if (this.crowdFilter) { const f = this.crowdFilter.frequency; f.cancelScheduledValues(t); f.setValueAtTime(700, t); f.linearRampToValueAtTime(1100, t + 0.4); f.linearRampToValueAtTime(700, t + 3.5); }
     },
     ooh() { this.cheer(0.35); },
+    // lamento da torcida (chance perdida): ruído com filtro descendo
+    groan(k) {
+      if (!this.ready || !this.noiseBuf) return;
+      k = k == null ? 0.6 : k;
+      const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(950, t); f.frequency.exponentialRampToValueAtTime(380, t + 1.6);
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35 * k, t + 0.25); g.gain.linearRampToValueAtTime(0, t + 1.8);
+      src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t + 2);
+    },
+    // cântico: frases rítmicas (vogal "ô" formada por dois filtros) repetidas
+    chant(k) {
+      if (!this.ready || !this.noiseBuf) return;
+      k = k == null ? 0.6 : k;
+      const t0 = this.ctx.currentTime + 0.05, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+      const f1 = this.ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 430; f1.Q.value = 3;
+      const f2 = this.ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 820; f2.Q.value = 4;
+      const g = this.ctx.createGain(); g.gain.value = 0;
+      src.connect(f1); src.connect(f2); f1.connect(g); f2.connect(g); g.connect(this.master);
+      const beats = [0, 0.42, 0.84, 1.05, 1.26, 1.68], bar = 2.1;
+      for (let r = 0; r < 4; r++) for (const b of beats) {
+        const t = t0 + r * bar + b;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * k, t + 0.05); g.gain.linearRampToValueAtTime(0.12 * k, t + 0.18); g.gain.linearRampToValueAtTime(0, t + 0.3);
+      }
+      src.start(t0); src.stop(t0 + 4 * bar + 0.4);
+    },
+    // trovão (tempestade)
+    thunder(k) {
+      if (!this.ready || !this.noiseBuf) return;
+      k = k == null ? 0.7 : k;
+      const t = this.ctx.currentTime, src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9 * k, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 3.2);
+      src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t + 3.4);
+    },
+    // volume base da torcida conforme a importância do jogo
+    atmosphere(k) { this.crowdBase = 0.1 + 0.12 * U_clamp(k); if (this.crowdGain && this.ctx) this.crowdGain.gain.linearRampToValueAtTime(this.crowdBase, this.ctx.currentTime + 1.5); },
 
     whistle(kind) {
       if (!this.ready) return;

@@ -530,10 +530,12 @@
     carreira() {
       const s = C().save, W = s.world, u = s.user;
       const troph = (u.trophies || []).map((t) => `<li><b>${esc(t.name)}</b> <small>${t.year}</small></li>`).join('');
+      const galBar = `<div class="card gal-bar"><button class="btn primary" data-act="trophyRoom">Galeria de troféus 3D</button><button class="btn" data-act="awardsList">Premiações mundiais</button><button class="btn" data-act="clubGallery">Galeria do clube</button>
+        <small class="muted">${(u.awards || []).length} prêmio(s) · ${(u.nominations || []).length} indicação(ões)</small></div>`;
       if (s.mode === 'player') {
         const p = C().userPlayer();
         const aw = u.awards.map((t) => `<li><b>${esc(t.name)}</b> <small>${t.year}</small></li>`).join('');
-        return `<div class="grid2"><div class="card"><h3>Títulos</h3><ul class="troph">${troph || '<li class="muted">Nenhum título ainda.</li>'}</ul></div>
+        return `${galBar}<div class="grid2"><div class="card"><h3>Títulos</h3><ul class="troph">${troph || '<li class="muted">Nenhum título ainda.</li>'}</ul></div>
           <div class="card"><h3>Prêmios individuais</h3><ul class="troph">${aw || '<li class="muted">Nenhum prêmio ainda.</li>'}</ul></div></div>
           <div class="card"><h3>Histórico</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>Ano</th><th class="l">Clube</th><th>Jogos</th><th>Gols</th><th>Assist.</th><th>Nota</th><th>Geral</th></tr></thead><tbody>
             ${u.history.map((h) => `<tr><td>${h.year}</td><td class="l">${esc(h.club)}</td><td>${h.apps}</td><td>${h.goals}</td><td>${h.assists}</td><td>${String(h.avg).replace('.', ',')}</td><td>${h.ovr}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Sua primeira temporada está em andamento.</td></tr>'}
@@ -543,7 +545,7 @@
           ${p.age >= 33 ? '<button class="btn danger small" data-act="retire">Encerrar carreira</button>' : ''}</div>`;
       }
       const jobs = (u.jobOffers || []).map((id) => { const c = W.clubs[id]; return `<div class="offer">${badge(c)}<div><b>${esc(c.name)}</b><small>${esc(W.leagues[c.leagueId].name)}</small></div><button class="btn small primary" data-act="job" data-id="${id}">Aceitar</button></div>`; }).join('');
-      return `<div class="grid2"><div class="card"><h3>Títulos</h3><ul class="troph">${troph || '<li class="muted">Nenhum título ainda.</li>'}</ul></div>
+      return `${galBar}<div class="grid2"><div class="card"><h3>Títulos</h3><ul class="troph">${troph || '<li class="muted">Nenhum título ainda.</li>'}</ul></div>
         <div class="card"><h3>Propostas de emprego</h3>${jobs || '<p class="muted">Nenhuma no momento.</p>'}</div></div>
         <div class="card"><h3>Histórico</h3><div class="table-wrap"><table class="tbl"><thead><tr><th>Ano</th><th class="l">Clube</th><th>Pos.</th><th>V-E-D</th><th class="l">Objetivo</th></tr></thead><tbody>
         ${u.history.map((h) => `<tr><td>${h.year}</td><td class="l">${esc(h.club)}</td><td>${h.pos}º</td><td>${h.w}-${h.d}-${h.l}</td><td class="l">${esc(h.objective)} ${h.met ? '<span class="st ok">cumprido</span>' : '<span class="st inj">não cumprido</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Primeira temporada em andamento.</td></tr>'}

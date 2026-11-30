@@ -59,6 +59,17 @@
       }
       res.events.sort((a, b) => a.min - b.min);
       if (opts.knockout && hg === ag) res.pen = rng() < 0.5 + (sH - sA) / 60 ? 0 : 1;
+      // números individuais estimados (defesas do goleiro, desarmes e interceptações)
+      res.pst = {};
+      for (let s = 0; s < 2; s++) {
+        const slots = FC.FORMATIONS[sides[s].formation], oppLam = s ? lamH : lamA, conc = s ? hg : ag;
+        sides[s].xi.forEach((id, i) => {
+          const p = world.players[id]; if (!p) return;
+          const g = FC.POS_GROUP[slots[i][0]];
+          if (g === 'GK') res.pst[id] = { sv: Math.max(0, rng.poisson(oppLam * 2.1 * (0.7 + p.attrs.gk / 200)) - Math.floor(conc / 2)) };
+          else res.pst[id] = { tk: rng.poisson((g === 'DF' ? 1.6 : g === 'MF' ? 1.3 : 0.4) * p.attrs.def / 70), it: rng.poisson((g === 'DF' ? 1.4 : g === 'MF' ? 1 : 0.3) * (p.attrs.def + p.attrs.pas) / 140) };
+        });
+      }
       QuickSim.rate(world, rng, res);
       return res;
     },
@@ -263,6 +274,7 @@
         else { p.s.yel++; p.yel++; if (p.yel >= 3) { p.yel = 0; p.susp = Math.max(p.susp, 1); } }
       }
       for (const inj of res.injuries) { const p = world.players[inj.pid]; if (p) p.injury = Math.max(p.injury, inj.weeks); }
+      if (FC.Awards) FC.Awards.record(world, rng, fx, res, cup, natComp);
       // melhor em campo
       let best = null, bv = 0;
       for (const id in res.ratings) if (res.ratings[id] > bv) { bv = res.ratings[id]; best = id; }
@@ -443,6 +455,21 @@
           const v = p.s.rsum / p.s.apps; if (v > bv) { bv = v; bp = p; }
         }
         if (bp) summary.awards.push({ type: 'melhor_liga', league: lg, pid: bp.id, avg: Math.round(bv * 100) / 100 });
+      }
+      // Premiações mundiais (v6.0): calculadas antes de zerar as estatísticas da temporada
+      if (FC.Awards) {
+        try {
+          const cer = FC.Awards.compute(world, rng, { tables, userPid: opts.userPlayerId, userClubId: opts.userClubId, userCoachName: opts.userCoachName, mode: opts.userClubId ? 'manager' : 'player' });
+          summary.ceremony = cer;
+
+          world.awards = world.awards || [];
+          world.awards.push(FC.Awards.compact(cer));
+          if (world.awards.length > 12) world.awards.splice(0, world.awards.length - 12);
+          // galeria dos clubes
+          for (const a of cer.list) {
+            if (a.kind === 'club' && a.winner) { const c = world.clubs[a.winner.club]; if (c) (c.awards = c.awards || []).push({ name: a.name, year: S.year }); }
+          }
+        } catch (e) { console.error('premiações', e); }
       }
       // Acesso e rebaixamento
       for (const lg in world.leagues) {

@@ -19,13 +19,15 @@
       const m = new FC.Match({
         teams: o.teams, halfSeconds: (s.matchMinutes || 6) * 30, difficulty: s.difficulty, seed: (Math.random() * 1e9) | 0,
         human: Object.assign({}, o.human), startMinute: o.startMinute || 0, startScore: o.startScore || [0, 0], knockout: !!o.knockout,
-        autoSwitch: s.autoSwitch, passAssist: s.passAssist == null ? 1 : s.passAssist, manualSubsSide: o.manualSubsSide, manualSubs: o.manualSubs, intro: !o.startMinute
+        autoSwitch: s.autoSwitch, passAssist: s.passAssist == null ? 1 : s.passAssist, manualSubsSide: o.manualSubsSide, manualSubs: o.manualSubs, intro: !o.startMinute,
+        weather: FC.Weather ? FC.Weather.create({ type: Game.weatherType(o.env), dynamic: !!(o.env && o.env.dynamic), seed: (Math.random() * 1e9) | 0 }) : null
       });
       this.match = m;
       FC.View.startMatch(m, o.teams, o.env);
       FC.View.camMode = o.camMode != null ? o.camMode : (s.camera || 0);
       this.buildHud();
       FC.Controls.show(m.human.mode !== 'none', s.controlsScale);
+      if (FC.Audio.atmosphere) FC.Audio.atmosphere(o.env && o.env.importance);
       FC.Audio.startCrowd();
       document.body.classList.add('in-match');
     },
@@ -104,6 +106,15 @@
     },
 
     // narração em texto (sem voz): frases curtas no rodapé da tela
+    // tipo de clima a partir da escolha da tela de seleção
+    weatherType(env) {
+      if (!env) return 'clear';
+      if (env.weatherType) return env.weatherType;
+      if (env.weather === 'cloudy') return 'cloudy';
+      if (env.weather === 'storm') return 'storm';
+      if (env.weather === 'rain') return env.rain >= 0.9 ? 'heavy' : env.rain >= 0.5 ? 'moderate' : 'light';
+      return 'clear';
+    },
     narrate(e) {
       if (!FC.settings.narration) return;
       const t = this.opts.teams, tn = (s) => (t[s] ? t[s].name : '');
@@ -118,6 +129,9 @@
         case 'offside': txt = pick(['Bandeira levantada: impedimento.', 'Estava adiantado. Impedimento.']); break;
         case 'injury': txt = e.name + ' sente e pede atendimento.'; break;
         case 'sub': txt = 'Mexida no time: entra ' + e.inName + '.'; break;
+        case 'weather': txt = { clear: 'A chuva parou e o céu abriu.', cloudy: 'A chuva parou. Céu fechado sobre o estádio.', light: 'Começa a cair uma chuva fina.', moderate: 'A chuva aumenta. Gramado ficando pesado.', heavy: 'Chuva forte! O gramado está encharcado.', storm: 'Tempestade! Raios sobre o estádio.' }[e.kind] + ' (gramado ' + e.wet + '% úmido)'; break;
+        case 'slip': txt = pick(['Escorregou! ', 'Perdeu o equilíbrio no gramado molhado! ']) + e.name + ' vai ao chão.'; break;
+        case 'badTouch': txt = 'A bola molhada escapou do domínio de ' + e.name + '.'; break;
         case 'whistle': txt = e.kind === 'half' ? 'Fim do primeiro tempo.' : e.kind === 'end' ? 'Apita o árbitro! Fim de jogo.' : null; break;
         default: break;
       }
@@ -138,22 +152,34 @@
           this.say('GOL! ' + (e.name || '') + own, 3.2, true);
           A.cheer(1); A.net();
           FC.Stadium.cheer(FC.View.stadium);
+          if (FC.Crowd) FC.Crowd.react(FC.View.stadium, 'goal', e.side == null ? (m.ball.x > 0 ? 0 : 1) : e.side);
           FC.Stadium.pulseNet(FC.View.stadium, m.ball.x > 0 ? 1 : 0);
           FC.Controls.vibrate(e.user ? [60, 40, 120] : 40);
           break;
         }
-        case 'save': this.say(e.catch ? 'Defesa do goleiro' : 'Defesa! Rebote', 1.3); A.ooh(); break;
-        case 'post': this.say('Na trave!', 1.4); A.post(); break;
+        case 'save': {
+          this.say(e.catch ? 'Defesa do goleiro' : 'Defesa! Rebote', 1.3); A.ooh();
+          const gt = m.teams.find((t) => t.players.some((p) => p.id === e.pid)); const att = gt ? 1 - gt.idx : m.ball.lastTeam;
+          if (FC.Crowd && att >= 0) FC.Crowd.react(FC.View.stadium, 'miss', att); if (A.groan) A.groan(0.5);
+          break;
+        }
+        case 'post': this.say('Na trave!', 1.4); A.post(); if (FC.Crowd && m.ball.lastTeam >= 0) FC.Crowd.react(FC.View.stadium, 'miss', m.ball.lastTeam); if (A.groan) A.groan(0.8); break;
         case 'penalty': this.say('PÊNALTI!', 2.2, true); A.cheer(0.5); break;
         case 'foul': this.say('Falta' + (e.name ? ' de ' + e.name : ''), 1.4); break;
         case 'card': this.say((e.card === 'Y' ? 'Cartão amarelo — ' : 'Cartão vermelho — ') + e.name, 2.2); break;
         case 'offside': this.say('Impedimento', 1.5); break;
-        case 'out': if (MSG[e.kind]) this.say(MSG[e.kind], 1.1); break;
+        case 'out':
+          if (MSG[e.kind]) this.say(MSG[e.kind], 1.1);
+          if (e.kind === 'goalkick' && m.ball.shot && FC.Crowd) { FC.Crowd.react(FC.View.stadium, 'miss', m.ball.lastTeam >= 0 ? m.ball.lastTeam : 0); if (A.groan) A.groan(0.45); }
+          break;
         case 'injury': this.say(e.name + ' sentiu uma lesão', 2); break;
         case 'sub': this.say('Substituição: sai ' + e.outName + ', entra ' + e.inName, 2.4); break;
         case 'userSentOff': this.say('Você foi expulso!', 3, true); FC.Controls.show(false); break;
         case 'callPass': this.say('Pediu a bola!', 0.8); break;
         case 'net': A.net(); break;
+        case 'bounce': if (e.splash) FC.Stadium.splash(FC.View.stadium, m.ball.x, m.ball.z, Math.round(6 + 12 * e.splash), true); break;
+        case 'weather': this.say(FC.Weather.typeLabel(e.kind) + ' · gramado ' + e.wet + '%', 2.2); break;
+        case 'slip': if (e.user) this.say('Você escorregou!', 1.4); break;
         case 'block': this.say('Bloqueio!', 1); break;
         default: break;
       }

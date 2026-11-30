@@ -9,16 +9,18 @@
   const C = () => FC.Career;
 
   // ---------- estádios (geometria única; muda nome, telão, cobertura e torcida) ----------
-  const VENUES = [
-    { id: 'home', name: null, roof: '#c9ced6', crowd: 'home', label: 'Casa do mandante' },
-    { id: 'away', name: null, roof: '#c9ced6', crowd: 'away', label: 'Casa do visitante' },
-    { id: 'arena', name: 'Arena Metropolitana', roof: '#8f99a6', crowd: 'mixed', label: 'Campo neutro' },
-    { id: 'nacional', name: 'Estádio Nacional', roof: '#d9d1bb', crowd: 'mixed', label: 'Campo neutro' },
-    { id: 'litoral', name: 'Estádio do Litoral', roof: '#eef3f7', crowd: 'mixed', label: 'Campo neutro' },
-    { id: 'colina', name: 'Arena da Colina', roof: '#4f5862', crowd: 'mixed', label: 'Campo neutro' }
-  ];
+  // estádios: casa do mandante, casa do visitante, os estádios reais do catálogo e dois neutros
+  const NEUTRAL = [['nacional', 'Estádio Nacional'], ['arena', 'Arena Metropolitana']];
+  function venueList(S) {
+    const W = S.W, St = FC.Stadiums;
+    const h = St.forClub(W, club(W, S.sides[0].id)), a = St.forClub(W, club(W, S.sides[1].id));
+    const out = [{ id: 'home', def: h, crowd: 'home', label: 'Casa do mandante' }, { id: 'away', def: a, crowd: 'away', label: 'Casa do visitante' }];
+    St.list().forEach((d) => { if (d.id !== h.id && d.id !== a.id) out.push({ id: 'r-' + d.id, def: d, crowd: 'mixed', label: d.city + ' · ' + Math.round(d.capacity / 1000) + ' mil lugares' }); });
+    NEUTRAL.forEach((n) => out.push({ id: n[0], def: St.neutral(n[0], n[1]), crowd: 'mixed', label: 'Campo neutro' }));
+    return out;
+  }
   const TODS = [['day', 'Dia'], ['afternoon', 'Tarde'], ['night', 'Noite']];
-  const WEATHERS = [['sun', 0, 'Sol'], ['cloudy', 0, 'Nublado'], ['rain', 0.35, 'Chuva fraca'], ['rain', 0.65, 'Chuva'], ['rain', 1, 'Chuva forte']];
+  const WEATHERS = [['sun', 0, 'Céu limpo'], ['cloudy', 0, 'Nublado'], ['rain', 0.35, 'Chuva fraca'], ['rain', 0.65, 'Chuva moderada'], ['rain', 1, 'Chuva forte'], ['storm', 1, 'Tempestade']];
   const PALETTE = ['#ffffff', '#111111', '#c8102e', '#e35205', '#f2c300', '#0a7a3d', '#0b9bd8', '#13307a', '#5b2c83', '#7a0f2a', '#9aa1a8', '#e9c9a0'];
   const PARTS = [['shirt', 'Camisa'], ['shorts', 'Calção'], ['socks', 'Meias'], ['num', 'Número']];
   const KIT_NAMES = { home: 'Principal', away: 'Reserva', third: 'Terceiro' };
@@ -64,18 +66,31 @@
     const W = S.W;
     if (S.ctx === 'career') {
       const h = club(W, S.info.hid);
-      return { id: 'fixed', name: S.info.neutral ? 'Campo neutro' : (h.stadium || 'Estádio do mandante'), roof: '#c9ced6', crowd: S.info.neutral ? 'mixed' : 'home', label: S.info.neutral ? 'Campo neutro' : 'Casa do mandante' };
+      const def = S.info.neutral ? FC.Stadiums.neutral('nacional', 'Estádio Nacional') : FC.Stadiums.forClub(W, h);
+      return { id: 'fixed', def, name: def.name, roof: def.roof.color, crowd: S.info.neutral ? 'mixed' : 'home', label: S.info.neutral ? 'Campo neutro' : 'Casa do mandante' };
     }
-    const v = VENUES.find((x) => x.id === S.venue) || VENUES[0];
-    const name = v.id === 'home' ? (club(W, S.sides[0].id).stadium || 'Estádio do mandante') : v.id === 'away' ? (club(W, S.sides[1].id).stadium || 'Estádio do visitante') : v.name;
-    return Object.assign({}, v, { name });
+    const L = venueList(S), v = L.find((x) => x.id === S.venue) || L[0];
+    return Object.assign({}, v, { name: v.def.name, roof: v.def.roof.color });
+  }
+  // público conforme a importância da partida (0-1)
+  function attendanceOf(S) {
+    if (S.ctx === 'career') {
+      const i = S.info, comp = String(i.comp || '') + ' ' + String(i.round || '');
+      if (/final/i.test(comp) && !/semi|quartas|oitavas/i.test(comp)) return 1;
+      if (i.knockout) return 0.97;
+      if (i.fx && i.fx.kind === 'friendly') return 0.62;
+      return 0.84 + Math.min(0.12, (club(S.W, i.hid).rep || 50) / 800);
+    }
+    if (S.ctx === 'tournament') return [0.82, 0.92, 1][S.tour.round] || 0.9;
+    return 0.72;
   }
   function envOf(S) {
     const v = venueOf(S), W = S.W;
     const h = club(W, S.sides[0].id), a = club(W, S.sides[1].id);
     const hc = { c1: h.c1, c2: h.c2 }, ac = { c1: a.c1, c2: a.c2 };
     const crowd = v.crowd === 'away' ? { home: ac, away: hc } : v.crowd === 'mixed' ? { home: hc, away: ac } : { home: hc, away: ac };
-    return { tod: S.env.tod, weather: S.env.weather, rain: S.env.rain, venue: { home: crowd.home, away: crowd.away, roof: v.roof }, venueName: v.name, neutral: v.crowd !== 'home' };
+    const att = attendanceOf(S);
+    return { tod: S.env.tod, weather: S.env.weather, rain: S.env.rain, dynamic: S.env.dynamic, venue: { home: crowd.home, away: crowd.away, stadium: v.def, attendance: att }, venueName: v.name, neutral: v.crowd !== 'home', importance: att, stadiumId: v.def.id };
   }
 
   // ---------- 3D ----------
@@ -208,10 +223,11 @@
       const fixed = S.ctx === 'career';
       const v = venueOf(S);
       return `<div class="ms-panel c"><header><b>Estádio</b>${close}</header>
-        ${fixed ? `<p class="ms-note">Na carreira o local é o do calendário: <b>${esc(v.name)}</b>. Você pode mudar horário e clima.</p>` : `<div class="ms-venues">${VENUES.map((x) => { const nm = x.id === 'home' ? club(W, S.sides[0].id).stadium || 'Estádio do mandante' : x.id === 'away' ? club(W, S.sides[1].id).stadium || 'Estádio do visitante' : x.name; return `<button class="ms-venue ${S.venue === x.id ? 'sel' : ''}" data-act="msVenue" data-v="${x.id}"><b>${esc(nm)}</b><small>${x.label}</small><i style="background:${x.roof}"></i></button>`; }).join('')}</div>`}
+        ${fixed ? `<p class="ms-note">Na carreira o local é o do calendário: <b>${esc(v.name)}</b>. Você pode mudar horário e clima.</p>` : `<div class="ms-venues">${venueList(S).map((x) => `<button class="ms-venue ${(S.venue || 'home') === x.id ? 'sel' : ''}" data-act="msVenue" data-v="${x.id}"><b>${esc(x.def.name)}</b><small>${esc(x.label)}${x.def.generic ? '' : ' · modelado'}</small><i style="background:${x.def.accent || x.def.roof.color}"></i></button>`).join('')}</div>`}
         <div class="ms-row2"><span>Horário</span><div class="seg">${TODS.map((t) => `<button class="seg-btn ${S.env.tod === t[0] ? 'sel' : ''}" data-act="msTod" data-v="${t[0]}">${t[1]}</button>`).join('')}</div></div>
+        <div class="ms-row2"><span>Mudança de clima</span><div class="seg"><button class="seg-btn ${S.env.dynamic ? 'sel' : ''}" data-act="msDyn" data-v="1">Durante o jogo</button><button class="seg-btn ${!S.env.dynamic ? 'sel' : ''}" data-act="msDyn" data-v="0">Fixo</button></div></div>
         <div class="ms-row2"><span>Clima</span><div class="seg">${WEATHERS.map((w, i) => `<button class="seg-btn ${S.env.weather === w[0] && (w[0] !== 'rain' || Math.abs(S.env.rain - w[1]) < 0.01) ? 'sel' : ''}" data-act="msWeather" data-v="${i}">${w[2]}</button>`).join('')}</div></div>
-        <p class="muted">O estádio usa a mesma estrutura 3D; mudam o nome no telão, a cor da cobertura e a torcida.</p></div>`;
+        <p class="muted">"Modelado" = arquitetura própria feita a partir das características do estádio real (aproximação, sem logotipos). Os demais clubes têm estádio gerado só para eles.</p></div>`;
     }
     if (P.kind === 'settings') {
       const s = FC.settings;
@@ -238,7 +254,7 @@
     return `<footer class="ms-bar">
       <button class="ms-opt" data-act="msPanel" data-v="stadium"><small>Estádio</small><b>${esc(v.name)}</b></button>
       <button class="ms-opt" data-act="msCycleTod"><small>Horário</small><b>${tod[1]}</b></button>
-      <button class="ms-opt" data-act="msCycleWeather"><small>Clima</small><b>${WEATHERS[Math.max(0, wi)][2]}</b></button>
+      <button class="ms-opt" data-act="msCycleWeather"><small>Clima${S.env.dynamic ? ' · muda' : ''}</small><b>${WEATHERS[Math.max(0, wi)][2]}</b></button>
       <button class="ms-opt" data-act="msCycleSet" data-k="difficulty"><small>Dificuldade</small><b>${['Fácil', 'Normal', 'Difícil'][s.difficulty] || 'Normal'}</b></button>
       <button class="ms-opt" data-act="msCycleSet" data-k="matchMinutes"><small>Duração</small><b>${s.matchMinutes || 6} min</b></button>
       ${ctl}
@@ -341,6 +357,7 @@
       msKitColor(el) { const S = ms(), sd = S.sides[S.panel.side]; sd.kitAuto = false; sd.custom = Object.assign({}, sd.custom || {}, { [el.dataset.part]: el.dataset.c }); UI.refresh(); },
       msKitReset() { const S = ms(); S.sides[S.panel.side].custom = null; UI.refresh(); },
       msTurn() { const P = ms().panel; P.back = !P.back; UI.refresh(); },
+      msDyn(el) { const S = ms(); S.env.dynamic = el.dataset.v === '1'; UI.msEnv = S.env; UI.refresh(); },
       msVenue(el) { ms().venue = el.dataset.v; UI.refresh(); },
       msTod(el) { const S = ms(); S.env.tod = el.dataset.v; UI.msEnv = S.env; UI.refresh(); },
       msWeather(el) { const S = ms(), w = WEATHERS[+el.dataset.v]; S.env.weather = w[0]; S.env.rain = w[1]; UI.msEnv = S.env; UI.refresh(); },
@@ -531,5 +548,5 @@
     }
   };
 
-  FC.MatchSetup = { open, VENUES, Tour, kitOf };
+  FC.MatchSetup = { open, venueList, Tour, kitOf, envOf };
 })(window.FC = window.FC || {});

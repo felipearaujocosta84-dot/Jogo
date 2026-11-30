@@ -92,6 +92,13 @@
   const blend = (y, y0, y1, a, b) => { const t = U.clamp((y0 - y) / ((y0 - y1) || 1), 0, 1); return t <= 0 ? [[a, 1]] : t >= 1 ? [[b, 1]] : [[a, 1 - t], [b, t]]; };
 
   const BodyMesh = {
+    // uniformes e pele molhados: cores mais escuras e brilho especular
+    setWet(scene, wet) {
+      const m = BodyMesh.material(scene);
+      const d = 1 - 0.2 * wet, sp = 0.06 + 0.3 * wet;
+      m.diffuseColor = new BABYLON.Color3(d, d, d);
+      m.specularColor = new BABYLON.Color3(sp, sp, sp); m.specularPower = 64 - 36 * wet;
+    },
     material(scene) {
       if (mat && !mat._disposed) return mat;
       mat = new BABYLON.StandardMaterial('bodyMat', scene);

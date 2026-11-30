@@ -587,3 +587,49 @@ label.inline { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
   .ms-panel { top: 50px; bottom: 62px; }
   .ml-grid { top: 50px; bottom: 64px; }
 }
+
+/* ================= v6.0 · premiações, cerimônia e galeria ================= */
+.aw-ic { width: 22px; height: 22px; flex: none; fill: none; stroke: #ffd25a; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.aw-years { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+.aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.aw-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px; }
+.aw-card.major { border-color: rgba(255,210,90,.45); background: linear-gradient(160deg, rgba(255,210,90,.1), rgba(255,255,255,.03)); }
+.aw-card header { display: flex; align-items: center; gap: 8px; font-family: var(--fh); font-size: 16px; text-transform: uppercase; }
+.aw-win { margin: 6px 0; display: flex; flex-direction: column; } .aw-win b { font-size: 17px; color: #ffd25a; } .aw-win small { font-size: 11px; opacity: .8; }
+.aw-win.me b, .aw-noms li.me b { color: #5ff08f; }
+.aw-noms { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.aw-noms li { display: grid; grid-template-columns: 22px 1fr auto; column-gap: 6px; padding: 2px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.aw-noms li small { grid-column: 2; opacity: .6; font-size: 10.5px; } .aw-noms li i { grid-row: 1; grid-column: 3; font-style: normal; opacity: .7; }
+.aw-vot { font-size: 10.5px; opacity: .55; margin: 6px 0 0; }
+.aw-se ul { margin: 4px 0 8px; padding-left: 18px; } .aw-se .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.gal-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ui.screen-ceremony, .ui.screen-trophyRoom { background: transparent; padding: 0; overflow: hidden; }
+.cer { position: absolute; inset: 0; color: #fff; pointer-events: none; }
+.cer button { pointer-events: auto; }
+.cer-top { position: absolute; top: max(8px, var(--st)); left: max(10px, var(--sl)); right: max(10px, var(--sr)); display: flex; align-items: center; gap: 10px; }
+.cer-badge { font-family: var(--fh); letter-spacing: 3px; color: #ffd25a; font-size: 14px; }
+.cer-btns { margin-left: auto; display: flex; gap: 6px; }
+.cer-box { position: absolute; right: max(12px, var(--sr)); bottom: max(12px, var(--sb)); width: min(400px, 48%); text-align: left; }
+.cer-box > div { padding: 10px 16px; border-radius: 12px; background: linear-gradient(180deg, rgba(10,8,20,.78), rgba(10,8,20,.9)); border: 1px solid rgba(255,210,90,.35); display: flex; flex-direction: column; gap: 2px; animation: cerIn .35s ease-out; }
+@keyframes cerIn { from { opacity: 0; transform: translateY(12px); } }
+.cer-box small { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #ffd25a; }
+.cer-box b { font-family: var(--fh); font-size: clamp(18px, 3vw, 26px); text-transform: uppercase; line-height: 1.05; }
+.cer-box span { font-size: 12.5px; opacity: .9; }
+.cer-title { align-items: center; } .cer-title .aw-ic { width: 34px; height: 34px; }
+.cer-sus { font-family: var(--fh); font-size: 26px; letter-spacing: 1px; animation: cerPulse 1s ease-in-out infinite !important; }
+@keyframes cerPulse { 50% { opacity: .55; } }
+.cer-win b { color: #ffd25a; font-size: clamp(22px, 3.8vw, 34px); } .cer-win em { font-style: normal; color: #5ff08f; font-weight: 900; letter-spacing: 2px; }
+.cer-you { color: #5ff08f; }
+.cer-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.cer-flash.on { animation: cerFl .25s ease-out; }
+@keyframes cerFl { 0% { opacity: .55; } 100% { opacity: 0; } }
+.gal { position: absolute; inset: 0; color: #fff; }
+.gal-list { position: absolute; left: max(10px, var(--sl)); top: 54px; bottom: 10px; width: min(250px, 30%); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.gal-it { display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: rgba(10,10,20,.7); color: #fff; }
+.gal-it.sel { border-color: #ffd25a; background: rgba(255,210,90,.15); }
+.gal-it span { display: flex; flex-direction: column; min-width: 0; } .gal-it b { font-size: 13px; } .gal-it small { font-size: 10.5px; opacity: .7; }
+.gal-side { position: absolute; right: max(10px, var(--sr)); top: 54px; bottom: 10px; width: min(270px, 32%); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.gal-side .card { background: rgba(10,10,20,.78); margin: 0; }
+.gal-sel { display: flex; flex-direction: column; gap: 2px; } .gal-sel b { font-family: var(--fh); font-size: 18px; color: #ffd25a; } .gal-sel p { font-size: 12px; margin: 4px 0 0; }
+.gal-noms { list-style: none; padding: 0; margin: 0; font-size: 12px; } .gal-noms li { display: flex; flex-direction: column; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.gal-noms li.won b { color: #ffd25a; } .gal-noms small { opacity: .65; }

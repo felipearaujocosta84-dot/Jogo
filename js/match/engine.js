@@ -77,6 +77,12 @@
       this.rng = FC.makeRng(opts.seed || (Date.now() & 0xffffff));
       this.diff = opts.difficulty == null ? 1 : opts.difficulty;
       this.halfReal = Math.max(60, opts.halfSeconds || 180);
+      // clima e gramado (v6.0): umidade 0-1 afeta bola, aderência, carrinhos, domínio e goleiros
+      this.weather = opts.weather || null;
+      this.wet = this.weather ? this.weather.wet : (opts.wet || 0);
+      this.puddles = [];
+      { const r = FC.makeRng((opts.seed || 1) * 7 + 3), n = 4 + Math.floor(r() * 4);
+        for (let i = 0; i < n; i++) this.puddles.push({ x: (r() - 0.5) * 90, z: (r() - 0.5) * 56, r: 1.6 + r() * 2.4 }); }
       this.timeScale = 2700 / this.halfReal;
       this.time = 0; // tempo real de simulação (s)
       this.clock = (opts.startMinute || 0) * 60; // tempo de jogo (s)
@@ -245,6 +251,7 @@
       const gdt = dt * this.timeScale;
       if (this.state === 'play' || this.state === 'restart') {
         this.clock += gdt;
+        if (this.weather) { const ch = FC.Weather.step(this.weather, gdt); this.wet = this.weather.wet; if (ch) this.emit('weather', { kind: ch, wet: Math.round(this.wet * 100) }); }
         this.checkClock();
         if (this.state !== 'play' && this.state !== 'restart') return;
       }
@@ -270,6 +277,13 @@
         this.finish();
       } else if (this.half === 2 && this.clock >= end2 + 120) this.finish();
       else if (this.half === 1 && this.clock >= end1 + 120) { this.state = 'halftime'; this.clock = 2700; this.emit('whistle', { kind: 'half' }); this.emit('halftime'); }
+    }
+    // fator de poça no ponto (0 = sem poça; só aparecem com gramado bem molhado)
+    puddleAt(x, z) {
+      if (this.wet < 0.55) return 0;
+      const k = (this.wet - 0.55) / 0.45;
+      for (const q of this.puddles) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) return k * (1 - d / q.r * 0.5); }
+      return 0;
     }
     dangerous() { const b = this.ball; return Math.abs(b.x) > P.HL - 20 && (b.shot || hyp(b.vx, b.vz) > 12); }
 
@@ -1103,7 +1117,7 @@
         if (curl) { const T = dist / speed; aimZ = az - side * 0.5 * curl * T * T * 0.8; }
         this.launchTo(b, gx + t.dir * 0.3, ay, aimZ, k.chip ? Math.min(speed, 12 + p.a.sho * 0.05) : speed);
         if (curl) b.curve = side * curl * t.dir;
-        b.shot = { team: t.idx, by: p, t: this.time, speed, resolved: false, penalty: k.restart === 'penalty' };
+        b.shot = { team: t.idx, by: p, t: this.time, speed, resolved: false, penalty: k.restart === 'penalty', sx: p.x, sz: p.z, kind: isHeader ? 'header' : b.y > 0.45 ? 'volley' : 'shot' };
         p.st.shots++; t.st.shots++;
         if (Math.abs(az) < P.GW && ay < P.GH) { p.st.onT++; t.st.onT++; b.shot.onTarget = true; }
         return;
@@ -1205,7 +1219,8 @@
       p.st.tackles++;
       if (slide) {
         const dx = b.x - p.x, dz = b.z - p.z, d = hyp(dx, dz) || 1;
-        p.vx = dx / d * 7.5; p.vz = dz / d * 7.5; p.fx = dx / d; p.fz = dz / d; p.slideUntil = this.time + 0.55;
+        const sv = 7.5 * (1 + 0.12 * this.wet);
+        p.vx = dx / d * sv; p.vz = dz / d * sv; p.fx = dx / d; p.fz = dz / d; p.slideUntil = this.time + 0.55 * (1 + 0.45 * this.wet);
         p.stun = 0.9;
       }
       if (!c || c.tIdx === p.tIdx) {
@@ -1505,7 +1520,8 @@
           continue;
         }
         if (p.slideUntil && this.time < p.slideUntil) {
-          p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= 0.96; p.vz *= 0.96; p.speed = hyp(p.vx, p.vz);
+          const keep = 0.96 + 0.025 * this.wet;
+          p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= keep; p.vz *= keep; p.speed = hyp(p.vx, p.vz);
           this.slideContact(p);
           continue;
         }
@@ -1524,7 +1540,19 @@
         if (p.hasBall && !human) { ux = p.dribDirX; uz = p.dribDirZ; const l = hyp(ux, uz) || 1; ux /= l; uz /= l; if (d < 0.2) want = 0; else want = p.maxSpeed(p.sprint); }
         if (this.state === 'intro' && this.stateT < 2.5) { ux = 0; uz = 1; }
         const tvx = ux * want, tvz = uz * want;
-        const acc = (p.hasBall ? 7 : 8) + p.a.pac * 0.04;
+        let acc = (p.hasBall ? 7 : 8) + p.a.pac * 0.04;
+        if (this.wet > 0.05 && p.speed > 3 && want > 0.5) {
+          // aderência: mudança brusca de direção em velocidade perde força no molhado
+          const cosA = (p.vx * tvx + p.vz * tvz) / (p.speed * want);
+          if (cosA < 0.6) {
+            acc *= 1 - 0.38 * this.wet * Math.min(1, (0.6 - cosA) / 1.2);
+            if (this.state === 'play' && cosA < 0.15 && p.speed > 4.8 && !p.anim && this.time > (p.slipCd || 0)) {
+              p.slipCd = this.time + 1.6;
+              this.trySlip(p, cosA);
+              if (p.stun > 0) continue;
+            }
+          }
+        }
         let ddx = tvx - p.vx, ddz = tvz - p.vz;
         const dl = hyp(ddx, ddz), maxD = acc * dt;
         if (dl > maxD) { ddx *= maxD / dl; ddz *= maxD / dl; }
@@ -1564,6 +1592,23 @@
           a.x -= nx * push * wa; a.z -= nz * push * wa; c.x += nx * push * wc; c.z += nz * push * wc;
         }
       }
+    }
+
+    // escorregão: depende da umidade, velocidade, ângulo da virada, cansaço e habilidade (drible/físico)
+    trySlip(p, cosA) {
+      const skill = (p.a.dri * 0.55 + p.a.phy * 0.45) / 100;
+      const tired = 1 - p.stamina;
+      const chance = this.wet * 0.017 * U.clamp((p.speed - 4.5) / 3.5, 0, 1.2) * (0.6 + (0.15 - cosA) * 0.6) * U.clamp(1.35 - skill, 0.35, 1) * (0.75 + tired * 1.4);
+      if (this.rng() >= chance) return false;
+      const b = this.ball;
+      p.stun = 0.95 + this.rng() * 0.4; p.anim = { type: 'slip', t: 0, dur: 1.15, side: this.rng() < 0.5 ? 1 : -1 };
+      p.vx *= 0.45; p.vz *= 0.45; p.st.slips = (p.st.slips || 0) + 1;
+      if (b.owner === p && !b.hold) {
+        b.owner = null; b.vx = p.vx * 1.4 + this.rng.range(-1, 1); b.vz = p.vz * 1.4 + this.rng.range(-1, 1); b.vy = 0;
+        b.last = p; b.lastTeam = p.tIdx; b.kickT = this.time; b.receiver = null; b.passer = null; p.ctrlCd = this.time + 1;
+      }
+      this.emit('slip', { pid: p.id, name: p.name, side: p.tIdx, user: p.isUser });
+      return true;
     }
 
     slideContact(p) {
@@ -1621,14 +1666,23 @@
         }
       } else {
         const s = hyp(b.vx, b.vz);
-        if (s > 0) { const ns = Math.max(0, s - (ROLL_C + ROLL_A * s) * dt); b.vx *= ns / s; b.vz *= ns / s; }
+        if (s > 0) {
+          // gramado molhado: a bola desliza mais rápido; dentro de poça ela freia de repente
+          const fr = this.wet > 0 ? (1 - 0.2 * this.wet) * (1 + 3.2 * this.puddleAt(b.x, b.z)) : 1;
+          const ns = Math.max(0, s - (ROLL_C + ROLL_A * s) * fr * dt); b.vx *= ns / s; b.vz *= ns / s;
+        }
         b.curve = 0;
       }
       const px = b.x;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
       if (b.y < BR) {
         b.y = BR;
-        if (b.vy < -1.4) { b.vy = -b.vy * 0.52; b.vx *= 0.84; b.vz *= 0.84; this.emit('bounce'); }
+        if (b.vy < -1.4) {
+          // molhado: quica mais baixo e escorrega para a frente (perde menos velocidade horizontal)
+          const w = this.wet, pd = w > 0 ? this.puddleAt(b.x, b.z) : 0;
+          b.vy = -b.vy * 0.52 * (1 - 0.2 * w) * (1 - 0.5 * pd); const keep = Math.min(0.95, 0.84 + 0.09 * w) * (1 - 0.4 * pd); b.vx *= keep; b.vz *= keep;
+          this.emit('bounce', { splash: w > 0.25 ? w : 0 });
+        }
         else b.vy = 0;
       }
       this.postCollisions();
@@ -1709,7 +1763,7 @@
       const skill = g.a.gk / 100;
       const react = 0.32 - g.a.gk * 0.002;
       const avail = Math.max(0, this.time - b.shot.t - react);
-      let reach = 0.6 + Math.min(1.15 + g.a.gk * 0.017, avail * 5.5);
+      let reach = (0.6 + Math.min(1.15 + g.a.gk * 0.017, avail * 5.5)) * (1 - 0.06 * this.wet);
       if (b.shot.penalty) reach = 0.6 + (Math.sign(pz - g.z) === b.shot.guess ? 1.0 + g.a.gk * 0.012 : 0);
       if (dz > reach || py > 2.62) return;
       const speed = Math.hypot(b.vx, b.vz, b.vy);
@@ -1720,7 +1774,7 @@
       if (this.rng() >= p) return;
       g.st.saves++; def.st.saves++;
       this.offside = null;
-      if (speed < 21 && this.rng() < skill * 0.85 && py < 2.3 && !b.shot.penalty) {
+      if (speed < 21 && this.rng() < skill * 0.85 * (1 - 0.4 * this.wet) && py < 2.3 && !b.shot.penalty) {
         b.owner = g; b.hold = true; b.vx = b.vy = b.vz = 0; b.last = g; b.lastTeam = def.idx; g.receiveT = this.time; b.shot = null; b.receiver = null;
         this.emit('save', { pid: g.id, catch: true });
       } else {
@@ -1746,7 +1800,9 @@
         else if (!own) { const lp = this.lastPass[scoring.idx]; if (lp && lp.p !== scorer && this.time - lp.t < 8) assist = lp.p; }
         if (scorer && !own) { scorer.st.goals++; }
         if (assist) assist.st.assists++;
-        this.log.push({ type: 'goal', side: scoring.idx, pid: own ? null : scorer && scorer.id, name: scorer ? scorer.name : '', assist: assist ? assist.id : null, assistName: assist ? assist.name : '', min: this.minute(), own });
+        const sh = b.shot && b.shot.by === scorer ? b.shot : null;
+        const gdist = sh ? Math.round(hyp(sh.sx - sx * P.HL, sh.sz) * 10) / 10 : null;
+        this.log.push({ type: 'goal', side: scoring.idx, pid: own ? null : scorer && scorer.id, name: scorer ? scorer.name : '', assist: assist ? assist.id : null, assistName: assist ? assist.name : '', min: this.minute(), own, dist: gdist, kind: sh ? (sh.penalty ? 'penalty' : sh.kind) : null });
         b.inNet = true; b.shot = null;
         this.state = 'goal'; this.stateT = 0;
         this.emit('goal', { side: scoring.idx, name: scorer ? scorer.name : '', own, user: scorer && scorer.isUser, scorerId: scorer && scorer.id });
@@ -1811,6 +1867,23 @@
           b.last = p; b.lastTeam = p.tIdx; b.shot = null; b.kickT = this.time; this.offside = null;
           p.ctrlCd = this.time + 0.3; p.anim = { type: 'block', t: 0, dur: 0.5 }; this.emit('block', { pid: p.id });
           return;
+        }
+        if (this.wet > 0.2 && sp > 6 && !b.hold && b.lastTeam !== p.tIdx || this.wet > 0.2 && sp > 9 && !b.hold && !p.isGK) {
+          // bola molhada: escapa no domínio (jogador) ou espirra da mão (goleiro)
+          const gkSpill = p.isGK && this.inOwnBox(p.team, b.x, b.z);
+          const pr = gkSpill ? this.wet * 0.3 * (1.1 - p.a.gk / 100) * U.clamp((sp - 6) / 14, 0, 1)
+            : this.wet * 0.2 * U.clamp(1.15 - p.a.dri / 100, 0.15, 1) * U.clamp((sp - 6) / 10, 0, 1);
+          if (!p.isGK || gkSpill) if (this.rng() < pr) {
+            const keep = gkSpill ? -this.rng.range(0.15, 0.3) : this.rng.range(0.35, 0.55);
+            b.vx = b.vx * keep + this.rng.range(-1.5, 1.5); b.vz = b.vz * keep + this.rng.range(-2, 2); b.vy = gkSpill ? this.rng.range(0.5, 2) : 0;
+            b.last = p; b.lastTeam = p.tIdx; b.kickT = this.time; b.receiver = null; b.passer = null; b.shot = null;
+            p.ctrlCd = this.time + 0.45;
+            p.anim = gkSpill ? { type: 'save2', t: 0, dur: 0.8, side: 1 } : { type: 'stretch', t: 0, dur: 0.45, side: this.rng() < 0.5 ? 1 : -1 };
+            p.st.badTouch = (p.st.badTouch || 0) + 1;
+            if (gkSpill) { p.st.saves++; p.team.st.saves++; this.emit('save', { pid: p.id, catch: false, spill: true }); }
+            else this.emit('badTouch', { pid: p.id, name: p.name });
+            return;
+          }
         }
         if (p.isGK && this.inOwnBox(p.team, b.x, b.z) && (b.y > 0.5 || sp > 6) && b.lastTeam !== p.tIdx) {
           b.hold = true; this.emit('save', { pid: p.id, catch: true });
@@ -1911,11 +1984,14 @@
     result(lineups) {
       const res = { hg: this.score[0], ag: this.score[1], events: [], cards: [], injuries: [], ratings: this.ratings(), lineups, subs: [this.teams[0].subs.slice(), this.teams[1].subs.slice()], stats: this.teamStats() };
       for (const e of this.log) {
-        if (e.type === 'goal') res.events.push({ type: 'goal', side: e.side, pid: e.pid, assist: e.assist, min: e.min, own: e.own });
+        if (e.type === 'goal') res.events.push({ type: 'goal', side: e.side, pid: e.pid, assist: e.assist, min: e.min, own: e.own, dist: e.kind === 'penalty' ? null : e.dist, kind: e.kind });
         else if (e.type === 'card') res.cards.push({ side: e.side, pid: e.pid, type: e.card });
         else if (e.type === 'injury') res.injuries.push({ side: e.side, pid: e.pid, weeks: e.weeks });
       }
       if (this.pen) res.pen = this.pen.winner;
+      // números individuais para o banco de estatísticas (defesas, desarmes, interceptações)
+      res.pst = {};
+      for (const s of this.allPlayersStats()) res.pst[s.id] = { sv: s.st.saves, tk: s.st.tackleOk, it: s.st.inter };
       return res;
     }
 

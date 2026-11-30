@@ -464,6 +464,18 @@
             N.shL.rotation.x = -1.4 * e; N.shR.rotation.x = -1.4 * e; N.knL.rotation.x = 0.4 * e; N.knR.rotation.x = 0.6 * e;
             break;
           }
+          case 'slip': {   // escorregão no gramado molhado: pé escapa, cai sentado e levanta
+            const e = ease(Math.min(1, u * 4)) * (1 - ease((u - 0.62) / 0.38));
+            const sd = an.side || 1;
+            r.root.rotation.x = -1.05 * e; r.root.rotation.z = 0.12 * sd * e;
+            offY = -0.05 * e;
+            N.hiL.rotation.x = -1.15 * e * (sd > 0 ? 1 : 0.7); N.hiR.rotation.x = -1.15 * e * (sd > 0 ? 0.7 : 1);
+            N.knL.rotation.x = 0.5 * e; N.knR.rotation.x = 0.35 * e;
+            N.shL.rotation.set(-0.5 * e, 0, -1.25 * e); N.shR.rotation.set(-0.5 * e, 0, 1.25 * e);
+            N.elL.rotation.x = -0.4 * e; N.elR.rotation.x = -0.4 * e;
+            N.spine.rotation.x = 0.35 * e; N.neck.rotation.x = 0.4 * e;
+            break;
+          }
           default: {
             const o = FC.AnimLib ? FC.AnimLib.action(r, N, an, u, st, a) : null;
             if (o) {

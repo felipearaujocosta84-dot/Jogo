@@ -1,6 +1,8 @@
-# FOOTBALL CAREER 3D — versão 5.0 beta
+# FOOTBALL CAREER 3D — versão 6.0 beta
 
 Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+
+**Novo na 6.0:** estádios com arquitetura própria (12 estádios reais modelados por parâmetros + um estádio gerado para cada outro clube), torcida 3D com bandeiras, bandeirão, mosaico, palmas, comemoração e cânticos, clima dinâmico com 6 tipos (até tempestade com raios) que muda durante o jogo, umidade do gramado de 0 a 100% que altera a física, 21 premiações mundiais com votação simulada, cerimônia 3D, galeria de troféus, recordes e notícias (seção 3c).
 
 **Novo na 5.0:** tela cinematográfica de seleção de clubes antes de cada partida (seção 3b): estádio 3D ao fundo com telão, dois jogadores 3D do elenco (mandante à esquerda, visitante à direita) com poses de apresentação e respiração, troca independente de clube por país, liga, busca e lista, uniformes principal/reserva/terceiro com cores e número personalizáveis, estádio, horário (dia/tarde/noite) e clima (sol, nublado, chuva fraca/média/forte), ajustes da partida, e a tela seguinte com escalações, banco, capitão e estratégia. Também: modo **Torneio** (mata-mata com 8 clubes) e **narração em texto** durante a partida.
 
@@ -102,6 +104,25 @@ Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pression
 - **Carreira:** os clubes ficam travados (o confronto vem do calendário) e o estádio é o do jogo. Treinador edita escalação e tática (fica salvo no clube); jogador só vê a escalação definida pelo técnico. Horário, clima e uniformes podem ser escolhidos.
 - **Torneio:** escolha o seu clube; entram mais 7 da primeira divisão com nível parecido. Quartas, semifinal e final em campo neutro, empate vai para os pênaltis. Os outros jogos são simulados; você pode jogar em 3D ou simular a sua partida.
 
+## 3c. Estádios, clima e premiações (6.0)
+**Estádios** (`js/data/stadiums.js` + construtor em `js/render/stadium.js`)
+- Cada estádio é descrito por parâmetros: forma do anel (retangular, cantos abertos/fechados, oval), distância do gramado, perfil de cada arquibancada (número de anéis, profundidade, inclinação, camarotes, balanço do anel de cima), cobertura (anel contínuo, balanço, membrana, transparência, ondulação), fachada (almofadas iluminadas, lâminas de aço, vidro, tijolo, painéis, nervuras de concreto), telões (anel 360°, atrás dos gols, nos cantos), refletores (na cobertura ou em torres), pista de atletismo, corte do gramado e elementos próprios (torres, arcos, treliças, cabos).
+- **Modelados (aproximações a partir de características públicas, sem logotipos nem modelos licenciados):** Santiago Bernabéu, Anfield, Allianz Arena, Parc des Princes, Emirates Stadium, MHPArena, Stade Louis II, Estadio Carlos Tartiere, Estádio Municipal do Legia Varsóvia, Portman Road, MKM Stadium e CBS Arena. Ficam ligados aos clubes (Real Madrid, Liverpool, Bayern, PSG, Arsenal, Stuttgart, Monaco, Real Oviedo, Ipswich, Hull, Coventry). O Legia não está no banco (não há liga polonesa), então o estádio aparece só como opção no amistoso.
+- **Genéricos:** todos os outros clubes recebem um estádio gerado só para eles (tamanho pela força/divisão do clube, forma, anéis, cobertura, fachada e cores diferentes); não é o mesmo estádio com outra textura.
+- Para adicionar estádios: copie um bloco em `js/data/stadiums.js` e coloque o id do clube em `clubs`.
+- Otimização: um estádio por vez, montado sob demanda (50–140 ms), peças estáticas unidas por material, menos amostras e sem detalhes finos em qualidade Baixa; a parte alta da arquibancada principal some quando a câmera está dentro dela.
+
+**Torcida** (`js/render/crowd.js`): torcedores 3D nas primeiras fileiras (500 / 1.400 / 2.800 conforme a qualidade, desenhados em 3 chamadas com instâncias), o resto da arquibancada continua em textura. Comemoração pulando no gol, braços para cima na chance perdida, palmas rítmicas com cântico sintetizado, bandeiras balançando, bandeirão em jogos importantes e mosaico no início de jogos decisivos. O público e a frequência dos cânticos variam com a importância do jogo (amistoso, liga, mata-mata, final).
+
+**Clima** (`js/game/weather.js`): céu limpo, nublado, chuva fraca, moderada, forte e tempestade (raios e trovões). Com "Mudança de clima: durante o jogo", a chuva começa, aumenta, diminui e para. A umidade do gramado vai de 0 a 100%: sobe conforme a intensidade e a duração da chuva e seca devagar. Visual: partículas de chuva (inclinadas na tempestade), gramado mais escuro e brilhante, poças com brilho, respingos nos pés e no quique da bola, uniformes e pele mais escuros e brilhantes, céu, nuvens, neblina e luz adaptados.
+
+**Física do gramado molhado** (`js/match/engine.js`): a bola desliza mais e freia nas poças, quica mais baixo e escorrega para a frente; mudança brusca de direção perde aderência; escorregões só em viradas bruscas em velocidade, com chance que depende da umidade, velocidade, ângulo, cansaço e habilidade (cerca de 2–3 por jogo com o gramado encharcado, nenhum no seco); carrinhos vão mais longe; o domínio fica mais difícil; goleiros encaixam menos e soltam mais bolas. Sem chuva a física é a mesma de antes (testado).
+
+**Premiações** (`js/game/awards.js`): o jogo agora registra minutos, gols decisivos, defesas, jogos sem sofrer gols, desarmes, interceptações, números em Champions, Libertadores e Copa do Mundo e candidatos a gol do ano. No fim da temporada saem 21 prêmios: Bola de Ouro, The Best, Golden Boy, Troféu Kopa, Troféu Yashin, Chuteira de Ouro, Melhor jogador da temporada, melhor atacante, meio-campista, defensor e goleiro, melhor jovem, melhor assistente, melhor jogador de cada liga, melhor da Champions, da Libertadores e da Copa do Mundo, gol do ano, treinador do ano, clube do ano e escolha da torcida. Cada um tem critério próprio e, quando faz sentido, votação simulada (jornalistas de 100 países, técnicos, capitães, ex-vencedores, torcedores), cada eleitor com gosto e preferência de nacionalidade diferentes. O overall pesa pouco.
+- **Cerimônia 3D:** palco com telão, refletores, plateia, apresentador, indicados (o seu jogador sobe ao palco quando indicado), suspense, anúncio, caminhada do vencedor, entrega do troféu, fotos com flashes, confete e notícia. Se você vence, ergue o troféu acima da cabeça (os outros vencedores seguram no peito).
+- **Galeria:** aba Carreira → "Galeria de troféus 3D" (pedestais com os troféus, recordes pessoais, histórico de indicações), "Premiações mundiais" (todos os prêmios por ano com indicados, pontos e critério) e "Galeria do clube". Funciona para jogador, treinador e clube.
+- **Notícias:** as manchetes usam os números reais da temporada simulada.
+
 ## 4. O que está implementado de verdade nesta versão
 
 **Partida 3D 11 contra 11**
@@ -166,6 +187,9 @@ Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pression
 - Transferências do jogador do usuário para outra liga acontecem ao fim da temporada.
 - Os gráficos não foram ajustados olhando a tela de um celular real: o motor 3D foi verificado por testes automáticos de código, mas o visual (iluminação, proporções, animações) precisa ser conferido por você no aparelho.
 
+- **Estádios (6.0):** os estádios reais são aproximações procedurais (formato, anéis, cobertura, fachada e telões), não réplicas fotográficas nem modelos licenciados; não há logotipos. Túnel e bancos usam o mesmo desenho em todos. Reflexos no gramado molhado são brilho especular e poças brilhantes (não há espelhamento em tempo real, que pesaria demais no celular).
+- **Torcida (6.0):** só as primeiras fileiras são pessoas 3D (bonecos simples); o resto é textura. Cânticos são sons sintetizados (sem gravações reais).
+- **Premiações (6.0):** não há futebol feminino no banco, então as versões femininas dos prêmios ainda não se aplicam. Minutos são estimados (titular 90, reserva 25). Em partidas simuladas, defesas, desarmes e interceptações são estimados pelo simulador; nas partidas jogadas em 3D são os números reais. Gols do ano de partidas simuladas têm o tipo do gol gerado pelo simulador; os jogados em 3D usam a distância real do chute. Quando os participantes de uma competição não têm elenco carregado (por exemplo, Libertadores numa carreira na Europa), o melhor jogador é uma estimativa a partir do campeão e isso aparece escrito.
 - **Seleção de clubes (5.0):** os 6 estádios usam a mesma estrutura 3D — mudam o nome no telão, a cor da cobertura e a torcida; não são réplicas de estádios reais. O telão mostra siglas e cores (sem escudos oficiais). A narração é só em texto (sem voz gravada). Escudos são distintivos genéricos (o editor de escudo continua disponível). Os jogadores em destaque usam o corpo feito em código; com um GLB realista eles passam a usar esse modelo.
 
 ## 6. Arquivos externos opcionais
@@ -185,6 +209,7 @@ Edite `assets/config.js` depois de colocar os arquivos:
 
 ## 8. Como testar
 - Testes automáticos (precisa Node.js): `npm run testar` — confere o banco mundial (ligas, clubes, duplicados), simula 3 temporadas de carreira de jogador e 2 de treinador no mundo real com todas as competições (cada uma precisa terminar com campeão), o mundo fictício, a migração de saves antigos, salvamento/carregamento compacto, 7 partidas completas, os controles touch em partida real (vários dedos, corrida, sprint, passe e chute em movimento, troca ataque/defesa, pressão, cobertura, carrinho, troca de jogador, drible e 5 tamanhos de tela — `tests/e2e_controles.js`) e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
+- Testes da 6.0: `tests/test_weather.js` (umidade, clima dinâmico, atrito, poças, quique, escorregões, carrinhos, domínio) e `tests/test_awards.js` (estatísticas, 21 prêmios, critérios, votação, notícias, histórico e salvamento) rodam no `npm run testar`; no navegador, `tests/e2e_premios.js` (12 estádios, cerimônia, usuário erguendo o troféu, galeria, recarga do save).
 - Testes da tela de seleção: `tests/e2e_selecao.js` (troca independente de clubes, busca, uniformes no 3D, estádio, horário, chuva, ajustes, escalação, capitão, tática, início da partida e carreira de jogador travada) e `tests/e2e_torneio.js` (chave, chuva na partida e campeão).
 - Teste manual sugerido: Partida rápida → (escolher clubes e uniformes) → PRÓXIMO → INICIAR PARTIDA → Pular entrada → mover, passar, chutar, trocar câmera, pausar, fazer substituição → intervalo → fim de jogo. Depois: Nova carreira de jogador → Avançar → Jogar partida 3D → Continuar → fechar o navegador → Continuar carreira.
 

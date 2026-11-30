@@ -24,7 +24,7 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - name: Testes automáticos
-        run: node tests/test_career.js && node tests/test_passes.js && node tests/test_match.js
+        run: node tests/test_career.js && node tests/test_passes.js && node tests/test_match.js && node tests/test_weather.js && node tests/test_awards.js
       - name: Instalar Capacitor
         run: npm install --no-audit --no-fund
       - name: Preparar jogo offline (www + Babylon.js local)
