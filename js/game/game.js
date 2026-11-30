@@ -22,7 +22,7 @@
         autoSwitch: s.autoSwitch, passAssist: s.passAssist == null ? 1 : s.passAssist, manualSubsSide: o.manualSubsSide, manualSubs: o.manualSubs, intro: !o.startMinute
       });
       this.match = m;
-      FC.View.startMatch(m, o.teams);
+      FC.View.startMatch(m, o.teams, o.env);
       FC.View.camMode = o.camMode != null ? o.camMode : (s.camera || 0);
       this.buildHud();
       FC.Controls.show(m.human.mode !== 'none', s.controlsScale);
@@ -47,6 +47,7 @@
         </div>
         <canvas id="radar" width="168" height="110"></canvas>
         <div class="hmsg" id="hmsg"></div>
+        <div class="hnarr" id="hnarr"></div>
         <div class="hhint" id="hhint"></div>
         <div class="hplayer" id="hplayer"><span id="hpname"></span><div class="stam"><div id="hpstam"></div></div></div>
         <button class="hskip" id="hskip">Pular entrada</button>
@@ -95,15 +96,40 @@
         FC.Controls.setContext({ hasBall: !!(p && p.hasBall), teamHasBall, looseOurs, wide, playerMode: m.human.mode === 'player',
           restart: m.state === 'restart' && m.restart && m.restart.taker === p ? m.restart.type : (m.state === 'restart' && m.restart && m.restart.team === side ? 'wait' : null) });
       }
-      m.update(dt);
+      m.update(dt * (FC.settings.gameSpeed || 1));
       for (const e of m.drain()) this.onEvent(e);
       this.updateHud(dt);
       if (m.state === 'halftime' && !this.htShown) { this.htShown = true; this.showHalftime(); }
       if (m.state === 'fulltime' && !this.ended) this.finish();
     },
 
+    // narração em texto (sem voz): frases curtas no rodapé da tela
+    narrate(e) {
+      if (!FC.settings.narration) return;
+      const t = this.opts.teams, tn = (s) => (t[s] ? t[s].name : '');
+      const pick = (a) => a[(Math.random() * a.length) | 0];
+      let txt = null;
+      switch (e.type) {
+        case 'goal': txt = pick(['Que gol! ', 'É gol! ', 'Balançou a rede! ']) + (e.name ? e.name + (e.own ? ', contra,' : '') + ' marca' : 'Gol') + (e.own ? '.' : ' para o ' + tn(e.side) + '.'); break;
+        case 'save': txt = pick(['Grande defesa do goleiro!', 'O goleiro aparece bem!', 'Defesaça!']); break;
+        case 'post': txt = pick(['Na trave! Por muito pouco!', 'Explodiu no poste!']); break;
+        case 'penalty': txt = 'Pênalti marcado! Momento decisivo.'; break;
+        case 'card': txt = e.card === 'Y' ? 'Cartão amarelo para ' + e.name + '.' : 'Vermelho! ' + e.name + ' está fora do jogo.'; break;
+        case 'offside': txt = pick(['Bandeira levantada: impedimento.', 'Estava adiantado. Impedimento.']); break;
+        case 'injury': txt = e.name + ' sente e pede atendimento.'; break;
+        case 'sub': txt = 'Mexida no time: entra ' + e.inName + '.'; break;
+        case 'whistle': txt = e.kind === 'half' ? 'Fim do primeiro tempo.' : e.kind === 'end' ? 'Apita o árbitro! Fim de jogo.' : null; break;
+        default: break;
+      }
+      if (!txt) return;
+      const el = $('#hnarr'); if (!el) return;
+      el.textContent = txt; el.classList.add('show');
+      clearTimeout(this.narrT); this.narrT = setTimeout(() => el.classList.remove('show'), 3400);
+    },
+
     onEvent(e) {
       const A = FC.Audio, m = this.match, t = this.opts.teams;
+      this.narrate(e);
       switch (e.type) {
         case 'whistle': A.whistle(e.kind); break;
         case 'kick': A.kick(e.power || 0.5); break;
@@ -137,7 +163,11 @@
       const m = this.match;
       const sc = m.score[0] + ' - ' + m.score[1];
       const E = this.el;
-      if (sc !== this.lastScore) { E.sc.textContent = sc; this.lastScore = sc; }
+      if (sc !== this.lastScore) {
+        E.sc.textContent = sc; this.lastScore = sc;
+        const t = this.opts.teams;
+        try { FC.Stadium.setScreen(FC.View.stadium, { home: t[0], away: t[1], score: sc, venue: FC.View.envVenueName || '' }); } catch (er) { /* telão é decorativo */ }
+      }
       const min = Math.min(m.clock / 60, 999);
       const base = m.half === 1 ? 45 : 90;
       const ext = min > base ? ` +${Math.floor(min - base) + 1}` : '';

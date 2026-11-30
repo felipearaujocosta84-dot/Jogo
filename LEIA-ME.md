@@ -1,6 +1,8 @@
-# FOOTBALL CAREER 3D — versão 4.0 beta
+# FOOTBALL CAREER 3D — versão 5.0 beta
 
 Jogo de futebol 3D para Android com **Carreira de Jogador** e **Carreira de Treinador**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+
+**Novo na 5.0:** tela cinematográfica de seleção de clubes antes de cada partida (seção 3b): estádio 3D ao fundo com telão, dois jogadores 3D do elenco (mandante à esquerda, visitante à direita) com poses de apresentação e respiração, troca independente de clube por país, liga, busca e lista, uniformes principal/reserva/terceiro com cores e número personalizáveis, estádio, horário (dia/tarde/noite) e clima (sol, nublado, chuva fraca/média/forte), ajustes da partida, e a tela seguinte com escalações, banco, capitão e estratégia. Também: modo **Torneio** (mata-mata com 8 clubes) e **narração em texto** durante a partida.
 
 **Novo na 4.0:** passada realista pela velocidade (sem deslizar), condução com toques na bola e controles no estilo do futebol mobile com troca automática ataque/defesa (seção 3).
 
@@ -90,6 +92,16 @@ Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pression
 
 **Câmera (4.0)**: segue a bola por uma mola amortecida, sem trancos, antecipando para onde ela vai e enquadrando também o jogador que você controla. Abre um pouco em bolas longas e perto da área e tem zoom configurável (perto, normal, longe). As 3 câmeras continuam.
 
+## 3b. Seleção de clubes (5.0)
+- **Onde aparece:** Partida rápida (amistoso), Torneio e antes de "Jogar partida em 3D" na carreira (jogador e treinador).
+- **Tela 1 — confronto:** estádio 3D ao fundo (telão com o nome do estádio, torcida com as cores dos clubes), os dois jogadores em destaque (o melhor jogador de linha do time; na carreira de jogador, você). Cada lado mostra escudo, nome, liga, país, nível, jogador de destaque e os botões **Trocar clube** e **Uniforme**.
+  - *Trocar clube*: filtra por país e liga, busca por nome/cidade, lista com escudo, nome, uniforme, jogador de destaque e nível. Todos os 606 clubes do banco mundial. Trocar um lado nunca muda o outro (só o uniforme **automático** do visitante se ajusta para não confundir as cores; depois que você escolhe o uniforme, ele fica fixo).
+  - *Uniforme*: principal, reserva ou terceiro, cores de camisa, calção, meias e número, e "Ver costas" para conferir o número. Atualiza o jogador 3D na hora. As cores personalizadas valem para a partida.
+  - *Barra inferior*: Estádio (6 opções no amistoso), Horário, Clima, Dificuldade, Duração e (no amistoso) quem você controla. *Ajustes*: duração, dificuldade, velocidade do jogo, assistência, câmera, gráficos, som e narração.
+- **Tela 2 — PRÓXIMO:** escalações dos dois times, formação, titulares, reservas, capitão (botão C, a braçadeira aparece no jogador) e estratégia (mentalidade, pressão, marcação), com os uniformes confirmados. Toque num jogador e depois em outro para trocar. **INICIAR PARTIDA** começa o jogo com tudo o que foi escolhido.
+- **Carreira:** os clubes ficam travados (o confronto vem do calendário) e o estádio é o do jogo. Treinador edita escalação e tática (fica salvo no clube); jogador só vê a escalação definida pelo técnico. Horário, clima e uniformes podem ser escolhidos.
+- **Torneio:** escolha o seu clube; entram mais 7 da primeira divisão com nível parecido. Quartas, semifinal e final em campo neutro, empate vai para os pênaltis. Os outros jogos são simulados; você pode jogar em 3D ou simular a sua partida.
+
 ## 4. O que está implementado de verdade nesta versão
 
 **Partida 3D 11 contra 11**
@@ -154,6 +166,8 @@ Teclado: WASD/setas mover · Shift correr · K chute/desarme · J passe/pression
 - Transferências do jogador do usuário para outra liga acontecem ao fim da temporada.
 - Os gráficos não foram ajustados olhando a tela de um celular real: o motor 3D foi verificado por testes automáticos de código, mas o visual (iluminação, proporções, animações) precisa ser conferido por você no aparelho.
 
+- **Seleção de clubes (5.0):** os 6 estádios usam a mesma estrutura 3D — mudam o nome no telão, a cor da cobertura e a torcida; não são réplicas de estádios reais. O telão mostra siglas e cores (sem escudos oficiais). A narração é só em texto (sem voz gravada). Escudos são distintivos genéricos (o editor de escudo continua disponível). Os jogadores em destaque usam o corpo feito em código; com um GLB realista eles passam a usar esse modelo.
+
 ## 6. Arquivos externos opcionais
 **Jogadores realistas (GLB):** coloque o arquivo em `assets/models/` e escreva o nome em `assets/config.js` (`playerModel: 'player.glb'`). Funciona com personagens do **Mixamo** (exporte em FBX e converta para GLB no Blender: Arquivo → Exportar → glTF 2.0 binário) ou qualquer GLB com esqueleto humano. O jogo reconhece os ossos pelo nome, alinha a frente e a altura sozinho e aplica todas as animações do jogo por retargeting. Em qualidade Baixa só o seu jogador usa o GLB (LOD por qualidade); níveis de detalhe extras dentro do GLB (extensão MSFT_lod) também são usados. Use texturas de até 1024 px para o celular.
 O editor também funciona com GLB: malhas e morph targets nomeados `hair_3`, `beard_2`, `face_1`, `muscle` etc. seguem as escolhas do editor (detalhes em `assets/models/LEIA-ME.txt`).
@@ -171,7 +185,8 @@ Edite `assets/config.js` depois de colocar os arquivos:
 
 ## 8. Como testar
 - Testes automáticos (precisa Node.js): `npm run testar` — confere o banco mundial (ligas, clubes, duplicados), simula 3 temporadas de carreira de jogador e 2 de treinador no mundo real com todas as competições (cada uma precisa terminar com campeão), o mundo fictício, a migração de saves antigos, salvamento/carregamento compacto, 7 partidas completas, os controles touch em partida real (vários dedos, corrida, sprint, passe e chute em movimento, troca ataque/defesa, pressão, cobertura, carrinho, troca de jogador, drible e 5 tamanhos de tela — `tests/e2e_controles.js`) e 20 tentativas de cada tipo de passe (curto, longo e em profundidade), com recepção e interceptação, do motor verificando física, regras e travamentos.
-- Teste manual sugerido: Partida rápida → Pular entrada → mover, passar, chutar, trocar câmera, pausar, fazer substituição → intervalo → fim de jogo. Depois: Nova carreira de jogador → Avançar → Jogar partida 3D → Continuar → fechar o navegador → Continuar carreira.
+- Testes da tela de seleção: `tests/e2e_selecao.js` (troca independente de clubes, busca, uniformes no 3D, estádio, horário, chuva, ajustes, escalação, capitão, tática, início da partida e carreira de jogador travada) e `tests/e2e_torneio.js` (chave, chuva na partida e campeão).
+- Teste manual sugerido: Partida rápida → (escolher clubes e uniformes) → PRÓXIMO → INICIAR PARTIDA → Pular entrada → mover, passar, chutar, trocar câmera, pausar, fazer substituição → intervalo → fim de jogo. Depois: Nova carreira de jogador → Avançar → Jogar partida 3D → Continuar → fechar o navegador → Continuar carreira.
 
 ## 9. Próximas etapas sugeridas
 1. Modelo GLB realista do jogador (Mixamo ou artista): o retargeting já está pronto — basta o arquivo.

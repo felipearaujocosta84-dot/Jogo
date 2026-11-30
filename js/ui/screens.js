@@ -115,6 +115,7 @@
           ${cont}
           <button class="menu-item ${sum ? '' : 'primary'}" data-act="newCareer"><b>Nova carreira</b><small>Jogador ou treinador</small></button>
           <button class="menu-item" data-act="quick"><b>Partida rápida</b><small>Amistoso entre dois clubes</small></button>
+          <button class="menu-item" data-act="tournament"><b>Torneio</b><small>Mata-mata com 8 clubes</small></button>
           <button class="menu-item" data-act="settings"><b>Configurações</b><small>Gráficos, controles, som e partida</small></button>
           <button class="menu-item slim" data-act="fullscreen"><b>Tela cheia</b></button>
         </nav>
@@ -132,7 +133,8 @@
         if (FC.Storage.hasCareer()) UI.confirm('Já existe uma carreira salva. Começar uma nova vai substituí-la quando você confirmar o clube. Continuar?', () => UI.show('mode'));
         else UI.show('mode');
       },
-      quick() { UI.show('quick'); },
+      quick() { if (FC.MatchSetup) FC.MatchSetup.open({ ctx: 'quick' }); else UI.show('quick'); },
+      tournament() { UI.show('tournament'); },
       settings() { UI.show('settings', { back: 'menu' }); },
       fullscreen() { FC.App.fullscreen(); }
     }
@@ -661,7 +663,8 @@
       setTimeout(() => { const rep = C().simulateUserMatch(info); FC.App.busy(false); UI.show('postmatch', { info, rep }); }, 30);
     },
 
-    play3D(info) {
+    play3D(info, extra) {
+      extra = extra || {};
       const c = C(), s = c.save;
       if (!FC.App.has3D) { UI.toast('Gráficos 3D indisponíveis neste aparelho. A partida será simulada.'); Flow.simulate(info); return; }
       let enter = 0, pre = null;
@@ -677,11 +680,13 @@
         pre.forEach((e) => { startScore[e.side]++; });
       }
       const teams = c.engineTeams(info, enter);
+      if (extra.apply) extra.apply(teams);
+      if (FC.View.leaveSetup) FC.View.leaveSetup();
       const mgr = s.mode === 'manager';
       UI.hide();
       if (enter) FC.UI.toast(`Você entra em campo aos ${enter}'!`, 3000);
       try { FC.Game.start({
-        kind: 'career', teams, lineups: info.lineups, userSide: info.userSide, knockout: !!info.knockout,
+        kind: 'career', teams, lineups: info.lineups, userSide: info.userSide, knockout: !!info.knockout, env: extra.env,
         human: { mode: mgr ? 'none' : 'player', side: info.userSide }, startMinute: enter, startScore,
         manageSide: mgr ? info.userSide : null, manualSubsSide: mgr ? info.userSide : null, allowTakeControl: mgr,
         camMode: mgr ? 0 : null,
@@ -729,7 +734,7 @@
       </div>`;
     },
     on: {
-      play() { Flow.play3D(UI.params); },
+      play() { if (FC.MatchSetup && FC.App.has3D) FC.MatchSetup.open({ ctx: 'career', info: UI.params }); else Flow.play3D(UI.params); },
       sim() { Flow.simulate(UI.params); },
       lineup() { UI.tab = 'escalacao'; UI.show('hub'); }
     }
@@ -845,7 +850,7 @@
         <div class="card">${UI.statsTable(res.stats)}</div>
         <div class="pm-actions"><button class="btn primary big" data-act="again">Jogar de novo</button><button class="btn" data-act="toMenu">Menu principal</button></div></div>`;
     },
-    on: { again() { UI.show('quick'); } }
+    on: { again() { if (FC.MatchSetup) FC.MatchSetup.open({ ctx: 'quick' }); else UI.show('quick'); } }
   };
 
   // ---------- configurações ----------

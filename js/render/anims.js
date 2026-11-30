@@ -345,6 +345,29 @@
           }
           break;
         }
+        // ----- apresentação (tela de seleção de clubes) -----
+        case 'pHips': case 'pCross': case 'pBall': case 'pClap': {
+          const tt = st.time, br = Math.sin(tt * 1.7);               // respiração
+          N.spine.rotation.x = 0.03 * br - 0.04; N.chest.rotation.x = -0.025 * br;
+          N.neck.rotation.y = Math.sin(tt * 0.37) * 0.22; N.neck.rotation.x = -0.05 + Math.sin(tt * 0.29) * 0.04;
+          N.hips.rotation.y = Math.sin(tt * 0.31) * 0.06; offY = 0.006 * br;
+          N.hiL.rotation.z = -0.09; N.hiR.rotation.z = 0.09; N.hiL.rotation.x = 0.02; N.hiR.rotation.x = -0.03; N.knL.rotation.x = 0.06; N.knR.rotation.x = 0.03;
+          if (an.type === 'pHips') {               // mãos na cintura
+            N.shL.rotation.set(0.45, 0.7, -0.7 - 0.02 * br); N.shR.rotation.set(0.45, -0.7, 0.7 + 0.02 * br);
+            N.elL.rotation.set(-1.8, 0, 0); N.elR.rotation.set(-1.8, 0, 0);
+          } else if (an.type === 'pCross') {       // braços cruzados
+            N.shL.rotation.set(0.05, 1.25, -0.25 - 0.015 * br); N.shR.rotation.set(0.1, -1.25, 0.25 + 0.015 * br);
+            N.elL.rotation.set(-2.1, 0, 0); N.elR.rotation.set(-2.0, 0, 0);
+          } else if (an.type === 'pClap') {        // aplaude a torcida
+            const k = Math.abs(Math.sin(tt * 4.2));
+            N.shL.rotation.set(-1.05, -0.35 + 0.18 * k, -0.15); N.shR.rotation.set(-1.05, 0.35 - 0.18 * k, 0.15);
+            N.elL.rotation.set(-1.1, 0, 0); N.elR.rotation.set(-1.1, 0, 0);
+          } else {                                 // braços soltos, balanço leve
+            N.shL.rotation.set(0.05 * br, 0, -0.12); N.shR.rotation.set(-0.05 * br, 0, 0.12);
+            N.elL.rotation.set(-0.25, 0, 0); N.elR.rotation.set(-0.25, 0, 0);
+          }
+          break;
+        }
         default: return null;
       }
       return { offR, offY, rootX, rootZ };

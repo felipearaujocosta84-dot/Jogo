@@ -278,7 +278,7 @@
       ctx.clearRect(0, 0, 256, 256);
       const rgb = U.hexToRgb(r.kit.shirt);
       const light = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 > 0.55;
-      ctx.fillStyle = light ? '#141414' : '#ffffff';
+      ctx.fillStyle = r.kit.num || (light ? '#141414' : '#ffffff');
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const name = String(o.backName || '').toUpperCase().slice(0, 14);
       if (name) { ctx.font = 'bold ' + (name.length > 9 ? 26 : 34) + 'px Arial, sans-serif'; ctx.fillText(name, 128, 40); }

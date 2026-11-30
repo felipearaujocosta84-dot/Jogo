@@ -344,6 +344,20 @@
       stand('standW', 86, new BABYLON.Vector3(-62, 0, 0), -Math.PI / 2, S.crowdMatHome, false);
       });
 
+      // ---- telão (placar eletrônico) acima da arquibancada norte ----
+      safe('telão', () => {
+        const tex = new BABYLON.DynamicTexture('screenTex', { width: 512, height: 224 }, scene, true);
+        const sm = new BABYLON.StandardMaterial('screenMat', scene);
+        sm.diffuseTexture = tex; sm.emissiveTexture = tex; sm.emissiveColor = new BABYLON.Color3(1, 1, 1);
+        sm.specularColor = new BABYLON.Color3(0, 0, 0); sm.disableLighting = true; sm.backFaceCulling = false;
+        const scr = BABYLON.MeshBuilder.CreatePlane('telao', { width: 30, height: 13 }, scene);
+        scr.position.set(0, 33, 66); scr.material = sm; scr.isPickable = false;
+        const frame = BABYLON.MeshBuilder.CreateBox('telaoFrame', { width: 31.4, height: 14.4, depth: 0.8 }, scene);
+        frame.position.set(0, 33, 66.6); frame.material = darkC; keep(frame);
+        S.meshes.push(scr); S.screenTex = tex; S.screen = scr;
+        Stadium.setScreen(S, { title: 'FOOTBALL CAREER 3D' });
+      });
+
       // ---- refletores ----
       safe('refletores', () => {
       const lampM = new BABYLON.StandardMaterial('lampMat', scene);
@@ -417,6 +431,81 @@
       if (S.cloudMat) { S.cloudMat.emissiveColor = mixHex('#ffffff', '#30364a', night); S.cloudMat.alpha = U.lerp(0.95, 0.35, night); }
       const ce = U.lerp(0.12, 0.3, night);
       for (const m of S.crowdMats) m.emissiveColor = new BABYLON.Color3(ce, ce, ce);
+      if (S.weather) Stadium.applyWeather(S);
+    },
+
+    // conteúdo do telão: nome do estádio e confronto
+    setScreen(S, o) {
+      if (!S.screenTex) return;
+      const ctx = S.screenTex.getContext(), W = 512, H = 224;
+      const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#05101d'); g.addColorStop(1, '#0d2a1c');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (o.home && o.away) {
+        const half = (x, c1, c2, t) => { ctx.fillStyle = c1; ctx.fillRect(x - 70, 40, 140, 100); ctx.fillStyle = c2; ctx.fillRect(x - 70, 120, 140, 20); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 52px Arial'; ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.strokeText(t, x, 90); ctx.fillText(t, x, 90); };
+        half(110, o.home.c1, o.home.c2, o.home.short); half(402, o.away.c1, o.away.c2, o.away.short);
+        ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 60px Arial'; ctx.fillText(o.score || 'x', 256, 92);
+      } else { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 40px Arial'; ctx.fillText(o.title || '', 256, 95); }
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 26px Arial';
+      ctx.fillText(String(o.venue || o.sub || '').toUpperCase().slice(0, 30), 256, 188);
+      S.screenTex.update();
+    },
+
+    // estádio escolhido: cores das cadeiras/torcida e da cobertura
+    setVenue(S, v) {
+      v = v || {};
+      if (v.home && v.away) Stadium.setCrowd(S, [v.home.c1, v.home.c2], [v.away.c1, v.away.c2]);
+      const roof = S.scene.getMaterialByName && S.scene.getMaterialByName('roofMat');
+      if (roof && v.roof) { const c = U.hexToRgb(v.roof); roof.diffuseColor = new BABYLON.Color3(c[0], c[1], c[2]); }
+      S.venue = v;
+    },
+
+    // clima: 'sun' | 'cloudy' | 'rain' e intensidade da chuva (0-1); reaplicado a cada mudança de horário
+    setWeather(S, w, rain) {
+      S.weather = w || 'sun'; S.rainK = w === 'rain' ? U.clamp(rain == null ? 0.6 : rain, 0.1, 1) : 0;
+      Stadium.setTimeOfDay(S, S.tod || 0);   // reaplica luz do horário e depois o clima (sem acumular)
+      const sc = S.scene;
+      if (S.rainPS) { S.rainPS.dispose(); S.rainPS = null; }
+      if (S.weather === 'rain' && BABYLON.ParticleSystem) {
+        try {
+          const cap = S.low ? 900 : 2600;
+          const ps = new BABYLON.ParticleSystem('rain', Math.round(cap * S.rainK), sc);
+          const t = new BABYLON.DynamicTexture('rainTex', { width: 8, height: 64 }, sc, false);
+          const c = t.getContext(); const g = c.createLinearGradient(0, 0, 0, 64);
+          g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(225,235,255,0.75)'); g.addColorStop(1, 'rgba(235,240,255,1)'); c.fillStyle = g; c.fillRect(2, 0, 4, 64); c.fillRect(3, 0, 2, 64); t.hasAlpha = true; t.update();
+          ps.particleTexture = t;
+          ps.emitter = new BABYLON.Vector3(0, 18, 0);
+          ps.minEmitBox = new BABYLON.Vector3(-16, 0, -14); ps.maxEmitBox = new BABYLON.Vector3(16, 4, 14);
+          ps.direction1 = new BABYLON.Vector3(-1, -30, 0.5); ps.direction2 = new BABYLON.Vector3(1, -34, -0.5);
+          ps.minSize = 0.11; ps.maxSize = 0.17; ps.minScaleY = 5; ps.maxScaleY = 8;
+          ps.minLifeTime = 0.55; ps.maxLifeTime = 0.7; ps.emitRate = Math.round(cap * S.rainK * 1.4);
+          ps.billboardMode = BABYLON.ParticleSystem.BILLBOARDMODE_STRETCHED || 8;
+          ps.color1 = new BABYLON.Color4(0.85, 0.9, 1, 0.75); ps.color2 = new BABYLON.Color4(0.8, 0.85, 0.95, 0.55); ps.colorDead = new BABYLON.Color4(1, 1, 1, 0);
+          ps.blendMode = BABYLON.ParticleSystem.BLENDMODE_STANDARD;
+          ps.start();
+          S.rainPS = ps;
+        } catch (e) { console.warn('chuva', e); }
+      }
+    },
+    applyWeather(S) {
+      const w = S.weather || 'sun', sc = S.scene;
+      const cloudy = w === 'cloudy' ? 1 : w === 'rain' ? 0.75 + 0.25 * S.rainK : 0;
+      if (cloudy > 0) {
+        S.hemi.intensity *= 1 - 0.18 * cloudy; S.sun.intensity *= 1 - 0.55 * cloudy;
+        const gray = (c, k) => new BABYLON.Color3(U.lerp(c.r, 0.45, k), U.lerp(c.g, 0.47, k), U.lerp(c.b, 0.5, k));
+        sc.clearColor = BABYLON.Color4 ? new BABYLON.Color4(U.lerp(sc.clearColor.r, 0.42, cloudy * 0.7), U.lerp(sc.clearColor.g, 0.44, cloudy * 0.7), U.lerp(sc.clearColor.b, 0.48, cloudy * 0.7), 1) : sc.clearColor;
+        if (sc.fogColor) sc.fogColor = gray(sc.fogColor, cloudy * 0.7);
+        if (!S.low) { sc.fogMode = BABYLON.Scene.FOGMODE_EXP2; sc.fogDensity = 0.0016 + 0.0035 * cloudy; }
+        if (S.sky && S.skyColors) {
+          const col = S.skyColors;
+          for (let j = 0; j < col.length; j += 4) { col[j] = U.lerp(col[j], 0.45, cloudy * 0.75); col[j + 1] = U.lerp(col[j + 1], 0.47, cloudy * 0.75); col[j + 2] = U.lerp(col[j + 2], 0.52, cloudy * 0.75); }
+          S.sky.updateVerticesData(BABYLON.VertexBuffer.ColorKind, col);
+        }
+        if (S.clouds) { S.clouds.setEnabled(true); if (S.cloudMat) S.cloudMat.alpha = Math.min(1, S.cloudMat.alpha + 0.3 * cloudy); }
+      }
+      // gramado molhado na chuva: mais brilho
+      const pm = S.ground && S.ground.material;
+      if (pm) pm.specularColor = w === 'rain' ? new BABYLON.Color3(0.12 + 0.12 * S.rainK, 0.14 + 0.12 * S.rainK, 0.14 + 0.12 * S.rainK) : new BABYLON.Color3(0.02, 0.03, 0.02);
     },
 
     cheer(S) { S.cheerT = 3.5; },

@@ -10,11 +10,13 @@
   function kitsFor(home, away) {
     const dist = U.colorDistance;
     const K = (t) => t.kits || { home: { shirt: t.c1, shorts: t.c2, socks: t.c1 }, away: { shirt: t.c2, shorts: t.c1, socks: t.c2 }, third: { shirt: '#ffffff', shorts: '#202020', socks: '#ffffff' } };
-    const mk = (k) => ({ shirt: k.shirt, sleeve: k.shirt, shorts: k.shorts, socks: k.socks });
-    const hk = mk(K(home).home);
+    const mk = (k) => ({ shirt: k.shirt, sleeve: k.shirt, shorts: k.shorts, socks: k.socks, num: k.num });
+    const hk = mk(home.kitPick ? K(home)[home.kitPick] || K(home).home : K(home).home);
+    if (home.kitCustom) Object.assign(hk, home.kitCustom, { sleeve: home.kitCustom.shirt || hk.shirt });
     const ka = K(away);
     let ak = null;
-    for (const k of [ka.home, ka.away, ka.third]) if (k && dist(hk.shirt, k.shirt) >= 0.45) { ak = mk(k); break; }
+    if (away.kitPick && ka[away.kitPick]) { ak = mk(ka[away.kitPick]); if (away.kitCustom) Object.assign(ak, away.kitCustom, { sleeve: away.kitCustom.shirt || ak.shirt }); }
+    else for (const k of [ka.home, ka.away, ka.third]) if (k && dist(hk.shirt, k.shirt) >= 0.45) { ak = mk(k); break; }
     if (!ak) ak = dist(hk.shirt, '#ffffff') > 0.6 ? { shirt: '#ffffff', sleeve: '#ffffff', shorts: '#202020', socks: '#ffffff' } : { shirt: '#202020', sleeve: '#202020', shorts: '#202020', socks: '#202020' };
     const gks = GK_COLORS.filter((c) => dist(c, hk.shirt) > 0.5 && dist(c, ak.shirt) > 0.5);
     const g1 = gks[0] || '#111111', g2 = gks[1] || '#f39c12';
@@ -154,7 +156,9 @@
     menuMode() {
       if (!this.scene) return;
       this.mode = 'menu';
+      this.leaveSetup();
       this.clearRigs();
+      FC.Stadium.setWeather(this.stadium, 'sun');
       this.ball.setEnabled(false); this.ring.setEnabled(false); this.arrow.setEnabled(false);
       FC.Stadium.setTimeOfDay(this.stadium, 0.92);
       this.cam.fov = 0.75;
@@ -172,7 +176,7 @@
     previewMode(look, kit, opts) {
       if (!this.scene) return;
       if (this.mode !== 'preview') { this.mode = 'preview'; this.previewT = 0; }
-      if (!this.showcase) this.menuMode();
+      if (!this.showcase || this.mode === 'setup') this.menuMode();
       this.mode = 'preview';
       this.showKey = null;
       FC.Humanoid.restyle(this.showcase, look, kit || this.showcase.kit, Object.assign({ detail: true }, opts || {}));
@@ -188,13 +192,54 @@
       FC.Humanoid.restyle(this.showcase, look, kit, Object.assign({ detail: true }, opts || {}));
     },
 
+    // ---------------- tela de seleção de clubes (cinematográfica) ----------------
+    // o: { sides: [{look, kit, num, backName}, {...}], tod, weather, rain, venue, screen }
+    setupMode(o) {
+      if (!this.scene) return;
+      if (this.mode !== 'setup') { this.mode = 'setup'; this.setupT = 0; this.camPos = new BABYLON.Vector3(0, 1.2, -33); this.camTgt = new BABYLON.Vector3(0, 1.0, -28.2); }
+      this.clearRigs();
+      if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
+      this.ball.setEnabled(false); this.ring.setEnabled(false); this.arrow.setEnabled(false);
+      this.setupRigs = this.setupRigs || [null, null];
+      this.setupKeys = this.setupKeys || ['', ''];
+      (o.sides || []).forEach((sd, i) => {
+        if (!sd) return;
+        const key = JSON.stringify([sd.look, sd.kit, sd.num, sd.backName]);
+        if (!this.setupRigs[i]) { this.setupRigs[i] = FC.Humanoid.create(sd.look || {}, sd.kit, { num: sd.num, backName: sd.backName, detail: true }); this.addCasters(this.setupRigs[i]); }
+        else if (key !== this.setupKeys[i]) FC.Humanoid.restyle(this.setupRigs[i], sd.look || {}, sd.kit, { num: sd.num, backName: sd.backName, detail: true });
+        this.setupKeys[i] = key;
+        const r = this.setupRigs[i];
+        FC.Humanoid.setVisible(r, !o.hidePlayers);
+        r.root.position.set(i === 0 ? -1.3 : 1.3, 0, -28.2);
+        r.turnTo = (i === 0 ? 2.83 : -2.83) + (sd.turn ? Math.PI : 0);
+        if (r.turnY == null) r.turnY = r.turnTo;
+        r.root.rotation.set(0, r.turnY, 0);
+        r.pres = sd.pose || (i === 0 ? 'pHips' : 'pCross');
+      });
+      const env = o.env || {};
+      const tod = { day: 0.08, afternoon: 0.42, night: 0.95, auto: 0.42 }[env.tod || 'auto'];
+      const ek = [tod, env.weather, env.rain].join('|');
+      if (ek !== this.setupEnvKey || this.mode !== 'setup') { this.setupEnvKey = ek; FC.Stadium.setTimeOfDay(this.stadium, tod); FC.Stadium.setWeather(this.stadium, env.weather || 'sun', env.rain); }
+      if (o.venue) FC.Stadium.setVenue(this.stadium, o.venue);
+      if (o.screen) FC.Stadium.setScreen(this.stadium, o.screen);
+      if (!this.keyLight && BABYLON.PointLight) { this.keyLight = new BABYLON.PointLight('setupKey', new BABYLON.Vector3(0, 3.2, -31), this.scene); }
+      if (this.keyLight) { this.keyLight.setEnabled(true); this.keyLight.intensity = tod > 0.6 ? 0.55 : 0.3; }
+      this.cam.fov = 0.72;
+    },
+    leaveSetup() {
+      this.setupEnvKey = null;
+      if (this.setupRigs) this.setupRigs.forEach((r) => r && FC.Humanoid.setVisible(r, false));
+      if (this.keyLight) this.keyLight.setEnabled(false);
+    },
+
     clearRigs() {
       for (const r of this.rigs) FC.Humanoid.dispose(r.rig);
       this.rigs = [];
       this.match = null;
     },
 
-    startMatch(match, teamsInfo) {
+    startMatch(match, teamsInfo, env) {
+      this.leaveSetup();
       this.clearRigs();
       if (this.showcase) FC.Humanoid.setVisible(this.showcase, false);
       this.mode = 'match';
@@ -203,9 +248,15 @@
       this.kits = kits;
       FC.Stadium.setCrowd(this.stadium, [teamsInfo[0].c1, teamsInfo[0].c2], [teamsInfo[1].c1, teamsInfo[1].c2]);
       const s = this.settings;
-      this.todStart = s.timeOfDay === 'day' ? 0.08 : s.timeOfDay === 'night' ? 0.95 : 0.4;
-      this.todEnd = s.timeOfDay === 'auto' ? 0.92 : this.todStart;
+      env = env || {};
+      const todSel = env.tod || (s.timeOfDay === 'day' ? 'day' : s.timeOfDay === 'night' ? 'night' : 'auto');
+      this.todStart = todSel === 'day' ? 0.08 : todSel === 'night' ? 0.95 : todSel === 'afternoon' ? 0.42 : 0.4;
+      this.todEnd = todSel === 'auto' ? 0.92 : this.todStart;
       FC.Stadium.setTimeOfDay(this.stadium, this.todStart);
+      FC.Stadium.setWeather(this.stadium, env.weather || 'sun', env.rain);
+      if (env.venue) FC.Stadium.setVenue(this.stadium, env.venue);
+      FC.Stadium.setScreen(this.stadium, { home: teamsInfo[0], away: teamsInfo[1], score: '0 - 0', venue: env.venueName || teamsInfo[0].stadium || '' });
+      this.envVenueName = env.venueName || teamsInfo[0].stadium || '';
       for (const t of match.teams) {
         for (const p of t.players) {
           const kit = p.isGK ? kits.gk[t.idx] : (t.idx === 0 ? kits.home : kits.away);
@@ -253,6 +304,21 @@
       const S = this.stadium;
       FC.Stadium.update(S, dt);
       const time = performance.now() / 1000;
+      if (this.stadium.rainPS && this.camTgt) this.stadium.rainPS.emitter = new BABYLON.Vector3(this.camTgt.x, 16, this.camTgt.z + 6);
+      if (this.mode === 'setup') {
+        this.setupT += dt;
+        (this.setupRigs || []).forEach((r, i) => {
+          if (!r) return;
+          if (r.turnTo != null) { r.turnY = U.lerp(r.turnY, r.turnTo, Math.min(1, dt * 5)); r.root.rotation.y = r.turnY; }
+          FC.Humanoid.pose(r, { speed: 0, dt, time: time + i * 1.7, anim: { type: r.pres || 'pHips', t: 1, dur: 2 } });
+          if (r.shadow) r.shadow.position.set(r.root.position.x, 0.025, r.root.position.z);
+        });
+        const t = this.setupT;
+        // câmera cinematográfica: aproximação inicial e deriva lenta
+        const intro = Math.max(0, 1 - t / 2.2);
+        this.setCam(new BABYLON.Vector3(Math.sin(t * 0.17) * 0.35, 1.15 + intro * 0.6, -32.3 - intro * 2.5), new BABYLON.Vector3(Math.sin(t * 0.13) * 0.12, 1.02, -28.2), dt, 2.2, 0.72);
+        return;
+      }
       if (this.mode === 'menu' || this.mode === 'preview') {
         const r = this.showcase;
         if (r) {
