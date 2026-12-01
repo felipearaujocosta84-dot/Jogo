@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Reinos de Aurora</string>
+    <string name="title_activity_main">Reinos de Aurora</string>
+    <string name="package_name">com.reinosdeaurora.jogo</string>
+    <string name="custom_url_scheme">com.reinosdeaurora.jogo</string>
+</resources>

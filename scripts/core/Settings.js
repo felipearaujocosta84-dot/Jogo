@@ -12,6 +12,7 @@ export class Settings {
   constructor() {
     this.data = { ...DEFAULTS };
     try { Object.assign(this.data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* armazenamento indisponível */ }
+    if (import.meta.env.VITE_NO_HD) this.data.hdModels = false; // APK leva só as versões mobile
   }
   get(k) { return this.data[k]; }
   set(k, v) { this.data[k] = v; try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* ignora */ } }

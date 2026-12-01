@@ -116,7 +116,7 @@ export class UI {
       <label>Volume <input type="range" min="0" max="1" step="0.05" value="${s.get('volume')}" data-set="volume"></label>
       <label><input type="checkbox" data-set="showFps" ${s.get('showFps') ? 'checked' : ''}> Mostrar FPS e NPCs ativos</label>
       <label>Limite de quadros <select data-set="fpsCap"><option value="60" ${s.get('fpsCap') == 60 ? 'selected' : ''}>60 FPS</option><option value="30" ${s.get('fpsCap') == 30 ? 'selected' : ''}>30 FPS (economia de bateria)</option></select></label>
-      <label><input type="checkbox" data-set="hdModels" ${s.get('hdModels') ? 'checked' : ''}> Personagens com texturas originais 2K (mais memória; reinicie)</label>
+      ${import.meta.env.VITE_NO_HD ? '' : `<label><input type="checkbox" data-set="hdModels" ${s.get('hdModels') ? 'checked' : ''}> Personagens com texturas originais 2K (mais memória; reinicie)</label>`}
       <div class="row"><button id="btnSave">💾 Salvar agora</button><button id="btnQuit">🏠 Salvar e sair para o menu</button></div></div>`;
   }
   bindMenu(body) {

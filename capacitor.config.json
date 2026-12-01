@@ -1,0 +1,10 @@
+{
+  "appId": "com.reinosdeaurora.jogo",
+  "appName": "Reinos de Aurora",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#14121f",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

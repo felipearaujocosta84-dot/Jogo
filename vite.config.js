@@ -8,7 +8,9 @@ const copyAssets = () => ({
   apply: 'build',
   closeBundle() {
     const src = resolve(__dirname, 'assets');
-    if (existsSync(src)) cpSync(src, resolve(__dirname, 'dist/assets'), { recursive: true });
+    // no APK (VITE_NO_HD=1) os GLBs originais 2K ficam de fora: o jogo usa as versões mobile
+    const noHd = !!process.env.VITE_NO_HD;
+    if (existsSync(src)) cpSync(src, resolve(__dirname, 'dist/assets'), { recursive: true, filter: (f) => !(noHd && /_All_animation\.glb$/.test(f)) });
     cpSync(resolve(__dirname, 'manifest.webmanifest'), resolve(__dirname, 'dist/manifest.webmanifest'));
   }
 });

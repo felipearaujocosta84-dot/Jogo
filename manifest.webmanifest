@@ -6,5 +6,5 @@
   "orientation": "landscape",
   "background_color": "#14121f",
   "theme_color": "#14121f",
-  "icons": []
+  "icons": [{ "src": "assets/textures/icon-512.png", "sizes": "512x512", "type": "image/png" }]
 }
