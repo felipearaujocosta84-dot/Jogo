@@ -162,6 +162,60 @@ e nas montanhas do Véu.
   `assets/textures/menu-hero.png` — o menu passa a exibi-la automaticamente à direita.
 - Botão "voltar" do Android: no jogo abre/fecha o menu; no menu volta à tela anterior.
 
+---
+
+## Atualização v0.3 — Modo História, 30 missões, cinemáticas e gamepad
+
+### Campanha "O Coração Partido" (`scripts/quests/Campaign.js`, `StoryScenes.js`)
+A protagonista acorda sem memória em Pedravale e descobre ser a última **Guardiã da Aurora**. Vilão principal:
+**Malkor, o Arauto Cinzento** (cria a febre cinzenta, desperta os autômatos e comanda os Tiranos). Aliados: Isolda, Bruno,
+Joca, Padre Anselmo, Capitão Rodrigo, Ermitão Fennel, Monge Kenshin, Sayuri e Ixchel. Reviravoltas: o Capitão vendeu o
+Forte para salvar a filha; a protagonista é a reencarnação da Guardiã Aurélia; Fennel é irmão de Malkor.
+
+| Capítulo | Missões | Chefe / destaque |
+|---|---|---|
+| 1 — O Despertar | 1–5 | investigar marcas, encontrar o martelo, esporos, proteger Joca |
+| 2 — A Vila Esquecida | 6–10 | rastros, Vila Esquecida, carta do traidor, julgamento (escolha), **Sentinela Nômade** |
+| 3 — A Floresta Proibida | 11–15 | Ermitão, cogumelos, enigma das runas lunares, **Rei Micélio**, destino do fragmento (escolha) |
+| 4 — O Reino Oriental | 16–20 | Hanamori, cerimônia do chá, proteger Sayuri, **Kage, a Lâmina Sombria**, revelação (escolha) |
+| 5 — O Templo Perdido | 21–25 | Ixchel, trilha das armadilhas, enigma dos glifos, **Tirano de Itzaru**, relicário |
+| 6 — O Último Confronto | 26–30 | perdoar/exilar Fennel (escolha), Lâmina da Aurora, **Tirano do Véu**, cerco de Pedravale, **Malkor** (escolha final) |
+
+Cada missão tem nome, história, local, NPCs, inimigos, objetivos, recompensas e condição de conclusão; cada uma só libera
+após a anterior; cada capítulo concluído dá recompensa extra. Tipos de objetivo: conversar, explorar, investigar/encontrar
+objeto, tesouro, enigma, derrotar monstros, chefe, proteger NPC (ondas), coletar, entregar, escolha. O final muda conforme
+as escolhas (Rodrigo, fragmento, Fennel, Malkor). As 8 missões secundárias e os favores continuam.
+
+No mundo: coluna de luz sobre o objetivo, marcador no minimapa, distância no rastreador, NPCs da história esperam no local,
+acampamentos/chefes surgem quando a missão pede (chefes já derrotados no mundo livre voltam para a missão).
+
+### Cinemáticas (`Cinematics.js`, `PortraitStudio.js`)
+Faixas de cinema, plano aberto/close/sobre o ombro/plano geral, retratos gerados dos próprios modelos 3D, nome, texto com
+digitação, toque/A para avançar, escolhas, **Pular** (botão, Esc ou Start — escolhas nunca são puladas), animações
+originais dos personagens, projeção do vilão.
+
+### Gamepad (`scripts/ui/Gamepad.js`)
+Gamepad API com mapeamento padrão; detecta **Xbox**, **PlayStation** (DualShock/DualSense, "Wireless Controller") e
+controles **Bluetooth/USB genéricos** do Android, mostrando os ícones certos (A/B/X/Y ou ✕/○/□/△). Analógico esquerdo move,
+direito gira a câmera; A/✕ pula, B/○ esquiva, X/□ interage, Y/△ ataque especial, RB/R1 ataca, LB/L1 bloqueia, LT/L2 furtivo,
+RT/R2 usa poção, Start/Options pausa, View/Share abre o mapa, R3 centraliza a câmera, D-pad navega nos menus (LB/RB trocam
+abas). Zona morta radial, sensibilidade, vibração e remapeamento (sem botões duplicados) em Configurações. Ao usar o controle
+a interface de toque some; ao tocar na tela ela volta. Reconexão automática.
+Novo **ataque especial** usa a animação original `Push_Forward_and_Stop` (onda de choque em cone), também com botão ✨ no toque.
+
+### Menu de pausa, diário e salvamento
+Pausa: Continuar, Missões, Inventário, Personagem, Mapa, Configurações, Salvar jogo, Voltar ao menu principal — tudo
+navegável pelo controle. Diário com abas Campanha (capítulos, 30 missões, status, história, local, personagens, inimigos,
+objetivos, recompensas), Secundárias e Favores. O save guarda progresso da campanha, missão atual, missões concluídas,
+escolhas, cenas vistas, enigmas, inventário, nível e posição.
+
+### Testes executados
+- **Campanha completa automatizada**: um roteiro joga as 30 missões usando os sistemas reais (diálogos, cenas, interações,
+  combate, enigmas, proteção), salva na missão 12, recarrega pelo CONTINUE e conclui até o final — todas concluídas em ordem.
+- **Gamepad simulado** (Gamepad API com perfis Xbox 045e, PlayStation 054c e Bluetooth genérico): movimento, câmera, zona
+  morta, todas as ações, pausa, navegação, abas, voltar, remapeamento, desconexão/reconexão e alternância toque↔controle.
+- **Ainda não testado em hardware real**: controles físicos e aparelho Android.
+
 ## Organização
 
 ```

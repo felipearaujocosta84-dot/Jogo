@@ -51,6 +51,18 @@ export class NpcManager {
   }
   chooseNext(n, now) {
     const hour = now % 24, day = Math.floor(now / 24);
+    // NPCs importantes para a missão atual esperam no local da história (não dormem nem entram em casa)
+    const hold = this.game.quests?.storyHold(n.id);
+    if (hold) {
+      const st = n.state; let x, z;
+      if (hold.x != null) { x = hold.x + 1.5; z = hold.z + 1.5; }
+      else if (!st.indoor && st.activity !== 'sleep' && st.x != null && st.activity === 'story') { x = st.tx ?? st.x; z = st.tz ?? st.z; }
+      else { const p = this._resolvePoint(n, n.work, 'work'); x = p.x; z = p.z; }
+      Object.assign(st, { activity: 'story', poi: n.work, anims: 'work_lead', endAbs: now + 0.4, indoorPlanned: false, indoor: false, tx: x, tz: z });
+      if (st.x == null || Math.hypot(st.x - x, st.z - z) > 0.5) st.arrived = false;
+      const ag = this.agents.get(n.id); if (ag && !st.arrived) ag.repath = true;
+      return;
+    }
     const act = decideActivity(n, hour, day);
     const st = n.state; const dur = ((act.until - hour + 24) % 24) || 0.5;
     st.activity = act.activity; st.poi = act.poi; st.anims = act.anims || null; st.endAbs = now + Math.max(0.25, dur);
@@ -71,7 +83,7 @@ export class NpcManager {
       if (['eat', 'home'].includes(s.activity) && s.arrived) { need.hunger = Math.min(100, need.hunger + dtHours * 90); need.thirst = Math.min(100, need.thirst + dtHours * 40); }
       if (s.activity === 'drink' && s.arrived) need.thirst = Math.min(100, need.thirst + dtHours * 120);
       if (s.talking) continue;
-      if (now >= s.endAbs) this.chooseNext(n, now);
+      if (now >= s.endAbs || (n.key && s.activity !== 'story' && this.game.quests?.storyHold(n.id))) this.chooseNext(n, now);
       if (this.agents.has(n.id)) continue;
       // deslocamento simplificado (sem corpo 3D)
       if (!s.arrived) {
@@ -90,7 +102,7 @@ export class NpcManager {
       const s = n.state; if (s.indoor) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z); const active = this.agents.has(n.id);
       if (d > (active ? R * 1.15 : R)) continue;
-      if (!this.game.regions.navFor(s.x, s.z)) continue;
+      // fora da grade de navegação (ex.: cabana do ermitão) o NPC anda em linha reta
       cand.push({ n, d: d - (active ? 6 : 0) });
     }
     cand.sort((a, b) => a.d - b.d);

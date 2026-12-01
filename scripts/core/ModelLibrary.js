@@ -72,8 +72,13 @@ export class ModelLibrary {
     // (clones com thin instances na mesma geometria disputam o estado de vértices da GPU -> triângulos degenerados)
     const unique = (model.groupCount = (model.groupCount || 0) + 1) > 1;
     model.parts.forEach((p, i) => {
-      const m = p.clone(`${name}_${i}`, null, true);
-      if (unique) m.makeGeometryUnique();
+      let m;
+      if (unique) {
+        // geometria própria lida "desintercalada" (makeGeometryUnique falha com buffers intercalados do glTF)
+        m = new B.Mesh(`${name}_${i}`, this.scene);
+        B.VertexData.ExtractFromMesh(p, true, true).applyToMesh(m, false);
+        m.material = p.material;
+      } else m = p.clone(`${name}_${i}`, null, true);
       if (materialFrom && materialFrom.parts[i]) m.material = materialFrom.parts[Math.min(i, materialFrom.parts.length - 1)].material;
       else if (materialFrom) m.material = materialFrom.parts[0].material;
       m.setEnabled(true);

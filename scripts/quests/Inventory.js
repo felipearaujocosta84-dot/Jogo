@@ -30,6 +30,12 @@ export class Inventory {
     }
     return false;
   }
+  // atalho do controle: usa a melhor cura disponível
+  useBestHeal() {
+    const order = ['potion', 'stew', 'tea', 'bread']; const id = order.find((i) => this.count(i));
+    if (!id) { bus.emit('toast', 'Nenhum item de cura'); return false; }
+    return this.use(id);
+  }
   bonus(stat) { let s = 0; for (const id of Object.values(this.equip)) if (id && ITEMS[id][stat]) s += ITEMS[id][stat]; return s; }
   weaponType() { const w = this.equip.weapon; return w ? ITEMS[w].weapon : null; }
   weaponReach() { const w = this.equip.weapon; return w ? (ITEMS[w].reach || 0) : 0; }

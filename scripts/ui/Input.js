@@ -6,6 +6,16 @@ export class Input {
     this.down = new Set(); this.pressedSet = new Set(); this.keys = new Set(); this.enabled = true;
     this.joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; this.lookPtr = null;
     this._buildJoystick(); this._bindButtons(); this._bindKeys(); this._bindLook();
+    this.mode = 'touch'; this.gpHeld = new Set();
+    // alternância automática: tocar na tela volta para a interface de toque
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.setMode('touch'); }, true);
+  }
+  // 'touch' mostra joystick/botões; 'gamepad' esconde e mostra os ícones do controle
+  setMode(m) {
+    if (this.mode === m) return; this.mode = m;
+    document.body.classList.toggle('gp-mode', m === 'gamepad');
+    if (m === 'gamepad') { this.joy.x = this.joy.y = 0; this.joy.id = null; this.joyEls.knob.style.transform = ''; this.joyEls.base.classList.remove('active'); }
+    this.onMode?.(m);
   }
   _buildJoystick() {
     const zone = document.getElementById('joyZone'); const base = document.getElementById('joyBase'); const knob = document.getElementById('joyKnob');
@@ -63,12 +73,23 @@ export class Input {
   pressed(name) { return this.pressedSet.has(name); }
   held(name) { return this.down.has(name); }
   // Chamado uma vez por quadro (antes da lógica): consolida teclado + joystick
-  poll() {
-    let x = this.joy.x, y = this.joy.y;
+  poll(dt = 0.016, gp = null) {
+    let x = this.mode === 'gamepad' ? 0 : this.joy.x, y = this.mode === 'gamepad' ? 0 : this.joy.y;
+    // controle físico: analógico esquerdo move, direito gira a câmera, botões viram ações
+    for (const a of this.gpHeld) this.down.delete(a); this.gpHeld.clear();
+    if (gp?.connected && this.enabled) {
+      x += gp.move.x; y += gp.move.y;
+      const sens = gp.settings.get('gpLookSens') ?? 1; const inv = gp.settings.get('invertY') ? -1 : 1;
+      this.look.dx += gp.look.x * 520 * sens * dt; this.look.dy += gp.look.y * 330 * sens * dt * inv;
+      for (const a of ['jump', 'dodge', 'interact', 'special', 'block', 'attack', 'stealth', 'potion', 'recenter']) {
+        if (gp.actionPressed(a)) this.pressedSet.add(a);
+        if (gp.actionHeld(a)) { this.down.add(a); this.gpHeld.add(a); }
+      }
+    }
     const k = this.keys;
     if (k.has('KeyW') || k.has('ArrowUp')) y += 1; if (k.has('KeyS') || k.has('ArrowDown')) y -= 1;
     if (k.has('KeyA') || k.has('ArrowLeft')) x -= 1; if (k.has('KeyD') || k.has('ArrowRight')) x += 1;
-    const keyboard = x !== this.joy.x || y !== this.joy.y;
+    const keyboard = this.keys.size > 0;
     const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
     if (keyboard && this.held('walk')) { x *= 0.5; y *= 0.5; }
     this.move.x = this.enabled ? x : 0; this.move.y = this.enabled ? y : 0;

@@ -19,7 +19,7 @@
 //  Swim_Forward (4,50 s) ....... nadar (root motion de 1,74 m extraído)
 //  Swim_Idle (3,00 s) .......... boiar parada na água
 //  Confident_Strut (2,67 s) .... emote "Desfilar" (menu da personagem)
-//  Push_Forward_and_Stop (2,57 s) emote "Empurrar" (root motion extraído) — reservado p/ empurrar objetos
+//  Push_Forward_and_Stop (2,57 s) ATAQUE ESPECIAL (onda de choque; root motion extraído)
 //  Walk_Turn_Right_Female (3,67 s) não usado: curva com root motion; reservado para cutscenes
 //  open_door_3 (10,83 s) ....... não usado: abrir porta com root motion; reservado para interiores
 //
@@ -44,7 +44,7 @@ export const PROTAGONIST_ANIMS = {
   swim: { anim: 'Swim_Forward', loop: true, fade: 0.35 },
   swimIdle: { anim: 'Swim_Idle', loop: true, fade: 0.35 },
   strut: { anim: 'Confident_Strut', loop: true },
-  push: { anim: 'Push_Forward_and_Stop', loop: false },
+  push: { anim: 'Push_Forward_and_Stop', loop: false, speed: 1.6, fade: 0.1 },
   heavyAttack: null, // não existe no GLB: reservado
   bowAttack: null,   // não existe no GLB: reservado
   death: null        // não existe animação de morte; usa-se "knockout" + reaparecer com "standUp"

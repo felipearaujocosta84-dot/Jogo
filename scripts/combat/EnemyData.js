@@ -85,6 +85,9 @@ export const ENEMY_TYPES = {
   venom: { model: 'mushroom', name: 'Fungo Venenoso', tint: new B.Color3(0.55, 1.0, 0.45), scale: 1.15, hp: 90, dmg: 14, speed: 3.9, detect: 17, leash: 34, xp: 45, range: 2.6, windup: 0.6, cooldown: 1.6, defendChance: 0.3, loot: [['spore_essence', 0.8], ['coins', 0.9, 8, 18], ['potion', 0.12], ['ether', 0.08]] },
   boss: { model: 'mushroom', name: 'Rei Micélio', tint: new B.Color3(0.75, 0.25, 0.3), scale: 2.1, hp: 520, dmg: 20, speed: 3.3, detect: 22, leash: 40, xp: 400, range: 4.6, windup: 0.9, cooldown: 2.2, defendChance: 0.15, boss: true, summon: 'spore', loot: [['aurora_shard', 1], ['coins', 1, 120, 160], ['potion', 1]] },
   nomad: { model: 'nomad', name: 'Nômade Autômato', scale: 1.0, hp: 150, dmg: 15, speed: 4.3, detect: 18, leash: 34, xp: 75, range: 2.5, cooldown: 1.2, defendChance: 0.3, dodgeChance: 0.25, attacks: NOMAD_ATTACKS, loot: [['scrap_gear', 0.7], ['coins', 0.9, 12, 26], ['potion', 0.15], ['ether', 0.1]] },
+  sentinel: { model: 'nomad', name: 'Sentinela Nômade', tint: new B.Color3(0.75, 0.8, 1.0), scale: 1.45, hp: 480, dmg: 20, speed: 4.0, detect: 26, leash: 40, xp: 300, range: 3.0, cooldown: 1.3, defendChance: 0.35, dodgeChance: 0.1, boss: true, taunt: true, summon: 'nomad', attacks: NOMAD_ATTACKS, loot: [['scrap_gear', 1], ['coins', 1, 80, 120], ['potion', 1]] },
+  kage: { model: 'nomad', name: 'Kage, a Lâmina Sombria', tint: new B.Color3(0.45, 0.35, 0.6), scale: 1.25, hp: 760, dmg: 24, speed: 5.0, detect: 28, leash: 40, xp: 450, range: 2.9, cooldown: 0.9, defendChance: 0.3, dodgeChance: 0.3, boss: true, taunt: true, attacks: NOMAD_ATTACKS, loot: [['coins', 1, 150, 200], ['potion', 1], ['ether', 1]] },
+  malkor: { model: 'tyrant', name: 'Malkor, o Arauto Cinzento', tint: new B.Color3(0.62, 0.55, 0.8), scale: 2.3, hp: 2400, dmg: 32, speed: 4.2, detect: 30, leash: 50, xp: 1500, range: 4.2, cooldown: 1.2, defendChance: 0.2, dodgeChance: 0.1, boss: true, taunt: true, summon: 'nomad', attacks: TYRANT_ATTACKS, loot: [['coins', 1, 400, 500]] },
   tyrant: { model: 'tyrant', name: 'Tirano', scale: 1.9, hp: 950, dmg: 26, speed: 4.0, detect: 24, leash: 45, xp: 650, range: 3.6, cooldown: 1.5, defendChance: 0.2, dodgeChance: 0.12, boss: true, taunt: true, attacks: TYRANT_ATTACKS, loot: [['tyrant_fang', 1], ['coins', 1, 180, 260], ['potion', 1], ['chain_armor', 0.35]] }
 };
 
@@ -97,7 +100,7 @@ export const CAMPS = [
   { id: 'f3', x: 85, z: 245, r: 8, list: ['spore', 'spore'] },
   { id: 'f4', x: -25, z: 468, r: 9, list: ['spore', 'spore', 'venom'] },
   { id: 'road', x: 140, z: 210, r: 8, list: ['spore', 'spore'] },
-  { id: 'boss', x: 112, z: 438, r: 7, list: ['boss'], quest: 'main_heart' },
+  { id: 'boss', x: 112, z: 438, r: 7, list: ['boss'], quest: 'c3_m4', title: 'Rei Micélio' },
   // Ruínas, gruta e montanhas (autômatos nômades)
   { id: 'ruins_n', x: 150, z: 470, r: 10, list: ['nomad', 'nomad'] },
   { id: 'cave', x: -246, z: 228, r: 8, list: ['nomad', 'nomad'] },
@@ -110,5 +113,5 @@ export const CAMPS = [
   { id: 'j4', x: -500, z: -300, r: 10, list: ['nomad', 'nomad'] },
   // Chefes de região (Tirano)
   { id: 'tyrant_jungle', x: -432, z: -398, r: 9, list: ['tyrant'], respawnHours: 48, title: 'Tirano de Itzaru' },
-  { id: 'tyrant_north', x: -150, z: 590, r: 10, list: ['tyrant'], respawnHours: 48, title: 'Tirano das Montanhas do Véu' }
+  { id: 'tyrant_north', x: -62, z: 500, r: 10, list: ['tyrant'], respawnHours: 48, title: 'Tirano das Montanhas do Véu' }
 ];

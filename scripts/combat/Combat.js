@@ -15,7 +15,21 @@ export class Combat {
       const dmg = g.progression.attack * (0.85 + Math.random() * 0.3) * (crit ? 1.8 : 1);
       e.takeHit(dmg, player.pos, crit); hits++;
     }
-    if (hits) { g.camera.shake = 0.25; bus.emit('player:hit', hits); }
+    if (hits) { g.camera.shake = 0.25; bus.emit('player:hit', hits); g.gamepad?.rumble(0.35, 90); }
+    return hits;
+  }
+  // onda de choque do ataque especial: cone largo, dano alto e empurrão
+  specialStrike(player) {
+    const g = this.game; let hits = 0; const B = player.pos.constructor;
+    g.effects.glow(player.pos.add(new B(Math.sin(player.yaw) * 1.5, 1, Math.cos(player.yaw) * 1.5)), 80);
+    for (const e of g.enemies.list) {
+      if (!e.alive) continue; const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z; const d = Math.hypot(dx, dz);
+      if (d > 4.2 + 0.4 * e.def.scale || (Math.abs(wrapAngle(Math.atan2(dx, dz) - player.yaw)) > 1.1 && d > 1.5)) continue;
+      e.takeHit(g.progression.attack * 2.3, player.pos, true);
+      if (e.alive && !e.def.boss) { const k = 2.2 / Math.max(d, 0.5); e.pos.x += dx * k * 0.5; e.pos.z += dz * k * 0.5; }
+      hits++;
+    }
+    g.camera.shake = 0.7; g.gamepad?.rumble(0.8, 220); bus.emit('sfx', 'hit');
     return hits;
   }
 }

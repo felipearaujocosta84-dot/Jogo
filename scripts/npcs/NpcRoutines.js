@@ -50,4 +50,4 @@ export function decideActivity(npc, hour, day) {
   return { activity: 'rest', poi: npc.home, indoor: true, until: (hour + 1) % 24 };
 }
 export function hashId(id) { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-export const ACTIVITY_LABEL = { sleep: 'Dormindo', home: 'Em casa', rest: 'Descansando', eat: 'Comendo', drink: 'Bebendo', work: 'Trabalhando', socialize: 'Conversando', pray: 'Orando', shop: 'Fazendo compras', exercise: 'Treinando', wander: 'Passeando', commute: 'A caminho', talk: 'Falando com você', idle: 'Parado' };
+export const ACTIVITY_LABEL = { sleep: 'Dormindo', home: 'Em casa', rest: 'Descansando', eat: 'Comendo', drink: 'Bebendo', work: 'Trabalhando', socialize: 'Conversando', pray: 'Orando', shop: 'Fazendo compras', exercise: 'Treinando', wander: 'Passeando', commute: 'A caminho', talk: 'Falando com você', idle: 'Parado', story: 'Esperando por você' };

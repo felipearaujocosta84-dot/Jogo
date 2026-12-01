@@ -163,6 +163,7 @@ export class Enemy {
     this.game.effects.hit(head); this.game.effects.text(head, blocked ? `🛡 ${dmg}` : crit ? `${dmg}!` : `${dmg}`, blocked ? 'blocked' : crit ? 'crit' : '');
     bus.emit('sfx', blocked ? 'block' : 'hit');
     if (this.hp <= 0) { this.die(); return dmg; }
+    if (this.def.summon && this.def.attacks && !this.summoned && this.hp < this.maxHp * 0.5) { this.summoned = true; this.game.enemies.summon(this, this.def.summon, 2); bus.emit('toast', `${this.name} chama reforços!`); }
     if (['idle', 'patrol', 'return', 'alert'].includes(this.state)) this.setState('chase');
     if (crit && !this.def.boss && free && this.anim.play('stagger', { restart: true })) { this.setState('stagger'); this.aura.setEnabled(false); setTimeout(() => { if (this.state === 'stagger') this.setState('chase'); }, 900); }
     return dmg;

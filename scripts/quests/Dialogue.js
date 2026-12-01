@@ -17,7 +17,7 @@ export class Dialogue {
     if (!this.ag) return; this.game.npcs.endTalk(this.ag); this.ag = null; this.game.player.setState('move'); this.ui.hide();
   }
   header() { const n = this.ag.n; return { name: n.name, title: `${n.title} · ${PERSONALITIES[n.personality].label}`, affinity: n.affinity }; }
-  show(node) { this.ui.show({ ...this.header(), ...node }); }
+  show(node) { if (!this.ag) return; this.ui.show({ ...this.header(), ...node }); }
   say(text, back = true) { this.show({ text, options: back ? [{ label: 'Voltar', action: () => this.show(this.root()) }] : [{ label: 'Até logo', action: () => this.close() }] }); }
 
   root() {
@@ -55,10 +55,12 @@ export class Dialogue {
   questAction(a) {
     const g = this.game; const q = QUESTS[a.id];
     if (a.o.type === 'deliver' && !a.ok) { this.say(`Ainda não. Preciso de ${a.o.count}× ${ITEMS[a.o.item].name}.`); return; }
+    // conversas da história viram cenas cinematográficas
+    if (a.scene) { const npcId = this.ag.n.id; this.close(); g.cinematics.play(a.scene).then(() => g.quests.resolveAction(a, npcId)); return; }
     const wasLast = g.quests.state[a.id].stage === q.stages.length - 1;
     g.quests.resolveAction(a, this.ag.n.id);
     const done = g.quests.status(a.id) === 'done';
-    this.show({ text: done && wasLast ? q.done.replace('{nome}', PLAYER_NAME) : `Obrigado! ${g.quests.stage(a.id)?.text || ''}`, options: [{ label: 'Continuar', action: () => this.show(this.root()) }] });
+    this.show({ text: done && wasLast ? (q.done ? q.done.replace('{nome}', PLAYER_NAME) : `Missão "${q.title}" concluída!`) : `Obrigado! ${g.quests.stage(a.id)?.text || ''}`, options: [{ label: 'Continuar', action: () => this.show(this.root()) }] });
   }
   offer(id) {
     const g = this.game; const q = QUESTS[id]; const n = this.ag.n;

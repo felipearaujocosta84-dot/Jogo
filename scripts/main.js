@@ -3,12 +3,15 @@ import './ui/menu.css';
 import { settings } from './core/Settings.js';
 import { Game } from './Game.js';
 import { MainMenu } from './ui/MainMenu.js';
+import { GamepadManager, FocusNav } from './ui/Gamepad.js';
 
 // Ponto de entrada: menu inicial -> carregamento -> jogo.
 const $ = (id) => document.getElementById(id);
 let game = null;
 
-const menu = new MainMenu({ settings, onStart: (newGame) => launch(newGame) });
+// controle físico compartilhado entre o menu e o jogo
+const gamepad = window.__gamepad = new GamepadManager(settings);
+const menu = new MainMenu({ settings, onStart: (newGame) => launch(newGame), gamepad, focusNav: new FocusNav() });
 menu.init();
 
 async function launch(newGame) {
@@ -31,7 +34,7 @@ async function launch(newGame) {
     const { Capacitor } = await import('@capacitor/core'); if (!Capacitor.isNativePlatform()) return;
     const { App } = await import('@capacitor/app');
     App.addListener('backButton', () => {
-      if (game?.started) { if (game.dialogue?.ag) game.dialogue.close(); else if (game.ui.menuOpen) game.ui.closeMenu(); else game.ui.openMenu(); return; }
+      if (game?.started) { if (game.cinematics?.active) game.cinematics.skip(); else if (game.dialogue?.ag) game.dialogue.close(); else if (game.ui.menuOpen) game.ui.closeMenu(); else game.ui.togglePause(); return; }
       if (menu.screen !== 'main') menu.show('main'); else menu.exit();
     });
     App.addListener('pause', () => game?.saveGame(true));

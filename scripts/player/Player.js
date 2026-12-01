@@ -66,6 +66,8 @@ export class Player {
       if (input.pressed('dodge') && st.energy >= 18) this.startDodge(mag > 0.2 ? mv.normalize() : new B.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
     }
     if (canAct && input.pressed('jump') && st.energy >= 12) this.startJump(mag);
+    if (canAct && input.pressed('special')) this.startSpecial();
+    if (input.pressed('potion')) g.inventory.useBestHeal();
     if (canAct && input.held('block')) this.startBlock();
     if (this.state === 'block' && !input.held('block')) { this.anim.release(); this.setState('move'); this.blocking = false; }
 
@@ -92,6 +94,11 @@ export class Player {
         break;
       }
       case 'dodge': this._applyRootMotion('dodge', this.dodgeDir); break;
+      case 'special': {
+        this._applyRootMotion('push', new B.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
+        if (!this.hitDone && this.stateT >= 0.55) { this.hitDone = true; g.combat.specialStrike(this); }
+        break;
+      }
       case 'jump': dirMove = new B.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); desiredSpeed = this.jumpSpeed; break;
       case 'hit': case 'action': case 'standup': case 'dead': case 'talk': break;
       case 'block': st.regenBlocked = true; break;
@@ -170,6 +177,18 @@ export class Player {
     bus.emit('sfx', 'swing');
     this.anim.play('attack', { restart: true, onEnd: () => { if (this.state === 'attack') this.setState('move'); } });
   }
+  // Ataque especial: onda de choque em cone com a animação original Push_Forward_and_Stop
+  startSpecial() {
+    const st = this.stats; const now = performance.now();
+    if (now < (this.specialReady || 0)) { bus.emit('toast', `Ataque especial em ${Math.ceil((this.specialReady - now) / 1000)} s`); return; }
+    if (st.energy < 35) { bus.emit('toast', 'Energia insuficiente para o ataque especial'); return; }
+    if (!this.anim.has('push')) return;
+    st.useEnergy(35); this.specialReady = now + 6000;
+    const t = this.game.enemies?.nearestTarget(this.pos, 6, this.yaw); if (t) this.yaw = Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
+    this.setState('special'); this.hitDone = false; this.rootPrev = { x: 0, z: 0 }; this.blocking = false;
+    bus.emit('sfx', 'swing');
+    this.anim.play('push', { restart: true, speed: 1.6, onEnd: () => { if (this.state === 'special') this.setState('move'); } });
+  }
   startDodge(dir) {
     this.stats.useEnergy(18); this.dodgeDir = dir.clone(); this.yaw = Math.atan2(dir.x, dir.z);
     this.setState('dodge'); this.invuln = 0.75; this.blocking = false; this.rootPrev = { x: 0, z: 0 };
@@ -204,7 +223,7 @@ export class Player {
       if (Math.abs(wrapAngle(toAtt - this.yaw)) < 1.4 && st.energy > 0) { st.useEnergy(amount * 0.8); bus.emit('sfx', 'block'); amount *= 0.2; }
     }
     const dealt = st.damage(amount);
-    this.game.camera.shake = Math.min(1, amount / 20);
+    this.game.camera.shake = Math.min(1, amount / 20); this.game.gamepad?.rumble(Math.min(1, 0.3 + amount / 30), 160);
     if (st.hp <= 0) { this.knockout(); return dealt; }
     if (!this.blocking && amount >= 6 && this.state !== 'dodge') {
       this.setState('hit'); this.vel.set(0, 0, 0); this.invuln = 0.35;

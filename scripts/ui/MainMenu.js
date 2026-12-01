@@ -110,8 +110,8 @@ function startDust(canvas) {
 // Menu principal (START, NEW GAME, CONTINUE, CHARACTER SELECT, OPTIONS, CREDITS, EXIT)
 // ------------------------------------------------------------------------------------------------
 export class MainMenu {
-  constructor({ settings, onStart }) {
-    this.settings = settings; this.onStart = onStart; this.screen = 'main';
+  constructor({ settings, onStart, gamepad, focusNav }) {
+    this.settings = settings; this.onStart = onStart; this.screen = 'main'; this.gamepad = gamepad; this.focusNav = focusNav;
     this.selected = characterById(settings.get('character')).id;
   }
   async init() {
@@ -122,7 +122,27 @@ export class MainMenu {
     fetch('assets/textures/menu-hero.png', { method: 'HEAD' }).then((r) => { if (r.ok && (r.headers.get('content-type') || '').startsWith('image')) { $('heroArt').src = 'assets/textures/menu-hero.png'; $('mainMenu').classList.add('has-art'); } }).catch(() => {});
     this.stage.setCharacter(characterById(this.selected)).then(() => $('mainMenu').classList.add('ready')).catch((e) => console.warn(e));
     this.bind(); this.refresh();
+    this._gpLoop();
   }
+  // controle físico no menu: D-pad/analógico navegam, A confirma, B volta
+  _gpLoop() {
+    const gp = this.gamepad; if (!gp) return;
+    gp.on((kind, name) => { if (kind === 'connected') { $('menuToast').textContent = `🎮 ${name} conectado — use o D-pad e A para navegar`; $('menuToast').classList.add('show'); setTimeout(() => $('menuToast').classList.remove('show'), 2500); this.focusNav.focusFirst(this.root()); } });
+    const tick = () => {
+      if (this.disposed) return;
+      gp.poll();
+      if (gp.connected) {
+        const root = this.root(); const nav = gp.nav();
+        for (const d of ['up', 'down', 'left', 'right']) if (nav[d]) { document.body.classList.add('gp-mode'); this.focusNav.move(root, d); }
+        if (gp.pressed(0)) { document.body.classList.add('gp-mode'); this.focusNav.activate(root); }
+        if (gp.pressed(1) && this.screen !== 'main') { this.show('main'); this.focusNav.focusFirst(this.root()); }
+      }
+      requestAnimationFrame(tick);
+    };
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.remove('gp-mode'); }, true);
+    tick();
+  }
+  root() { return $(`menu-${this.screen}`); }
   refresh() {
     const has = SaveSystem.has();
     $('mContinue').disabled = !has; $('mContinue').classList.toggle('dim', !has);
@@ -145,6 +165,7 @@ export class MainMenu {
     this.screen = name;
     for (const s of ['main', 'select', 'options', 'credits']) $(`menu-${s}`).classList.toggle('hidden', s !== name);
     $('mainMenu').dataset.screen = name;
+    if (document.body.classList.contains('gp-mode')) setTimeout(() => this.focusNav?.focusFirst($(`menu-${name}`)), 50);
     this.stage.frame(name === 'select' ? 'select' : 'main');
     if (name === 'main') this.stage.setCharacter(characterById(this.selected));
   }
@@ -198,5 +219,5 @@ export class MainMenu {
     $('menuToast').textContent = 'Você já pode fechar esta aba. Até a próxima aventura!'; $('menuToast').classList.add('show');
   }
   start(newGame) { this.onStart(newGame); }
-  dispose() { this.stopDust?.(); this.stage?.dispose(); }
+  dispose() { this.disposed = true; this.stopDust?.(); this.stage?.dispose(); }
 }

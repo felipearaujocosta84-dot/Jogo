@@ -31,6 +31,11 @@ import { Input } from './ui/Input.js';
 import { UI } from './ui/UI.js';
 import { DialogueUI } from './ui/DialogueUI.js';
 import { Minimap } from './ui/Minimap.js';
+import { GamepadManager, FocusNav } from './ui/Gamepad.js';
+import { PortraitStudio } from './ui/PortraitStudio.js';
+import { Cinematics } from './quests/Cinematics.js';
+import { QuestWorld } from './quests/QuestWorld.js';
+import { QUESTS } from './quests/QuestData.js';
 
 // Orquestra todos os sistemas do jogo.
 export class Game {
@@ -89,13 +94,14 @@ export class Game {
     this.quests = new QuestSystem(this);
     this.enemies = new EnemyManager(this);
     this.interactables = new Interactables(this);
+    this.questWorld = new QuestWorld(this);
     if (save) this._restore(save);
     else { this.dayNight.hour = 8; this.player.spawn(SPAWN.x, SPAWN.z, SPAWN.yaw); }
 
     step(0.56, 'Despertando 120 habitantes...'); await tick();
     this.npcModelUrl = 'assets/npcs/mushroom/mushroom_mobile.glb';
     await this.npcs.init(); await this.enemies.init();
-    this.quests.init();
+    this.quests.init(); this.questWorld.refresh();
 
     step(0.66, 'Construindo a região inicial...'); await tick();
     this.camera = new ThirdPersonCamera(scene, this.terrain, this.collision, this.settings);
@@ -109,6 +115,13 @@ export class Game {
     this.input = new Input(document.getElementById('hud'));
     this.dialogueUI = new DialogueUI(this.audio); this.dialogue = new Dialogue(this); this.dialogue.ui = this.dialogueUI;
     this.ui = new UI(this); this.hud = this.ui; this.minimap = new Minimap(this);
+    this.gamepad = window.__gamepad || new GamepadManager(this.settings); this.focusNav = new FocusNav();
+    this.gamepad.on((kind, name) => { if (kind === 'connected') { bus.emit('toast', `🎮 ${name} conectado`); this.input.setMode('gamepad'); this.ui.updatePrompts(); } if (kind === 'disconnected') { bus.emit('toast', `🎮 ${name} desconectado`); this.input.setMode('touch'); } });
+    this.input.onMode = () => this.ui.updatePrompts();
+    if (this.gamepad.connected) { this.input.setMode('gamepad'); this.ui.updatePrompts(); }
+    this.portraits = new PortraitStudio(this);
+    this.cinematics = new Cinematics(this); this.cinematics.restore(save?.scenes);
+    bus.on('story:credits', () => this.ui.storyEnd());
     this.ui.updateTracker();
     bus.on('player:knockout', () => this._onKnockout());
     this.dayNight.update(0, this.player.pos); this.weather.update(0.016, this.camera.cam.position, 0);
@@ -119,9 +132,12 @@ export class Game {
     this.started = true; this.lastT = performance.now();
     engine.runRenderLoop(() => this._frame());
     window.addEventListener('resize', () => engine.resize());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.saveGame(true); this.paused = true; } else if (!this.ui.menuOpen) this.paused = false; });
-    window.__game = this; // depuração
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.saveGame(true); this.paused = true; } else if (!this.ui.menuOpen && !this.ui.pauseOpen) this.paused = false; });
+    window.__game = this; window.__QUESTS = QUESTS; // depuração e testes automáticos
     step(1, 'Pronto!');
+    // abertura da campanha num jogo novo; retratos do elenco principal são preparados em segundo plano
+    if (!save) setTimeout(() => bus.emit('story:scene', { id: 'intro' }), 600);
+    setTimeout(() => this.portraits.warmup(['mira', 'npc_001', 'npc_012', 'npc_002', 'npc_005', 'npc_007', 'npc_008']), 4000);
   }
 
   _regionsNear(p) { return regionDefsNear(p); }
@@ -147,24 +163,58 @@ export class Game {
     this.scene.render();
   }
 
+  // alguma tela por cima do jogo (cena, diálogo, pausa, menu)?
+  modalRoot() {
+    if (this.cinematics?.active) return document.querySelector('#cineChoices button') ? document.getElementById('cineChoices') : null;
+    if (this.dialogueUI.open) return document.getElementById('dialogue');
+    if (this.ui.pauseOpen) return document.getElementById('pauseMenu');
+    if (this.ui.menuOpen) return document.getElementById('gameMenu');
+    return undefined;
+  }
+  // controle físico nos menus: D-pad/analógico navegam, A confirma, B volta, Start pausa/pula cena, LB/RB trocam abas
+  _gamepadUI() {
+    const gp = this.gamepad; if (!gp.connected) return;
+    const modal = !!(this.cinematics.active || this.dialogueUI.open || this.ui.pauseOpen || this.ui.menuOpen);
+    if (!modal) { if (gp.actionPressed('pause')) this.ui.openPause(); else if (gp.actionPressed('map')) this.ui.openMenu('map'); return; }
+    const root = this.modalRoot();
+    const nav = gp.nav(); for (const d of ['up', 'down', 'left', 'right']) if (nav[d] && root) this.focusNav.move(root, d);
+    if (gp.pressed(0)) { if (this.cinematics.active && !root) this.cinematics.advance(); else this.focusNav.activate(root); }
+    if (gp.pressed(1)) {
+      if (this.cinematics.active) this.cinematics.advance();
+      else if (this.dialogueUI.open) { if (this.dialogue.ag) this.dialogue.close(); else this.dialogueUI.hide(); }
+      else if (this.ui.menuOpen) this.ui.closeMenu();
+      else if (this.ui.pauseOpen) this.ui.closePause();
+    }
+    if (gp.actionPressed('pause')) { if (this.cinematics.active) this.cinematics.skip(); else if (this.ui.menuOpen) this.ui.closeMenu(); else if (this.ui.pauseOpen) this.ui.closePause(); }
+    if (this.ui.menuOpen && (gp.pressed(4) || gp.pressed(5))) this.ui.cycleTab(gp.pressed(5) ? 1 : -1);
+  }
+
   update(dt) {
-    const inp = this.input; inp.poll();
-    if (inp.pressed('Escape')) { this.ui.menuOpen ? this.ui.closeMenu() : this.dialogue.ag ? this.dialogue.close() : this.ui.openMenu(); }
+    const inp = this.input; const gp = this.gamepad; gp.poll();
+    const modal = !!(this.cinematics.active || this.dialogueUI.open || this.ui.pauseOpen || this.ui.menuOpen);
+    inp.poll(dt, modal ? null : gp);
+    if (gp.connected && performance.now() - gp.lastActive < 120) inp.setMode('gamepad');
+    this._gamepadUI();
+    if (inp.pressed('Escape')) { if (this.cinematics.active) this.cinematics.skip(); else if (this.ui.menuOpen) this.ui.closeMenu(); else if (this.dialogue.ag) this.dialogue.close(); else this.ui.togglePause(); }
     if (inp.pressed('KeyI')) this.ui.openMenu('inventory'); if (inp.pressed('KeyM')) this.ui.openMenu('map'); if (inp.pressed('KeyO')) this.ui.openMenu('journal'); if (inp.pressed('KeyC')) this.ui.openMenu('character');
     if (this.paused) { inp.endFrame(); return; }
-    const talking = !!this.dialogue.ag || this.dialogueUI.open;
+    const cine = this.cinematics.active;
+    if (cine && (inp.pressed('jump') || inp.pressed('interact'))) this.cinematics.advance(); // Espaço/E avançam a fala
+    const talking = !!this.dialogue.ag || this.dialogueUI.open || !!cine;
     inp.enabled = !talking;
     this.dayNight.update(dt, this.player.pos);
     const p = this.player;
     p.update(dt, talking ? { move: { x: 0, y: 0 }, pressed: () => false, held: () => false } : inp, this.camera);
     // a protagonista não atravessa NPCs ativos
     for (const ag of this.npcs.agents.values()) { const dx = p.pos.x - ag.pos.x, dz = p.pos.z - ag.pos.z; const d = Math.hypot(dx, dz); if (d < 0.7 && d > 1e-3) { p.pos.x = ag.pos.x + dx / d * 0.7; p.pos.z = ag.pos.z + dz / d * 0.7; } }
-    this.camera.update(dt, p, inp.look, inp.zoom);
+    if (cine) this.cinematics.update(dt);
+    else { if (inp.pressed('recenter')) this.camera.yaw = p.yaw; this.camera.update(dt, p, inp.look, inp.zoom); }
     this.regions.update(dt, p.pos);
     this.vegetation.update(dt, p.pos);
     this.npcs.update(dt);
     this.enemies.update(dt, p);
     this.interactables.update(dt);
+    this.questWorld.update(dt);
     this.quests.update(dt);
     this.progression.update(dt);
     this.effects.update(dt);
@@ -172,16 +222,19 @@ export class Game {
     this.weather.update(dt, this.camera.cam.position, dt * this.dayNight.speed);
     this.sky.update(now() / 1000);
     this.audio.ambient(dt, this.dayNight, this.weather.biome);
-    // interação contextual
+    // interação contextual (NPCs, objetos do mundo e objetos das missões)
     this.interactTarget = null;
     if (!talking && p.state === 'move') {
-      const ag = this.npcs.nearestTalkable(p.pos); const it = this.interactables.nearest(p.pos);
-      const dA = ag ? Math.hypot(ag.pos.x - p.pos.x, ag.pos.z - p.pos.z) : Infinity; const dI = it ? (it.it ? Math.hypot(it.it.x - p.pos.x, it.it.z - p.pos.z) : Math.hypot(it.fx.x - p.pos.x, it.fx.z - p.pos.z)) : Infinity;
-      if (ag && dA <= dI) this.interactTarget = { kind: 'npc', ag, label: `Falar com ${ag.n.name.split(' ')[0]} (${ag.n.title})` };
-      else if (it) this.interactTarget = it;
+      const cands = [];
+      const ag = this.npcs.nearestTalkable(p.pos); if (ag) cands.push({ d: Math.hypot(ag.pos.x - p.pos.x, ag.pos.z - p.pos.z), t: { kind: 'npc', ag, label: `Falar com ${ag.n.name.split(' ')[0]} (${ag.n.title})` } });
+      const it = this.interactables.nearest(p.pos); if (it) { const o = it.it || it.fx; cands.push({ d: Math.hypot(o.x - p.pos.x, o.z - p.pos.z), t: it }); }
+      const qo = this.questWorld.nearest(p.pos); if (qo) cands.push({ d: Math.hypot(qo.x - p.pos.x, qo.z - p.pos.z) - 0.5, t: qo });
+      cands.sort((a, b) => a.d - b.d); this.interactTarget = cands[0]?.t || null;
       if (inp.pressed('interact') && this.interactTarget) {
-        if (this.interactTarget.kind === 'npc') { this.dialogue.open(this.interactTarget.ag); bus.emit('talked', this.interactTarget.ag.n.id); }
-        else this.interactables.use(this.interactTarget);
+        const t = this.interactTarget;
+        if (t.kind === 'npc') { this.dialogue.open(t.ag); bus.emit('talked', t.ag.n.id); }
+        else if (t.kind === 'quest') this.questWorld.use(t);
+        else this.interactables.use(t);
       }
     }
     this.ui.update(dt); this.minimap.update(dt);
@@ -214,14 +267,15 @@ export class Game {
     const ok = SaveSystem.save({
       character: this.character.id, player: this.player.serialize(), time: { hour: this.dayNight.hour, day: this.dayNight.day }, weather: this.weather.serialize(),
       progression: this.progression.serialize(), inventory: this.inventory.serialize(), quests: this.quests.serialize(),
-      npcs: this.npcs.serialize(), enemies: this.enemies.serialize(), world: this.interactables.serialize(), lastRest: this.lastRest
+      npcs: this.npcs.serialize(), enemies: this.enemies.serialize(), world: this.interactables.serialize(), lastRest: this.lastRest,
+      questWorld: this.questWorld.serialize(), scenes: this.cinematics?.serialize(), campaign: { mission: this.quests.currentCampaign(), progress: this.quests.campaignProgress() }
     });
     if (!silent) bus.emit('toast', ok ? '💾 Jogo salvo' : 'Não foi possível salvar');
   }
   _restore(s) {
     this.dayNight.hour = s.time?.hour ?? 8; this.dayNight.day = s.time?.day ?? 1;
     this.weather.restore(s.weather); this.progression.restore(s.progression); this.inventory.restore(s.inventory);
-    this.quests.restore(s.quests); this.npcs.restore(s.npcs); this.enemies.restore(s.enemies); this.interactables.restore(s.world);
+    this.quests.restore(s.quests); this.npcs.restore(s.npcs); this.enemies.restore(s.enemies); this.interactables.restore(s.world); this.questWorld.restore(s.questWorld);
     this.lastRest = s.lastRest || null;
     const p = s.player || SPAWN; this.player.spawn(p.x, p.z, p.yaw || 0); this.player.sneaking = !!p.sneaking;
   }

@@ -88,6 +88,9 @@
     </div>
     <div id="fps"></div>
     <div id="bossBar" style="display:none"><b></b><div><i></i></div></div>
+    <div id="protectBar" style="display:none"><b></b><div><i></i></div></div>
+    <div id="gpPrompt" style="display:none"></div>
+    <div id="gpHints"></div>
 
     <div id="actions">
       <button class="act attack" data-btn="attack" aria-label="Atacar">⚔️</button>
@@ -96,6 +99,7 @@
       <button class="act jump" data-btn="jump" aria-label="Pular">⤴️</button>
       <button class="act interact" id="btnInteract" data-btn="interact" aria-label="Interagir">✋<span id="interactLabel"></span></button>
       <button class="act skill" id="btnStealth" data-btn="stealth" aria-label="Modo furtivo">🥷</button>
+      <button class="act special" data-btn="special" aria-label="Ataque especial">✨</button>
     </div>
 
     <div id="enemyBars"></div>
@@ -107,6 +111,29 @@
   </div>
 
   <div id="dialogue" class="hidden"></div>
+
+  <!-- Cena cinematográfica: faixas de cinema, retrato, nome, fala e escolhas -->
+  <div id="cine" class="hidden">
+    <div class="bar top"></div><div class="bar bottom"></div>
+    <button id="cineSkip">Pular ▶▶</button>
+    <div id="cineBox"><img id="cinePortrait" alt=""><div class="cine-txt"><b id="cineName"></b><p id="cineText"></p><div id="cineChoices"></div><span id="cineHint">▼</span></div></div>
+  </div>
+
+  <!-- Menu de pausa -->
+  <div id="pauseMenu" class="hidden">
+    <div class="pm-box">
+      <h2>Pausa</h2><p id="pauseInfo"></p>
+      <button data-p="resume" class="primary">Continuar</button>
+      <button data-p="quests">Missões</button>
+      <button data-p="inventory">Inventário</button>
+      <button data-p="character">Personagem</button>
+      <button data-p="map">Mapa</button>
+      <button data-p="settings">Configurações</button>
+      <button data-p="save">Salvar jogo</button>
+      <button data-p="quit">Voltar ao menu principal</button>
+    </div>
+  </div>
+  <div id="storyEnd" class="hidden"></div>
 
   <div id="gameMenu" class="hidden">
     <div class="menu-head">
