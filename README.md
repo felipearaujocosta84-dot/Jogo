@@ -15,7 +15,18 @@ npm run build      # gera /dist (copia /assets junto)
 npm run preview    # serve o /dist
 ```
 
-No celular: abra o endereço de rede mostrado pelo Vite, toque em **Novo jogo** (entra em tela cheia).
+### APK Android
+
+O jogo é empacotado como app Android com **Capacitor** (pasta `/android`): tela cheia imersiva, sempre na horizontal,
+tela não apaga durante o jogo, funciona offline (todos os assets vão dentro do APK; os GLBs originais 2K ficam de fora).
+
+- **Automático:** a cada push, o GitHub Actions (`.github/workflows/android-apk.yml`) compila o APK e o publica na
+  release **`apk-mais-recente`** do repositório (e como artefato da execução).
+- **Local** (precisa de JDK 21 e Android SDK): `npm run apk` → `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Instalação: baixe o APK no celular, toque nele e permita "instalar apps de fontes desconhecidas".
+- É um APK *debug* (assinado com chave de teste). Para a Play Store será preciso gerar um AAB assinado com chave própria.
+
+No celular pelo navegador: abra o endereço de rede mostrado pelo Vite, toque em **Novo jogo** (entra em tela cheia).
 No computador: WASD move, mouse arrasta a câmera, J/F ataca, K defende, L esquiva, Espaço pula, E interage,
 Q modo furtivo, I inventário, M mapa, O diário, C personagem, Esc menu.
 
