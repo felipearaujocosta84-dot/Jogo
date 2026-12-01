@@ -14,7 +14,9 @@ import { Vegetation } from './world/Vegetation.js';
 import { RegionManager } from './world/RegionManager.js';
 import { Interactables } from './world/Interactables.js';
 import { SPAWN, regionById } from './world/WorldLayout.js';
-import { Player, PROTAGONIST_URL, PROTAGONIST_MOBILE_URL } from './player/Player.js';
+import { Player } from './player/Player.js';
+import { characterById } from './player/CharacterRegistry.js';
+import { setPlayerName } from './quests/DialogueData.js';
 import { ThirdPersonCamera } from './player/ThirdPersonCamera.js';
 import { NpcManager } from './npcs/NpcManager.js';
 import { buildNpcDatabase } from './npcs/NpcDatabase.js';
@@ -72,7 +74,11 @@ export class Game {
 
     step(0.36, 'Carregando a protagonista e suas animações...'); await tick();
     this.player = new Player(this);
-    await this.player.load(this.settings.get('hdModels') ? PROTAGONIST_URL : PROTAGONIST_MOBILE_URL);
+    // personagem escolhida na tela de seleção (o save guarda a escolha)
+    const saved = newGame ? null : SaveSystem.load();
+    this.character = characterById(saved?.character || this.settings.get('character'));
+    setPlayerName(this.character.name);
+    await this.player.load(this.character, !!this.settings.get('hdModels'));
     step(0.48, 'Carregando vegetação...'); await tick();
     await this.vegetation.preload();
 
@@ -206,7 +212,7 @@ export class Game {
   saveGame(silent) {
     if (!this.started) return;
     const ok = SaveSystem.save({
-      player: this.player.serialize(), time: { hour: this.dayNight.hour, day: this.dayNight.day }, weather: this.weather.serialize(),
+      character: this.character.id, player: this.player.serialize(), time: { hour: this.dayNight.hour, day: this.dayNight.day }, weather: this.weather.serialize(),
       progression: this.progression.serialize(), inventory: this.inventory.serialize(), quests: this.quests.serialize(),
       npcs: this.npcs.serialize(), enemies: this.enemies.serialize(), world: this.interactables.serialize(), lastRest: this.lastRest
     });

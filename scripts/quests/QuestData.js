@@ -5,7 +5,7 @@ export const QUESTS = {
     type: 'main', title: 'Um Novo Começo', giver: 'npc_001', auto: true,
     desc: 'Você chegou a Pedravale. A prefeita Isolda Varenne quer conhecê-la na praça central.',
     stages: [{ text: 'Fale com a prefeita Isolda na praça.', obj: [{ type: 'talk', npc: 'npc_001' }] }],
-    done: 'Seja bem-vinda, Mira. Pedravale precisa de alguém como você. Pegue esta espada de treino.',
+    done: 'Seja bem-vinda, {nome}. Pedravale precisa de alguém como você. Pegue esta espada de treino.',
     rewards: { xp: 40, coins: 20, items: { wood_sword: 1, bread: 2 } }
   },
   main_shadows: {

@@ -21,13 +21,15 @@ export class Player {
     this.dodgeDir = new B.Vector3(); this.rootPrev = { x: 0, z: 0 }; this.emote = null;
   }
 
-  async load(url) {
-    const lib = await this.game.characters.load(url, { rootMotion: PROTAGONIST_ROOT_MOTION });
+  // def: entrada do CharacterRegistry (modelo GLB + mapeamento das animações originais)
+  async load(def, hd = false) {
+    this.def = def;
+    const lib = await this.game.characters.load(hd && def.hdModel ? def.hdModel : def.model, { rootMotion: def.rootMotion || PROTAGONIST_ROOT_MOTION });
     this.lib = lib;
     this.inst = this.game.characters.instantiate(lib, 'protagonista');
     this.root = this.inst.pivot;
     this.inst.meshes.forEach((m) => { m.receiveShadows = true; this.game.shadowCasters?.add(m, true); });
-    this.anim = new AnimationController(this.inst.groups, PROTAGONIST_ANIMS);
+    this.anim = new AnimationController(this.inst.groups, def.anims || PROTAGONIST_ANIMS);
     this.animNames = [...this.inst.groups.keys()];
     this.rightHand = this.inst.model.getDescendants(false).find((n) => n.name.endsWith('mixamorig:RightHand'));
     this.anim.play('idle');

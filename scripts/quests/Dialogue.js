@@ -43,7 +43,7 @@ export class Dialogue {
   reaction(n) {
     const g = this.game, f = g.quests.flags;
     if (f.shardTo && (n.id === 'npc_001' || n.id === 'npc_008')) {
-      if (f.shardTo === n.id) return n.id === 'npc_001' ? 'Graças ao fragmento, a luz protege Pedravale. Obrigada, Mira.' : 'A floresta respira melhor com o fragmento aqui. Fez a escolha sábia.';
+      if (f.shardTo === n.id) return n.id === 'npc_001' ? `Graças ao fragmento, a luz protege Pedravale. Obrigada, ${PLAYER_NAME}.` : 'A floresta respira melhor com o fragmento aqui. Fez a escolha sábia.';
       return n.id === 'npc_001' ? 'Você confiou o fragmento ao ermitão... Respeito sua escolha, mas a vila esperava mais.' : 'O fragmento ficou com a prefeita. Espero que saibam guardá-lo.';
     }
     if (n.affinity < 25) return 'O que você quer? Estou ocupado.';
@@ -58,7 +58,7 @@ export class Dialogue {
     const wasLast = g.quests.state[a.id].stage === q.stages.length - 1;
     g.quests.resolveAction(a, this.ag.n.id);
     const done = g.quests.status(a.id) === 'done';
-    this.show({ text: done && wasLast ? q.done : `Obrigado! ${g.quests.stage(a.id)?.text || ''}`, options: [{ label: 'Continuar', action: () => this.show(this.root()) }] });
+    this.show({ text: done && wasLast ? q.done.replace('{nome}', PLAYER_NAME) : `Obrigado! ${g.quests.stage(a.id)?.text || ''}`, options: [{ label: 'Continuar', action: () => this.show(this.root()) }] });
   }
   offer(id) {
     const g = this.game; const q = QUESTS[id]; const n = this.ag.n;

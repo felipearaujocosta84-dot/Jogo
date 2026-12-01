@@ -1,7 +1,7 @@
 import * as B from '../core/babylon.js';
 import { wrapAngle } from '../core/MathUtil.js';
 import { Enemy } from './Enemy.js';
-import { ENEMY_TYPES, CAMPS } from './EnemyData.js';
+import { ENEMY_TYPES, CAMPS, MONSTER_MODELS } from './EnemyData.js';
 import { bus } from '../core/EventBus.js';
 
 export const NPC_MODEL_URL = 'assets/npcs/mushroom/mushroom_mobile.glb';
@@ -15,7 +15,12 @@ export class EnemyManager {
     this.barsEl = document.getElementById('enemyBars'); this.bars = [];
     bus.on('enemy:killed', (e) => this.onKilled(e));
   }
-  async init() { this.lib = await this.game.characters.load(this.game.npcModelUrl || NPC_MODEL_URL, { rootMotion: ['Female_Walk_Pick_Put_In_Pocket'] }); }
+  // Modelos de criaturas carregados sob demanda (o do cogumelo já vem compartilhado com os NPCs)
+  async init() { this.libs = {}; this.lib = await this.libFor('mushroom'); }
+  libFor(model) {
+    if (!this.libs[model]) { const m = MONSTER_MODELS[model]; const hd = this.game.settings.get('hdModels') && m.hd; this.libs[model] = this.game.characters.load(hd ? m.hd : m.url, { rootMotion: m.rootMotion }); }
+    return this.libs[model];
+  }
   campAlive(camp) { const d = this.dead[camp.id]; if (!d) return true; return this.game.totalHours() >= d.respawnAt; }
 
   update(dt, player) {
@@ -25,7 +30,7 @@ export class EnemyManager {
       for (const camp of CAMPS) {
         const d = Math.hypot(player.pos.x - camp.x, player.pos.z - camp.z);
         const on = this.active.has(camp.id);
-        if (!on && d < 85 && this.campAlive(camp)) {
+        if (!on && d < 90 && this.campAlive(camp) && !this.spawning?.has(camp.id)) {
           if (camp.quest && !this.game.quests.campAllowed(camp)) continue;
           this.spawnCamp(camp);
         } else if (on && d > 125) this.despawnCamp(camp.id);
@@ -34,13 +39,19 @@ export class EnemyManager {
     for (const e of this.list) e.update(dt, player);
     this._bars();
   }
-  spawnCamp(camp) {
-    const ens = camp.list.map((t, i) => {
-      const a = i / camp.list.length * Math.PI * 2; const home = { x: camp.x + Math.cos(a) * 2, z: camp.z + Math.sin(a) * 2, r: camp.r };
-      const e = new Enemy(this.game, this.lib, t, ENEMY_TYPES[t], home, `${camp.id}_${i}`); e.camp = camp; return e;
-    });
-    this.active.set(camp.id, ens); this._rebuild();
-    if (camp.list.includes('boss')) bus.emit('boss', ens[0]);
+  async spawnCamp(camp) {
+    (this.spawning ||= new Set()).add(camp.id);
+    try {
+      const libs = {}; for (const t of new Set(camp.list)) libs[t] = await this.libFor(ENEMY_TYPES[t].model);
+      if (this.active.has(camp.id)) return;
+      const ens = camp.list.map((t, i) => {
+        const a = i / camp.list.length * Math.PI * 2; const home = { x: camp.x + Math.cos(a) * 2, z: camp.z + Math.sin(a) * 2, r: camp.r };
+        const e = new Enemy(this.game, libs[t], t, ENEMY_TYPES[t], home, `${camp.id}_${i}`); e.camp = camp; return e;
+      });
+      this.active.set(camp.id, ens); this._rebuild();
+      if (ens.some((e) => e.def.boss)) bus.emit('boss', ens[0]);
+    } catch (e) { console.error('Falha ao criar acampamento', camp.id, e); }
+    finally { this.spawning.delete(camp.id); }
   }
   summon(boss, type, n) {
     const ens = this.active.get(boss.camp.id); if (!ens) return;
@@ -56,7 +67,8 @@ export class EnemyManager {
     g.effects.text(enemy.pos.add(new B.Vector3(0, 2, 0)), `+${def.xp} XP`, 'xp');
     const camp = enemy.camp; const ens = this.active.get(camp.id) || [];
     if (ens.every((e) => !e.alive)) {
-      this.dead[camp.id] = { respawnAt: g.totalHours() + (camp.quest ? 1e9 : 6) };
+      this.dead[camp.id] = { respawnAt: g.totalHours() + (camp.quest ? 1e9 : camp.respawnHours || 6) };
+      if (camp.title) bus.emit('banner', { title: 'Chefe derrotado!', text: camp.title });
       setTimeout(() => { if (this.active.get(camp.id) === ens && ens.every((e) => !e.alive)) this.despawnCamp(camp.id); }, 4000);
     }
   }

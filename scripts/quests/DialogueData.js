@@ -1,5 +1,7 @@
 // Falas dos habitantes. Variam com personalidade, profissão, horário, clima, afinidade e decisões da protagonista.
-export const PLAYER_NAME = 'Mira';
+// nome da personagem jogável atual (definido pela seleção de personagens)
+export let PLAYER_NAME = 'Mira';
+export function setPlayerName(n) { PLAYER_NAME = n; }
 export const CHAT_LINES = {
   village: [
     ['Ouviu falar dos esporos na floresta?', 'Dizem que estão cada vez mais perto da estrada.', 'A prefeita vai ter que agir.'],

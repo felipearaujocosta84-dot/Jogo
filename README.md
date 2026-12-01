@@ -110,6 +110,58 @@ Resultado medido (cena da vila, qualidade média): **1.084 → 155 draw calls**;
 
 Além disso: **combate** (ataque com mira assistida, defesa, esquiva com invulnerabilidade, críticos, inimigos com IA de patrulha/detecção/perseguição/ataque/defesa/retorno à origem, chefe com invocação, barras de vida, números de dano, nocaute e reaparecimento), **progressão** (XP, níveis, atributos Força/Vigor/Agilidade, equipamentos arma/armadura/acessório com bônus), **inventário** com 25 itens, **coleta** (rabanetes, ervas, cogumelos, minério, peixes), baús, camas (dormir/salvar), quadro de avisos, armadilhas na selva, **natação**, **ciclo de dia e noite** (amanhecer, dia, pôr do sol, noite com estrelas e lua), **clima** (limpo, nublado, chuva, tempestade com relâmpagos, névoa) com tendência por região, **água animada**, cachoeira com névoa, pontes, **Cidade de Hanamori** (25 modelos japoneses) e **Selva de Itzaru** (25 modelos do templo), mapa completo, minimapa, configurações (qualidade, sensibilidade, inverter eixo, volume, limite de FPS, contador de FPS) e sons sintetizados.
 
+---
+
+## Atualização v0.2 — menu, seleção de personagens, monstros e vegetação
+
+### Novos modelos analisados (antes da integração)
+
+| | Tyrant (`mostro_Tyrant_..._All_animation.glb`) | Hooded Nomad Bot (`Hooded_Nomad_Bot_optimized.glb`) |
+|---|---|---|
+| Malha / material | 12.247 vértices (15.119 tri), 1 PBR, texturas PNG 4K (~25 MB) | 17.323 vértices (20.440 tri), 1 PBR, normal PNG + cor/MR JPEG |
+| Esqueleto | Mixamo 28 ossos (compatível com os demais) | Mixamo 28 ossos |
+| Dimensões | 1,7 m (pose T) — usado em escala 1,9 como chefe | 1,7 m |
+| Animações | 19: Walking, Running, Attack, Punch_Combo, Double_Combo_Attack, Angry_Ground_Stomp_1, Roundhouse_Kick, Lunge_Roundhouse_Kick, Reaping_Swing, Block3, Roll_Dodge, Jump_with_Arms_Open, Parkour_Vault, Swim_Forward, Stand_and_Drink, Male_Bend_Over_Pick_Up, 3 de arma/arco | 16: Walking, Running, Punch_Combo(_1), Axe_Spin_Attack, Step_in_High_Kick, Sweeping_Kick, Lunge_Spin_Kick, Roundhouse_Kick, Flying_Fist_Kick, Double_Combo_Attack, Block1, Stand_Dodge_2, Basic_Jump, Walk_Forward_While_Shooting, **dying_backwards** |
+| Babylon.js | glTF 2.0 padrão, sem extensões: compatível | idem |
+| Faltam no arquivo | idle e morte (usa guarda lenta e dissolução) | idle (usa guarda lenta) |
+
+Versões mobile (WebP 1024, animações intactas): 31 MB → 2,7 MB e 10 MB → 2,8 MB. Originais em `assets/monsters/*/source/`
+(ficam fora do APK). Mapeamento em `scripts/combat/EnemyData.js`.
+
+**Comportamento**: área de origem, patrulha, detecção (reduzida no modo furtivo), perseguição, golpes com as animações
+originais e impacto sincronizado, defesa (Block), esquiva (Dodge), dano, morte (dying_backwards no Nômade), retorno e
+regeneração ao perder a protagonista. O **Tirano** é chefe de região: rugido ao despertar, pisão em área, barra de chefe.
+
+**Distribuição** (cada região com sua fauna): cogumelos na floresta; Nômades nas Ruínas do norte, na Gruta do Eco,
+nas montanhas a leste, no penhasco da cachoeira e na selva; Tiranos na Selva de Itzaru (junto aos guardiões da pirâmide)
+e nas montanhas do Véu.
+
+### Vegetação densa e permanente
+- Árvores visíveis **até o horizonte** (LOD3 agrupado num lote global por espécie); camadas de vegetação:
+  árvores grandes/jovens, arbustos, samambaias, grama (modelo + tufos procedurais), **4 tipos de flores**, cogumelos,
+  pedras com musgo, troncos caídos, tocos, palmeiras e plantas da selva, cerejeiras em Hanamori, **juncos nas margens**.
+- **Clareiras, bosques fechados e manchas de flores** por mapas de ruído; trilhas e estradas livres; árvores afundadas
+  no terreno inclinado (sem flutuar); nada nasce dentro de construções ou de outros troncos.
+- **Sem sumiços**: LOD com histerese, plantas pequenas diminuem gradualmente no limite do alcance, células com margem
+  ampla de descarregamento.
+- **Bugs corrigidos**: (1) limites de mundo das instâncias não eram recalculados → frustum culling escondia grupos ao
+  girar a câmera; (2) clones com thin instances compartilhando geometria disputavam o estado de vértices da GPU →
+  triângulos gigantes (afetava plantações e a cabana usada em duas regiões). Agora a vegetação usa 1 malha por
+  espécie/LOD para o mundo todo e grupos repetidos ganham geometria própria.
+- **Vento** nas folhas, grama e flores (plugin de material no shader, mais forte com chuva).
+- Custo medido na floresta (qualidade média): ~95 draw calls.
+
+### Menu e seleção de personagens
+- Menu 16:9 no estilo da referência: painel preto à esquerda, título grande, palco 3D atmosférico à direita com a
+  personagem (modelo GLB real e animações originais), luz de recorte, névoa, partículas, raios de luz e poeira.
+- Opções: START (continua ou começa), NEW GAME, CONTINUE, CHARACTER SELECT, OPTIONS, CREDITS, EXIT (fecha o app no Android).
+- Seleção: retrato (gerado do próprio modelo 3D quando não há arte), nome, descrição, atributos, CONFIRM/BACK; a escolha vai
+  para o save. Novas personagens: `scripts/player/CharacterRegistry.js` (cada uma com seu GLB e mapeamento de animações).
+- **Arte de destaque**: a imagem de referência enviada (fan art de Lumine, de Genshin Impact, de outro artista) **não foi
+  incorporada** por ser personagem e arte de terceiros. Para usar uma ilustração própria ou licenciada, salve-a como
+  `assets/textures/menu-hero.png` — o menu passa a exibi-la automaticamente à direita.
+- Botão "voltar" do Android: no jogo abre/fecha o menu; no menu volta à tela anterior.
+
 ## Organização
 
 ```

@@ -1,23 +1,21 @@
 import './ui/styles.css';
-import { settings, QUALITY_PRESETS } from './core/Settings.js';
-import { SaveSystem } from './core/SaveSystem.js';
+import './ui/menu.css';
+import { settings } from './core/Settings.js';
 import { Game } from './Game.js';
+import { MainMenu } from './ui/MainMenu.js';
 
 // Ponto de entrada: menu inicial -> carregamento -> jogo.
 const $ = (id) => document.getElementById(id);
-const order = ['auto', 'low', 'medium', 'high'];
-const qLabel = () => { const q = settings.get('quality'); $('qualityLabel').textContent = q === 'auto' ? `Automática (${settings.resolveQuality().name})` : QUALITY_PRESETS[q].name; };
-qLabel();
-$('btnContinue').style.display = SaveSystem.has() ? '' : 'none';
-$('btnQuality').onclick = () => { const i = order.indexOf(settings.get('quality')); settings.set('quality', order[(i + 1) % order.length]); qLabel(); };
-$('btnCredits').onclick = () => $('credits').classList.remove('hidden');
-$('btnCreditsClose').onclick = () => $('credits').classList.add('hidden');
+let game = null;
+
+const menu = new MainMenu({ settings, onStart: (newGame) => launch(newGame) });
+menu.init();
 
 async function launch(newGame) {
-  if (newGame && SaveSystem.has() && !confirm('Começar um novo jogo apagará o progresso salvo. Continuar?')) return;
   try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* opcional */ }
+  menu.dispose(); // libera o contexto WebGL do menu antes de criar o do jogo
   $('mainMenu').classList.add('hidden'); $('loading').classList.remove('hidden');
-  const game = new Game($('renderCanvas'), settings);
+  game = new Game($('renderCanvas'), settings);
   try {
     await game.start({ newGame, progress: (p, t) => { $('loadFill').style.width = `${Math.round(p * 100)}%`; $('loadText').textContent = t; } });
     $('loading').classList.add('hidden'); $('hud').classList.remove('hidden');
@@ -26,5 +24,16 @@ async function launch(newGame) {
     console.error(e); $('loadText').textContent = 'Erro ao carregar: ' + e.message;
   }
 }
-$('btnNew').onclick = () => launch(true);
-$('btnContinue').onclick = () => launch(false);
+
+// Botão "voltar" do Android: no jogo abre/fecha o menu; no menu volta à tela anterior
+(async () => {
+  try {
+    const { Capacitor } = await import('@capacitor/core'); if (!Capacitor.isNativePlatform()) return;
+    const { App } = await import('@capacitor/app');
+    App.addListener('backButton', () => {
+      if (game?.started) { if (game.dialogue?.ag) game.dialogue.close(); else if (game.ui.menuOpen) game.ui.closeMenu(); else game.ui.openMenu(); return; }
+      if (menu.screen !== 'main') menu.show('main'); else menu.exit();
+    });
+    App.addListener('pause', () => game?.saveGame(true));
+  } catch { /* navegador */ }
+})();

@@ -12,6 +12,8 @@ export const ITEMS = {
   amethyst_cap: { name: 'Cogumelo Ametista', icon: '🍄', type: 'material', price: 12, sell: 8, desc: 'Brilha fracamente no escuro.' },
   iron_ore: { name: 'Minério de Ferro', icon: '🪨', type: 'material', price: 10, sell: 6, desc: 'Encontrado em rochas das montanhas.' },
   spore_essence: { name: 'Essência de Esporo', icon: '✨', type: 'material', sell: 10, desc: 'Resto de criaturas corrompidas.' },
+  scrap_gear: { name: 'Engrenagem Antiga', icon: '⚙️', type: 'material', sell: 14, desc: 'Peça de um autômato nômade.' },
+  tyrant_fang: { name: 'Presa do Tirano', icon: '🦷', type: 'material', sell: 120, desc: 'Troféu de um chefe de região.' },
   ale_barrel: { name: 'Barril de Cerveja', icon: '🛢️', type: 'quest', desc: 'Entrega da taverna para o Forte.' },
   rare_tea: { name: 'Folhas de Chá Raro', icon: '🍃', type: 'quest', desc: 'Encomenda para a Casa de Chá de Hanamori.' },
   aurora_shard: { name: 'Fragmento de Aurora', icon: '💠', type: 'quest', desc: 'Pulsa com a luz da floresta.' },

@@ -99,7 +99,7 @@ export class UI {
     const attr = (k, label, desc) => `<div class="attr"><b>${label}: ${p.attr[k]}</b><small>${desc}</small>${p.points ? `<button data-attr="${k}">+</button>` : ''}</div>`;
     const known = g.npcs.npcs.filter((n) => n.flags.lastTalkDay !== undefined).sort((a, b) => b.affinity - a.affinity).slice(0, 12)
       .map((n) => `<li>${esc(n.name)} <small>${esc(n.title)} · ${PERSONALITIES[n.personality].label}</small> <span>${'❤'.repeat(Math.round(n.affinity / 20))}</span></li>`).join('');
-    return `<div class="char"><h3>Mira — Nível ${p.level}</h3><p>XP ${p.xp}/${p.xpNext} · Pontos disponíveis: <b>${p.points}</b></p>
+    return `<div class="char"><h3>${g.character?.name || 'Mira'} — Nível ${p.level}</h3><p>XP ${p.xp}/${p.xpNext} · Pontos disponíveis: <b>${p.points}</b></p>
       <p>❤ Vida ${Math.ceil(p.hp)}/${p.maxHp} · ⚡ Energia ${Math.ceil(p.energy)}/${p.maxEnergy} · ⚔ Ataque ${p.attack} · 🛡 Defesa ${p.defense} · ☠ Inimigos derrotados ${p.kills}</p>
       ${attr('str', 'Força', '+3 de ataque por ponto')}${attr('vit', 'Vigor', '+10 de vida máxima e defesa')}${attr('agi', 'Agilidade', '+10 de energia máxima')}
       <h3>Emotes</h3><button data-emote="strut">${g.player.emote === 'strut' ? 'Parar de desfilar' : 'Desfilar (Confident Strut)'}</button>

@@ -11,23 +11,52 @@
 <body>
   <canvas id="renderCanvas" touch-action="none"></canvas>
 
-  <!-- Menu inicial -->
-  <div id="mainMenu" class="screen">
-    <div class="title"><small>RPG de mundo aberto</small><h1>Reinos de Aurora</h1><p>Uma jornada por vilas, florestas, cidades e templos esquecidos</p></div>
-    <div class="menu-buttons">
-      <button id="btnContinue" class="big">Continuar</button>
-      <button id="btnNew" class="big">Novo jogo</button>
-      <button id="btnQuality">Qualidade: <span id="qualityLabel"></span></button>
-      <button id="btnCredits">Créditos e licenças</button>
-    </div>
-    <div id="credits" class="hidden panel">
-      <h3>Créditos</h3>
-      <p>Motor: Babylon.js. Protagonista e NPCs: modelos Meshy AI com animações Mixamo fornecidos pelo autor do jogo.</p>
-      <p>Vila Medieval, Cidade Japonesa e Templo da Selva: kits gratuitos da Shuriken Studio (shuriken.studio) — uso livre em jogos, proibida a redistribuição dos modelos isoladamente.</p>
-      <p>Floresta Encantada: Enchanted Wilds Free Forest © Blaine Ritz / Winged Relay Asset Studio — uso livre em jogos, proibida a revenda/redistribuição como pacote de assets.</p>
-      <button id="btnCreditsClose">Fechar</button>
-    </div>
-    <p class="hint">Use o celular na horizontal. Joystick à esquerda, ações à direita, arraste a tela para girar a câmera.</p>
+  <!-- Menu inicial (16:9): painel escuro à esquerda, palco 3D com a personagem à direita -->
+  <div id="mainMenu" class="screen" data-screen="main">
+    <canvas id="menuCanvas"></canvas>
+    <img id="heroArt" alt="">
+    <div class="menu-rays"><i></i><i></i><i></i></div>
+    <canvas id="menuDust"></canvas>
+    <div class="menu-vignette"></div>
+
+    <section id="menu-main" class="menu-panel">
+      <div class="menu-title"><span class="spark">✦</span><small>Reinos de</small><h1>Aurora</h1><p>um RPG de mundo aberto</p></div>
+      <nav class="menu-list">
+        <button id="mStart">START</button>
+        <button id="mNew">NEW GAME</button>
+        <button id="mContinue">CONTINUE</button>
+        <button id="mSelect">CHARACTER SELECT</button>
+        <button id="mOptions">OPTIONS</button>
+        <button id="mCredits">CREDITS</button>
+        <button id="mExit">EXIT</button>
+      </nav>
+      <p id="menuVersion" class="menu-version"></p>
+    </section>
+
+    <section id="menu-select" class="menu-panel wide hidden">
+      <h2>Escolha sua personagem</h2>
+      <div id="csList" class="cs-list"></div>
+      <div class="cs-info"><b id="csName"></b><span id="csTitle"></span><p id="csDesc"></p><div id="csStats"></div></div>
+      <div class="menu-actions"><button id="csConfirm" class="primary">CONFIRM</button><button data-back>BACK</button></div>
+    </section>
+
+    <section id="menu-options" class="menu-panel wide hidden">
+      <h2>Opções</h2>
+      <div id="optBody" class="opt-body"></div>
+      <div class="menu-actions"><button data-back>BACK</button></div>
+    </section>
+
+    <section id="menu-credits" class="menu-panel wide hidden">
+      <h2>Créditos</h2>
+      <div class="credits-body">
+        <p><b>Motor:</b> Babylon.js · <b>Empacotamento Android:</b> Capacitor.</p>
+        <p><b>Protagonista, NPCs e criaturas:</b> modelos Meshy AI com animações Mixamo fornecidos pelo autor do jogo (Little Ram Hugbot, Mushroom Sprite, Hooded Nomad Bot, Tyrant).</p>
+        <p><b>Vila Medieval, Cidade Japonesa e Templo da Selva:</b> kits gratuitos da Shuriken Studio (shuriken.studio) — uso livre em jogos; proibida a redistribuição dos modelos isoladamente.</p>
+        <p><b>Floresta Encantada:</b> Enchanted Wilds Free Forest © Blaine Ritz / Winged Relay Asset Studio — uso livre em jogos; proibida a revenda/redistribuição como pacote de assets.</p>
+      </div>
+      <div class="menu-actions"><button data-back>BACK</button></div>
+    </section>
+    <div id="menuToast"></div>
   </div>
 
   <!-- Carregamento -->
