@@ -6,7 +6,7 @@
   const UI = FC.UI, Screens = FC.Screens;
   const $ = (s) => document.querySelector(s);
   const POS_LIST = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LM', 'RM', 'LW', 'RW', 'ST'];
-  const CATS = [['id', 'Identidade'], ['rosto', 'Rosto'], ['cabelo', 'Cabelo'], ['corpo', 'Corpo'], ['uniforme', 'Uniforme'], ['chuteiras', 'Chuteiras'], ['acess', 'Acessórios']];
+  const CATS = [['atleta', 'Atleta'], ['id', 'Identidade'], ['rosto', 'Rosto'], ['cabelo', 'Cabelo'], ['corpo', 'Corpo'], ['uniforme', 'Uniforme'], ['chuteiras', 'Chuteiras'], ['acess', 'Acessórios']];
 
   const Ed = {
     st: null,
@@ -17,12 +17,12 @@
         const p = FC.Career.userPlayer();
         const club = FC.Career.userClub();
         const parts = p.name.split(' ');
-        Ed.st = { mode, cat: 'id', look: AP.normalize(JSON.parse(JSON.stringify(p.look))), first: parts[0], last: parts.slice(1).join(' '), nick: p.nick || '', backPref: p.backPref || 0,
+        Ed.st = { mode, cat: 'atleta', look: AP.normalize(JSON.parse(JSON.stringify(p.look))), first: parts[0], last: parts.slice(1).join(' '), nick: p.nick || '', backPref: p.backPref || 0,
           age: p.age, nat: p.nat, pos: p.pos, num: p.num, club: { shirt: club.c1, shorts: club.c2, socks: club.c1 }, kitView: 'clube' };
       } else {
         const name = FC.randomName(FC.rng, 'BRA').split(' ');
         const look = AP.normalize({ skin: 2, hair: 1, hairColor: 0, height: 1.68 });
-        Ed.st = { mode, cat: 'id', look, first: name[0], last: name.slice(1).join(' '), nick: '', backPref: 0, age: 17, nat: 'BRA', pos: 'ST', num: 9, kitView: 'apres' };
+        Ed.st = { mode, cat: 'atleta', look, first: name[0], last: name.slice(1).join(' '), nick: '', backPref: 0, age: 17, nat: 'BRA', pos: 'ST', num: 9, kitView: 'apres' };
       }
     },
 
@@ -65,10 +65,24 @@
     },
     group(title, html, note) { return `<div class="ed-group"><h4>${title}</h4>${html}${note ? `<small class="muted">${note}</small>` : ''}</div>`; },
 
+    // personagem própria escolhida? (aparência vem do arquivo, não do editor)
+    custom() { const c = Ed.st && Ed.st.look.char; return !!(c && FC.Characters && FC.Characters.isCustom(c)); },
     panel() {
       const s = Ed.st, L = s.look, G = Ed.group;
       const edit = s.mode === 'edit';
+      const CH = FC.Characters;
+      if (Ed.custom() && ['rosto', 'cabelo', 'chuteiras', 'acess'].indexOf(s.cat) >= 0) {
+        return `<p class="hint-line">${esc(CH.get(L.char).name)} usa a aparência original do modelo 3D (rosto, cabelo, corpo, uniforme e chuteiras do arquivo). Estas opções valem para a Jogadora personalizável — escolha-a na aba Atleta para usá-las.</p>`;
+      }
       switch (s.cat) {
+        case 'atleta': {
+          const cur = L.char && CH.isCustom(L.char) ? L.char : 'padrao';
+          return `<p class="hint-line">Escolha a sua atleta. Gire o modelo arrastando a tela ou com os botões.</p><div class="ch-list">` + CH.LIST.map((c) => {
+            const e = CH.entry(c.id), st = !c.file ? '' : e && e.container ? '' : e && e.error ? ' · não carregou' : e && e.promise ? ' · carregando…' : '';
+            return `<button type="button" class="list-item ch-card ${cur === c.id ? 'sel' : ''}" data-act="edChar" data-v="${c.id}">
+              <span class="li-main"><b>${esc(c.name)}${cur === c.id ? ' ✓' : ''}</b><small>${esc(c.desc)}${st}</small></span></button>`;
+          }).join('') + '</div>' + (cur !== 'padrao' ? G('Altura', Ed.slider('height', 1.5, 1.92, 0.01, (v) => v.toFixed(2).replace('.', ',') + ' m'), 'O modelo é redimensionado para a altura escolhida.') : '');
+        }
         case 'id': {
           const natOpts = Object.keys(FC.NATIONS).sort((a, b) => FC.NATIONS[a][0].localeCompare(FC.NATIONS[b][0])).map((n) => `<option value="${n}" ${n === s.nat ? 'selected' : ''}>${esc(FC.NATIONS[n][0])}</option>`).join('');
           return `<div class="two"><label>Nome<input id="edFirst" maxlength="16" value="${esc(s.first)}" data-inp="edText" data-k="first" autocomplete="off"></label>
@@ -95,10 +109,14 @@
           return G('Penteado', grp([4, 0, 1, 2, 3]), 'Solto (cabelo comprido do modelo), coque, rabo de cavalo, curto ou tranças — cada um muda o modelo 3D.') + G('Cor do cabelo', Ed.swatches('hairColor', AP.HAIR_COLORS, true), 'A cor também vale para as sobrancelhas.');
         }
         case 'corpo':
+          if (Ed.custom()) return G('Altura', Ed.slider('height', 1.5, 1.92, 0.01, (v) => v.toFixed(2).replace('.', ',') + ' m')) + `<p class="hint-line">Peso, tipo físico e proporções: a personagem mantém o corpo original do modelo.</p>`;
           return G('Altura', Ed.slider('height', 1.5, 1.92, 0.01, (v) => v.toFixed(2).replace('.', ',') + ' m')) + G('Peso', Ed.slider('weight', 45, 90, 1, (v) => v + ' kg')) +
             G('Tipo físico', Ed.chips('build', AP.BUILD)) + G('Musculatura', Ed.slider('muscle', 0, 100, 1, (v) => v + '%')) +
             G('Proporções', `${Ed.slider('legs', 90, 110, 1, (v) => 'Pernas ' + v + '%')}${Ed.slider('torso', 90, 110, 1, (v) => 'Tronco ' + v + '%')}${Ed.slider('shoulders', 90, 115, 1, (v) => 'Ombros ' + v + '%')}`);
         case 'uniforme':
+          if (Ed.custom()) return `<p class="hint-line">A personagem usa o uniforme original do modelo em todas as telas e partidas (as cores do clube não mudam o modelo).</p>` +
+            G('Número da camisa', `<div class="num-pick"><button type="button" class="btn small" data-act="edNum" data-v="-1">−</button><b>${s.num}</b><button type="button" class="btn small" data-act="edNum" data-v="1">+</button></div>`, 'Número no elenco e na súmula (o número pintado no modelo é o do arquivo).') +
+            G('Nome nas costas', Ed.chips('st.backPref', AP.BACK, [0, 1, 2]), 'Como o seu nome aparece nas escalações.');
           return G('Visualizar', `<div class="seg">${(s.club ? [['clube', 'Uniforme do clube'], ['apres', 'Uniforme personalizado']] : [['apres', 'Uniforme personalizado']]).map((o) => `<button type="button" class="seg-btn ${s.kitView === o[0] ? 'sel' : ''}" data-act="edSet" data-k="st.kitView" data-v='"${o[0]}"'>${o[1]}</button>`).join('')}</div>`, 'Nas partidas oficiais você usa as cores do seu clube; as cores personalizadas aparecem no menu e no editor.') +
             G('Camisa', Ed.swatches('kit.shirt', AP.KIT_COLORS) + Ed.chips('sleeves', AP.SLEEVES)) + G('Calção', Ed.swatches('kit.shorts', AP.KIT_COLORS) + Ed.chips('shortsLen', AP.SHORTS)) +
             G('Meião', Ed.swatches('kit.socks', AP.KIT_COLORS) + Ed.chips('socks', AP.SOCKS)) +
@@ -162,6 +180,12 @@
     },
     on: {
       edCat(el) { Ed.st.cat = el.dataset.v; Ed.renderPanel(); },
+      edChar(el) {
+        const id = el.dataset.v;
+        if (id === 'padrao') delete Ed.st.look.char; else Ed.st.look.char = id;
+        Ed.renderPanel(); Ed.preview();
+        if (id !== 'padrao') FC.Characters.ensure(id).then((e) => { if (!Ed.st) return; if (!e) UI.toast('Não foi possível carregar a personagem; a jogadora padrão continua disponível.'); Ed.renderPanel(); Ed.preview(); });
+      },
       edSet(el) {
         const k = el.dataset.k, v = JSON.parse(el.dataset.v);
         Ed.set(k, v);

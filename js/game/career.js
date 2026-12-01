@@ -87,6 +87,8 @@
 
     use(save, rng) {
       Career.save = save;
+      // v9.1: personagem própria da atleta: o modelo começa a carregar já ao abrir a carreira
+      try { const up = save.mode === 'player' && save.user && save.world && save.world.players && save.world.players[save.user.pid]; const ch = up && up.look && up.look.char; if (ch && FC.Characters && FC.Characters.isCustom(ch)) FC.Characters.ensure(ch); } catch (e) { /* */ }
       Career.rng = rng || FC.makeRng(save.rngState || 12345);
       if (!rng && save.rngState) Career.rng.setState(save.rngState);
       // carreiras salvas antes do banco mundial continuam (mundo fictício, calendário novo)

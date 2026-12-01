@@ -1,6 +1,8 @@
-# FOOTBALL CAREER 3D — versão 9.0 beta (futebol feminino)
+# FOOTBALL CAREER 3D — versão 9.1 beta (futebol feminino)
 
 Jogo de **futebol feminino** 3D para Android com **Carreira de Jogadora** e **Carreira de Técnica**, feito com Babylon.js, JavaScript, HTML5 e CSS3.
+
+**Novo na 9.1 — personagem jogável extra na Carreira de Jogadora (seção 3g):** na criação da carreira, a aba **Atleta** deixa escolher entre a Jogadora personalizável (como antes) e a **Purple Glory**, personagem 3D própria com aparência, uniforme e animações do arquivo enviado. Exclusiva da sua carreira: não aparece nos clubes nem nos outros modos.
 
 **Novo na 9.0 — novo modelo de todas as jogadoras (seção 3f):** titulares, reservas, goleiras, adversárias e arbitragem usam o modelo enviado em FBX (Meshy AI + esqueleto e animações Mixamo), convertido para GLB sem Blender por `tools/fbx2glb.py`. Caminhada, corrida, arrancada e giro usam as animações reais do arquivo; as ações de futebol que o arquivo não traz continuam com as animações do jogo.
 
@@ -193,6 +195,30 @@ Mais 27 clubes "convidados" (Häcken, Benfica, OH Leuven, HB Køge, Austria Wien
 **Testes (Chrome com Babylon real):** partida com os dois times completos — 25/25 pessoas no modelo novo com clipes, ossos mudando em todas ao mesmo tempo, troca de jogadora controlada, 6 substituições (inclusive goleiras) entrando com o modelo, uniformes diferentes, GLB baixado uma vez, segunda partida sem acúmulo de malhas/esqueletos/texturas, sem erros (`tests/e2e_jogadoras_v9.js`). Processamento de animação por quadro: 3,7–4,1 ms (8.0, procedural) → 1,1–1,4 ms (9.0, clipes). Desenho: o modelo tem 4,5× mais triângulos; no Chrome com renderização por software a partida ficou ~18% mais lenta que na 8.0. **Não foi testado em celular real** — o ajuste automático de resolução continua ativo.
 
 Para trocar o modelo de novo: converta o FBX com `tools/fbx2glb.py`, gere as máscaras com `tools/mascaras-jogadora.py` (os limites de cada região estão no início do arquivo, em metros) e aponte `playerModel` em `assets/config.js`.
+
+## 3g. Personagens da Carreira de Jogadora (9.1)
+
+**Sistema** (`js/render/characters.js`, lista `LIST`): cada personagem tem a própria pasta, arquivo, esqueleto, materiais, texturas e animações. O arquivo só é baixado quando a carreira ou a tela de criação precisa dele (uma vez; as cópias reaproveitam o mesmo carregamento). A escolha fica em `look.char` da sua atleta e é salva com a carreira. Saves antigos não têm `char` → continuam com a Jogadora personalizável.
+
+**Onde aparece:** tela de criação (aba **Atleta**, com o modelo 3D girando 360° — arrastar ou botões), aba Visual da carreira (dá para trocar depois), tela inicial da carreira, apresentação antes do jogo, partidas da carreira (só a sua atleta) e cerimônias de prêmios. **Não aparece:** menu principal, partida rápida, torneio e atletas dos clubes (testado: nessas telas o arquivo nem é carregado). Todas as outras jogadoras, a arbitragem e a Jogadora personalizável continuam iguais.
+
+**Purple Glory** (`assets/models/personagens/purple-glory/purple_glory.glb`):
+- Origem: `fontes-modelos/purple_glory_meshy_mixamo.glb` (GLB enviado, 10 MB, fica fora do APK). Para o celular, `tools/otimizar-glb.py` recomprimiu só as texturas: cor 2048 px em JPEG (rosto nítido), normal map e metal/rugosidade 1024 px → 4,0 MB. Malha (15,8 mil triângulos), esqueleto Mixamo de 28 ossos, material e animações copiados sem alteração.
+- Aparência original do arquivo (rosto, cabelo roxo, corpo, uniforme e chuteiras). O jogo **não pinta** esse modelo: ela usa o uniforme do arquivo em qualquer clube. Na aba Atleta só a altura muda o modelo; as opções de rosto/cabelo/uniforme/chuteiras/acessórios mostram um aviso (valem para a Jogadora personalizável).
+- AnimationGroups reais do arquivo e onde cada uma entra:
+  | Clipe | Uso no jogo |
+  |---|---|
+  | Walking (1,03 s) | caminhada (velocidade natural medida: 1,4 m/s) |
+  | Running (0,63 s) | corrida (4,6 m/s) |
+  | run_fast_9_inplace (0,63 s) | arrancada/sprint |
+  | BackLeft_run_inplace (0,80 s) | correr de costas |
+  | Chute (2,97 s) | passe, lançamento e chute — o instante do contato do clipe (detectado pelo pé mais rápido, pé direito) coincide com o contato na física; o deslocamento do clipe é retirado (quem move é o motor) |
+  | Sprint_and_Sudden_Stop (2,0 s) | freada brusca depois de um sprint (só o trecho da parada) |
+  | run_fast_10 (0,80 s) | guardado, sem uso (o run_fast_9 já cobre a arrancada) |
+- **O arquivo não tem clipe "parado"**: a pose parada é o primeiro quadro do clipe Chute (em pé). Também não tem cabeceio, drible, desarme, carrinho, goleira, lateral, comemoração nem queda — essas ações usam as animações do jogo aplicadas ao esqueleto dela (mesmo sistema da seção 3f), com transição suave. Jogadora canhota: o clipe Chute é com o pé direito (não foi espelhado).
+- Observação: a textura do arquivo traz escudos e marcas reais (uniforme branco com patrocinador). Foi mantida como enviada, como pedido; se o APK for publicado, vale trocar por um uniforme sem marcas.
+
+**Adicionar outra personagem:** copie o GLB para `assets/models/personagens/<nome>/` (passe por `tools/otimizar-glb.py`) e acrescente um item em `LIST` com `dir`, `file` e o mapa `clips.slots` (papel → nome exato da AnimationGroup). Teste: `tests/e2e_personagem_v91.js`.
 
 ## 4. O que está implementado de verdade nesta versão
 

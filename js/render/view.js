@@ -208,6 +208,8 @@
       FC.Stadium.setTimeOfDay(this.stadium, 0.92);
       this.cam.fov = 0.75;
       this.menuT = 0;
+      // menu principal: sempre a jogadora padrão (a personagem própria da carreira não aparece fora da carreira)
+      if (this.showcase && this.showcase.charId) { FC.Humanoid.dispose(this.showcase); this.showcase = null; }
       if (!this.showcase) {
         this.showcase = FC.Humanoid.create({ skin: 1, hairColor: 0, hair: 1, height: 1.72 }, { shirt: '#c8102e', sleeve: '#c8102e', shorts: '#ffffff', socks: '#c8102e' }, { detail: true });
       }
@@ -224,6 +226,7 @@
       if (!this.showcase || this.mode === 'setup' || this.mode === 'ceremony' || this.mode === 'gallery') this.menuMode();
       this.mode = 'preview';
       this.showKey = null;
+      this.showcaseChar(look, kit || this.showcase.kit, opts);
       FC.Humanoid.restyle(this.showcase, look, kit || this.showcase.kit, Object.assign({ detail: true }, opts || {}));
       FC.Humanoid.setVisible(this.showcase, true);
       this.cam.fov = 0.55;
@@ -234,7 +237,31 @@
       const key = JSON.stringify([look, kit, opts]);
       if (key === this.showKey) return;
       this.showKey = key;
+      this.showcaseChar(look, kit, opts);
       FC.Humanoid.restyle(this.showcase, look, kit, Object.assign({ detail: true }, opts || {}));
+    },
+    // v9.1: a vitrine (criação/edição/início da carreira) troca de modelo quando a personagem escolhida muda.
+    // Personagem ainda carregando: mostra a padrão e troca sozinha quando o arquivo terminar de carregar.
+    showcaseChar(look, kit, opts) {
+      const want = look && look.char && FC.Characters && FC.Characters.isCustom(look.char) ? look.char : null;
+      const ready = want && FC.Characters.ready(want);
+      const cur = (this.showcase && this.showcase.charId) || null;
+      if (want && !ready) {
+        FC.Characters.ensure(want).then((e) => { if (e && this.showcase && (this.showcase.look || {}).char === want && !this.showcase.charId && (this.mode === 'preview' || this.mode === 'menu')) { this.showKey = null; this.showcaseChar(this.showcase.look, this.showcase.kit, this.showcase.opts); } });
+      }
+      const target = ready ? want : null;
+      if (cur === target || !this.showcase) return;
+      const old = this.showcase, pos = old.root.position.clone(), rotY = old.root.rotation.y;
+      this.showcase = FC.Humanoid.create(look, kit || old.kit, Object.assign({ detail: true }, opts || {}, { char: target }));
+      FC.Humanoid.dispose(old);
+      this.showcase.root.position.copyFrom(pos); this.showcase.root.rotation.y = rotY;
+      this.addCasters && this.addCasters(this.showcase);
+    },
+    // personagem própria só para a atleta do usuário, só em partida da carreira e só se o modelo já carregou
+    charFor(p) {
+      const g = FC.Game && FC.Game.opts;
+      const c = p && p.isUser && g && g.kind === 'career' && p.look && p.look.char;
+      return c && FC.Characters && FC.Characters.isCustom(c) && FC.Characters.ready(c) ? c : null;
     },
 
     // ---------------- tela de seleção de clubes (cinematográfica) ----------------
@@ -329,7 +356,7 @@
       for (const t of match.teams) {
         for (const p of t.players) {
           const kit = p.isGK ? kits.gk[t.idx] : (t.idx === 0 ? kits.home : kits.away);
-          const rig = FC.Humanoid.create(p.look || {}, kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser });
+          const rig = FC.Humanoid.create(p.look || {}, kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser, char: this.charFor(p) });
           this.addCasters(rig);
           this.rigs.push({ p, rig, ver: p.version || 0, kit, visible: true });
         }
@@ -466,7 +493,14 @@
       for (const rr of this.rigs) {
         if (rr.official) { this.updateOfficial(rr, dt, time); continue; }
         const p = rr.p;
-        if ((p.version || 0) !== rr.ver) { rr.ver = p.version || 0; FC.Humanoid.restyle(rr.rig, p.look || {}, rr.kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser }); this.addCasters(rr.rig); }
+        if ((p.version || 0) !== rr.ver) {
+          rr.ver = p.version || 0;
+          const ch = this.charFor(p);
+          // v9.1: entra/sai a personagem própria (substituição envolvendo a atleta do usuário): troca o modelo
+          if ((rr.rig.charId || null) !== ch) { const old = rr.rig; rr.rig = FC.Humanoid.create(p.look || {}, rr.kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser, char: ch }); rr.rig.root.position.copyFrom(old.root.position); FC.Humanoid.dispose(old); }
+          else FC.Humanoid.restyle(rr.rig, p.look || {}, rr.kit, { num: p.num, backName: p.data.backName || '', detail: p.isUser, char: ch });
+          this.addCasters(rr.rig);
+        }
         const vis = !p.sentOff || p.onPitch;
         if (vis !== rr.visible) { rr.visible = vis; FC.Humanoid.setVisible(rr.rig, vis); if (rr.rig.shadow) rr.rig.shadow.setEnabled(vis && this.blob); }
         if (!vis) continue;

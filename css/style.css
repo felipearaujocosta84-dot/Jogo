@@ -641,3 +641,8 @@ label.inline { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 .ms-name.long { font-size: clamp(16px, 2.6vw, 23px); }
 .ms-name.xlong { font-size: clamp(14px, 2.1vw, 19px); }
 .ms-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v9.1: seleção de atleta (carreira de jogadora) */
+.ch-list { display: flex; flex-direction: column; gap: 8px; }
+.ch-card { grid-template-columns: 1fr; width: 100%; margin: 0; height: auto; flex: 0 0 auto; align-items: start; }
+.ch-card.sel { border-color: var(--accent, #ff6a3d); box-shadow: 0 0 0 1px var(--accent, #ff6a3d) inset; }
+.ch-card small { display: block; margin-top: 3px; line-height: 1.35; }

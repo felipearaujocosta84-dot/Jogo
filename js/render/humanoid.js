@@ -182,6 +182,9 @@
     create(look, kit, opts) {
       // LOD por qualidade: no modo Baixo só o jogador do usuário usa o modelo GLB (os outros usam o corpo gerado, mais leve)
       // o modelo das jogadoras (~4 mil triângulos) é leve: todas as pessoas em campo usam o GLB em qualquer qualidade
+      // v9.1: personagem própria da carreira (look.char; a partida pode forçar opts.char = null)
+      const ch = opts && opts.char !== undefined ? opts.char : look && look.char;
+      if (ch && FC.Characters && FC.Characters.isCustom(ch) && FC.Characters.ready(ch)) { const g = Humanoid.createGLB(look, kit, opts, ch); if (g) return g; }
       if (FC.ModelLibrary.available && !(opts && opts.procedural) && (FC.ModelLibrary.light || !lib.lowDetail || (opts && opts.detail))) { const g = Humanoid.createGLB(look, kit, opts); if (g) return g; }
       const scene = lib.scene;
       const id = ++lib.count;
@@ -576,7 +579,7 @@
     ['LeftUpLeg', 'LeftLeg', 'hiL', 'knL'], ['LeftLeg', 'LeftFoot', 'knL', [0, -0.43, 0]],
     ['RightUpLeg', 'RightLeg', 'hiR', 'knR'], ['RightLeg', 'RightFoot', 'knR', [0, -0.43, 0]]
   ];
-  const canon = (name) => String(name || '').toLowerCase().replace(/^.*[:|]/, '').replace(/^glb\d+_/, '').replace(/^(mixamorig|bip01|bip|armature|def)[_ .-]?/, '').replace(/\s+/g, '');
+  const canon = (name) => String(name || '').toLowerCase().replace(/^.*[:|]/, '').replace(/^(glb|chr)\d+_/, '').replace(/^(mixamorig|bip01|bip|armature|def)[_ .-]?/, '').replace(/\s+/g, '');
   const Retarget = {
     find(nodes) {
       const map = {};
@@ -604,7 +607,7 @@
       // distância do osso do pé até a sola: medida na malha com pele (uma vez por modelo); sem malha, 6 cm
       const footBone = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y);
       let gap = 0.06;
-      const ML = FC.ModelLibrary;
+      const ML = r.modelInfo || FC.ModelLibrary;
       if (ML && ML.soleRatio == null) {
         ML.soleRatio = -1;
         try {
@@ -762,14 +765,15 @@
   FC.Retarget = Retarget;
 
   Object.assign(Humanoid, {
-    createGLB(look, kit, opts) {
+    createGLB(look, kit, opts, charId) {
       const id = ++lib.count;
-      const inst = FC.ModelLibrary.instantiate('glb' + id);
+      const CH = charId ? FC.Characters.entry(charId) : null;
+      const inst = CH ? FC.Characters.instantiate(charId, 'chr' + id) : FC.ModelLibrary.instantiate('glb' + id);
       if (!inst || !inst.root) return null;
       const root = new BABYLON.TransformNode('plg' + id, lib.scene);
       inst.root.parent = root;
       const all = inst.root.getChildMeshes ? inst.root.getChildMeshes(false) : [];
-      const r = { glb: true, id, root, inst, groups: inst.groups, cur: null, n: {}, parts: all, look: Object.assign({}, look), kit: Object.assign({}, kit), offR: 0, offY: 0, phase: Math.random() * 6, opts: opts || {} };
+      const r = { glb: true, id, root, inst, groups: inst.groups, charId: CH ? charId : null, modelInfo: CH || FC.ModelLibrary, cur: null, n: {}, parts: all, look: Object.assign({}, look), kit: Object.assign({}, kit), offR: 0, offY: 0, phase: Math.random() * 6, opts: opts || {} };
       // esqueleto invisível do jogo: recebe a animação procedural e é copiado para os ossos do modelo
       const nodes = inst.root.getDescendants ? inst.root.getDescendants(false) : [];
       const map = Retarget.find(nodes);
@@ -781,7 +785,8 @@
       }
       // v9.0: clipes reais do arquivo (tabelas compartilhadas em FC.Clips); as cópias de AnimationGroup por jogadora
       // não são usadas e são descartadas aqui (memória e tempo de CPU)
-      if (r.rt && FC.Clips && FC.Clips.lib && FC.Clips.bind(r)) {
+      const clipLib = CH ? CH.lib : FC.Clips && FC.Clips.lib;
+      if (r.rt && clipLib && FC.Clips.bind(r, clipLib)) {
         for (const g of inst.inst.animationGroups) g.dispose();
         inst.inst.animationGroups.length = 0; r.groups = {};
       }
@@ -794,6 +799,7 @@
     },
     // pinta materiais chamados shirt/camisa, shorts/calcao, socks/meia, skin/pele
     tintGLB(r) {
+      if (r.charId) return;        // personagem própria: aparência original do arquivo (sem pintura)
       if (FC.Female && FC.Female.apply(r)) return;
       const col = (hex) => { const c = U.hexToRgb(hex); return new BABYLON.Color3(c[0], c[1], c[2]); };
       const skin = FC.Appearance.SKIN[FC.Appearance.normalize(r.look || {}).skin] || FC.Appearance.SKIN[2];
@@ -857,7 +863,7 @@
         // no arquivo usam a animação procedural do jogo. Troca entre os dois com transição suave (peso C.w).
         const C = r.clip, CL = FC.Clips;
         if (C) {
-          const want = CL.wants(st) ? 1 : 0;
+          const want = CL.wants(st, r) ? 1 : 0;
           C.w += (want - C.w) * Math.min(1, (st.dt || 0.016) * 8);
           if (want && C.w > 0.98) C.w = 1; else if (!want && C.w < 0.02) C.w = 0;
         }
