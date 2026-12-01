@@ -2,7 +2,7 @@
 (function (FC) {
   'use strict';
 
-  FC.VERSION = '8.0.0-beta';
+  FC.VERSION = '9.0.0-beta';
 
   // ---------- Gerador aleatório com semente (resultado reproduzível) ----------
   function makeRng(seed) {

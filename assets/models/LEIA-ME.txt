@@ -1,3 +1,6 @@
+Modelo das jogadoras (v9.0): jogadora/jogadora.glb, convertido de fontes-modelos/jogadora_meshy_mixamo.fbx por
+tools/fbx2glb.py; máscaras do uniforme por tools/mascaras-jogadora.py. Ver a seção 3f do LEIA-ME.md.
+
 Coloque aqui o modelo de jogador em GLB (ex.: player.glb) e escreva o nome do arquivo em assets/config.js (playerModel).
 Requisitos: eixo Y para cima, 1,80 m de altura, de frente para +Z, origem nos pés, com esqueleto e animações:
 Idle/Parado, Walk/Caminhada, Run/Corrida, Sprint, Kick/Chute, Pass/Passe, Header/Cabeceio, Tackle/Desarme,

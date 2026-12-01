@@ -19,9 +19,10 @@
     MOUTH: ['Fina', 'Média', 'Larga', 'Carnuda'],
     EARS: ['Pequenas', 'Médias', 'Grandes', 'De abano'],
     BEARD: ['Sem barba', 'Por fazer', 'Cavanhaque', 'Bigode', 'Bigode e cavanhaque', 'Barba curta', 'Barba cheia'],
-    // penteados das jogadoras (cada um existe de verdade no modelo 3D feminino: ver js/render/female.js)
-    HAIR: ['Coque', 'Rabo de cavalo', 'Curto', 'Tranças'],
-    HAIR_GROUP: { curtos: [2], medios: [0], longos: [1, 3] },
+    // penteados das jogadoras (cada um existe de verdade no modelo 3D: ver js/render/female.js; "Solto" é o cabelo
+    // comprido do próprio modelo; nos outros as mechas compridas somem e entra a peça do penteado)
+    HAIR: ['Coque', 'Rabo de cavalo', 'Curto', 'Tranças', 'Solto'],
+    HAIR_GROUP: { curtos: [2], medios: [0], longos: [1, 3, 4] },
     BUILD: ['Magro', 'Normal', 'Atlético', 'Forte'],
     SLEEVES: ['Manga curta', 'Manga longa'],
     SHORTS: ['Normal', 'Curto', 'Longo'],
@@ -52,7 +53,7 @@
       o.v2 = 1;
       o.height = U.clamp(+o.height || 1.68, 1.5, 1.92);
       o.weight = U.clamp(+o.weight || 60, 45, 90);
-      o.hair = ((o.hair | 0) % 4 + 4) % 4;   // saves antigos (10 cortes) viram um dos 4 penteados femininos
+      o.hair = ((o.hair | 0) % 5 + 5) % 5;   // saves antigos (10 cortes) viram um dos 5 penteados femininos
       o.beard = 0;
       o.muscle = U.clamp(+o.muscle, 0, 100); o.legs = U.clamp(+o.legs || 100, 90, 110);
       o.torso = U.clamp(+o.torso || 100, 90, 110); o.shoulders = U.clamp(+o.shoulders || 100, 90, 115);
@@ -72,7 +73,7 @@
       for (let i = 0; i < 6; i++) { r -= skinW[i]; if (r <= 0) { skin = i; break; } }
       const dark = skin >= 4;
       const hairColor = dark || set === 'ja' || set === 'ar' || set === 'ko' || set === 'zh' ? rng.weighted([0, 1], (h) => (h ? 1 : 5)) : rng.weighted([0, 1, 2, 3, 4, 5], (h) => [4, 3, 2, 1.2, set === 'de' || set === 'nl' || set === 'en' || set === 'hr' || set === 'nr' || set === 'sl' ? 2 : 0.4, 0.3][h]);
-      const hair = rng.weighted([0, 1, 2, 3], (h) => (dark ? [3, 3, 2, 3] : [3, 4, 2, 1.5])[h]);
+      const hair = rng.weighted([0, 1, 2, 3, 4], (h) => (dark ? [3, 3, 2, 3, 2] : [3, 4, 2, 1.5, 3])[h]);
       const height = Math.round(U.clamp(1.69 + rng.gauss() * 0.065, 1.55, 1.86) * 100) / 100;
       return {
         skin, hairColor, hair, height, weight: Math.round(U.clamp(height * height * rng.range(19.5, 23.5), 48, 80)),

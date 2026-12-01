@@ -45,7 +45,7 @@ function download(url, dst) {
     console.log('Baixando Babylon.js...');
     await download(BABYLON_URL, path.join(www, 'libs', 'babylon.js'));
   }
-  // v7.0: o carregador GLB é obrigatório (as jogadoras usam o modelo 3D assets/models/female/f021.glb)
+  // o carregador GLB é obrigatório (as jogadoras usam o modelo 3D assets/models/jogadora/jogadora.glb, v9.0)
   const ldst = path.join(www, 'libs', 'babylonjs.loaders.min.js');
   if (!fs.existsSync(ldst)) {
     console.log('Baixando o carregador GLB...');

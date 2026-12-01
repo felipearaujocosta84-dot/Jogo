@@ -1,36 +1,38 @@
-/* FOOTBALL CAREER 3D - jogadoras 3D (v7.0)
-   Modelo-base: assets/models/female/f021.glb (Microsoft Rocketbox "Sports_Female_01", licença MIT),
-   descompactado por tools/descompactar-glb.py; máscaras geradas por tools/preparar-jogadora.py.
-   - Uniforme pintado no corpo por máscara (camisa, calção, meião, chuteira) nas cores do time.
-   - Tom de pele, cor do cabelo e dos olhos trocados por um plugin de shader (sem uma textura por jogadora).
-   - Penteados: coque (do modelo), rabo de cavalo, curto, tranças.
-   - Rosto: mandíbula, bochechas, nariz, sobrancelhas e cabeça ajustados pelos ossos faciais do modelo.
-   - Altura e porte físico por jogadora. Número e nome nas costas, braçadeira de capitã. */
+/* FOOTBALL CAREER 3D - jogadoras 3D (v9.0)
+   Modelo único de todas as jogadoras: assets/models/jogadora/jogadora.glb, convertido do FBX enviado
+   (Meshy AI + esqueleto/animações Mixamo) por tools/fbx2glb.py. O FBX não tem textura de cor (só normal map), então:
+   - o uniforme é pintado por máscara (tools/mascaras-jogadora.py): camisa, calção, meião e chuteira nas cores do time;
+   - pele, cabelo, sobrancelhas e olhos recebem as cores do visual da jogadora (um plugin de shader, sem textura por jogadora);
+   - o relevo das dobras vem da normal map (sombreamento em jogadora_detail.jpg; normal map real no Alto/Ultra).
+   Penteados: Solto (o cabelo comprido do modelo), Curto (as mechas compridas somem: fica na altura do queixo),
+   Rabo de cavalo, Tranças e Coque (curto + peça presa na cabeça).
+   Altura e porte físico por jogadora. Número e nome nas costas, braçadeira de capitã. */
 (function (FC) {
   'use strict';
   const U = FC.U;
+  const DIR = 'assets/models/jogadora/';
   const BASES = {
-    f021: { body: 'f021_body', head: 'f021_head', bodyMask: 'assets/models/female/f021_body_mask.png', headMask: 'assets/models/female/f021_head_mask.png', bodyTex: 'assets/models/female/f021_body_clean.jpg',
-      skinBase: [0.766, 0.543, 0.46], faceSkinBase: [0.75, 0.55, 0.415], hairLum: 0.35 }
+    jogadora: { body: 'fcj_body', mask: DIR + 'jogadora_mask.png', mask2: DIR + 'jogadora_mask2.png', detail: DIR + 'jogadora_detail.jpg' }
   };
-  const HAIR_STYLES = ['Coque', 'Rabo de cavalo', 'Curto', 'Tranças'];
+  const HAIR_STYLES = ['Coque', 'Rabo de cavalo', 'Curto', 'Tranças', 'Solto'];
+  const LONG = 4;    // índice do penteado "Solto" (cabelo comprido do próprio modelo)
 
   // ---------------- plugin de shader: troca de cores por máscara ----------------
   let Plugin = null;
   function definePlugin() {
     if (Plugin || !BABYLON.MaterialPluginBase) return Plugin;
     Plugin = class FCRecolor extends BABYLON.MaterialPluginBase {
-      constructor(material, head) {
-        super(material, 'FCRecolor', 200, { FCRECOLOR: false, FCHEAD: false });
-        this.head = !!head; this.mask = null;
+      constructor(material) {
+        super(material, 'FCRecolor', 200, { FCRECOLOR: false });
+        this.mask = null; this.mask2 = null;
         this.c = { shirt: new BABYLON.Color3(1, 1, 1), shorts: new BABYLON.Color3(0, 0, 0), socks: new BABYLON.Color3(1, 1, 1), boots: new BABYLON.Color3(0, 0, 0), skin: new BABYLON.Color3(1, 1, 1), hair: new BABYLON.Color3(0.2, 0.15, 0.1), eye: new BABYLON.Color3(0.3, 0.2, 0.1) };
-        this.params = new BABYLON.Vector4(0.35, 0, 0, 0);
+        this.params = new BABYLON.Vector4(0, 1, 0.25, 0);    // x: esconder cabelo comprido, y: força das sobrancelhas, z: tamanho dos olhos
         this._enable(true);
       }
       isCompatible(lang) { return !BABYLON.ShaderLanguage || lang === BABYLON.ShaderLanguage.GLSL; }
-      prepareDefines(defines) { defines.FCRECOLOR = !!this.mask; defines.FCHEAD = this.head; }
+      prepareDefines(defines) { defines.FCRECOLOR = !!(this.mask && this.mask2); }
       getClassName() { return 'FCRecolorPlugin'; }
-      getSamplers(samplers) { samplers.push('fcMask'); }
+      getSamplers(samplers) { samplers.push('fcMask', 'fcMask2'); }
       getUniforms() {
         const v3 = (n) => ({ name: n, size: 3, type: 'vec3' });
         return {
@@ -41,38 +43,34 @@
         };
       }
       bindForSubMesh(ubo) {
-        if (!this.mask) return;
+        if (!this.mask || !this.mask2) return;
         const c = this.c;
         ubo.updateColor3('fcShirt', c.shirt); ubo.updateColor3('fcShorts', c.shorts); ubo.updateColor3('fcSocks', c.socks); ubo.updateColor3('fcBoots', c.boots);
         ubo.updateColor3('fcSkin', c.skin); ubo.updateColor3('fcHair', c.hair); ubo.updateColor3('fcEye', c.eye);
         ubo.updateVector4('fcParams', this.params);
-        ubo.setTexture('fcMask', this.mask);
+        ubo.setTexture('fcMask', this.mask); ubo.setTexture('fcMask2', this.mask2);
       }
       getCustomCode(type) {
         if (type !== 'fragment') return null;
         return {
           CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef FCRECOLOR
-            uniform sampler2D fcMask;
+            uniform sampler2D fcMask; uniform sampler2D fcMask2;
           #endif`,
           CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `#ifdef FCRECOLOR
             vec4 fcM = texture2D(fcMask, vDiffuseUV);
-            float fcL = dot(baseColor.rgb, vec3(0.299, 0.587, 0.114));
-            vec3 fcS = baseColor.rgb * fcSkin;
-            #ifdef FCHEAD
-              if (fcParams.y > 0.5 && fcM.a > 0.5) discard;
-              vec3 fcC = mix(baseColor.rgb, fcS, fcM.b);
-              fcC = mix(fcC, fcHair * clamp(fcL / fcParams.x, 0.25, 1.7), fcM.r);
-              fcC = mix(fcC, fcEye * clamp(fcL / 0.42, 0.3, 1.6), fcM.g);
-              baseColor.rgb = fcC;
-            #else
-              float fcSh = clamp(0.94 + (fcL - 0.55) * 0.28, 0.8, 1.04);
-              vec3 fcC = fcS;
-              fcC = mix(fcC, fcShirt * fcSh, fcM.r);
-              fcC = mix(fcC, fcShorts * fcSh, fcM.g);
-              fcC = mix(fcC, fcSocks * fcSh, fcM.b);
-              fcC = mix(fcC, fcBoots * (0.75 + fcSh * 0.3), fcM.a);
-              baseColor.rgb = fcC;
-            #endif
+            vec4 fcN = texture2D(fcMask2, vDiffuseUV);
+            if (fcParams.x > 0.5 && fcN.a > 0.5) discard;
+            vec3 fcD = baseColor.rgb;
+            float fcL = dot(fcD, vec3(0.3333));
+            vec3 fcC = fcSkin * fcD;
+            fcC = mix(fcC, fcShirt * fcL, fcM.r);
+            fcC = mix(fcC, fcShorts * fcL, fcM.g);
+            fcC = mix(fcC, fcSocks * fcL, fcM.b);
+            fcC = mix(fcC, fcBoots * (0.55 + 0.5 * fcL), fcM.a);
+            fcC = mix(fcC, fcHair * (0.5 + 0.6 * fcL), fcN.r);
+            fcC = mix(fcC, fcHair * 0.45, clamp(fcN.g * fcParams.y, 0.0, 1.0));
+            fcC = mix(fcC, fcEye * 0.6, smoothstep(fcParams.z, fcParams.z + 0.25, fcN.b));
+            baseColor.rgb = fcC;
           #endif`
         };
       }
@@ -82,7 +80,7 @@
 
   const col = (hex) => { const c = U.hexToRgb(hex || '#888888'); return new BABYLON.Color3(c[0], c[1], c[2]); };
   const Female = {
-    HAIR_STYLES, BASES,
+    HAIR_STYLES, BASES, LONG,
     lib: null,
     init(scene) {
       if (this.lib && this.lib.scene === scene) return this.lib;
@@ -100,25 +98,32 @@
       if (!L.tex[url]) { const t = new BABYLON.Texture(url, L.scene, false, false); L.tex[url] = t; }
       return L.tex[url];
     },
-    // o GLB carregado é uma jogadora conhecida?
+    // o GLB carregado é o modelo das jogadoras?
     baseOf(parts) {
-      for (const m of parts) { const n = m.material && m.material.name || ''; for (const k in BASES) if (n.indexOf(BASES[k].body) >= 0 || n.indexOf(BASES[k].head) >= 0) return k; }
+      for (const m of parts) { const n = m.material && m.material.name || ''; for (const k in BASES) if (n.indexOf(BASES[k].body) >= 0) return k; }
       return null;
     },
-    // material compartilhado por combinação (uniforme + pele, ou pele + cabelo + olhos + penteado)
-    material(kind, base, srcMat, key, setup) {
+    isModel(meshes) { return !!this.baseOf(meshes); },
+    // material compartilhado por combinação (uniforme + pele + cabelo + olhos + penteado)
+    material(base, srcMat, key, setup) {
       const L = this.lib;
-      const k = kind + '|' + base + '|' + key;
+      const k = base + '|' + key;
       let m = L.mats.get(k);
       if (m) return m;
-      m = new BABYLON.StandardMaterial('fc_' + kind + '_' + L.mats.size, L.scene);
+      m = new BABYLON.StandardMaterial('fc_jog_' + L.mats.size, L.scene);
       const B = BASES[base];
-      m.diffuseTexture = (kind === 'body' && B.bodyTex) ? this.texture(B.bodyTex) : (srcMat.albedoTexture || srcMat.diffuseTexture);
-      if (FC.settings && (FC.settings.quality === 'high' || FC.settings.quality === 'ultra') && (srcMat.bumpTexture)) m.bumpTexture = srcMat.bumpTexture;
-      m.specularColor = new BABYLON.Color3(0.06, 0.06, 0.06); m.specularPower = 32;
+      m.diffuseTexture = this.texture(B.detail);
+      const q = FC.settings && FC.settings.quality;
+      const nrm = srcMat.bumpTexture || srcMat.normalTexture;
+      if ((q === 'high' || q === 'ultra') && nrm) {
+        m.bumpTexture = nrm; m.bumpTexture.level = 0.8;
+        m.invertNormalMapX = !!srcMat.invertNormalMapX; m.invertNormalMapY = !!srcMat.invertNormalMapY;
+      }
+      m.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05); m.specularPower = 28;
       m.emissiveColor = new BABYLON.Color3(0.06, 0.06, 0.06);
-      if (Plugin) { m.fcRecolor = new Plugin(m, kind === 'head'); m.fcRecolor.mask = this.mask(BASES[base][kind === 'head' ? 'headMask' : 'bodyMask']); setup(m.fcRecolor); }
-      if (kind === 'head') m.backFaceCulling = false;
+      // o cabelo comprido some nos penteados presos (descarte por máscara): os dois lados das mechas precisam aparecer
+      m.backFaceCulling = true;
+      if (Plugin) { m.fcRecolor = new Plugin(m); m.fcRecolor.mask = this.mask(B.mask); m.fcRecolor.mask2 = this.mask(B.mask2); setup(m.fcRecolor); }
       L.mats.set(k, m);
       return m;
     },
@@ -128,48 +133,46 @@
       if (!this.lib) this.init(r.root.getScene());
       const base = r.femaleBase || (r.femaleBase = this.baseOf(r.parts));
       if (!base) return false;
-      const B = BASES[base], AP = FC.Appearance, L = AP.normalize(r.look || {});
+      const AP = FC.Appearance, L = AP.normalize(r.look || {});
       if (!r.srcMats) { r.srcMats = {}; for (const m of r.parts) if (m.material) r.srcMats[m.uniqueId] = m.material; }
       const skinHex = AP.SKIN[L.skin] || AP.SKIN[2];
-      const sk = U.hexToRgb(skinHex);
-      const mul = (b) => new BABYLON.Color3(U.clamp(sk[0] / b[0] * 0.93, 0.2, 1.22), U.clamp(sk[1] / b[1] * 0.93, 0.2, 1.22), U.clamp(sk[2] / b[2] * 0.93, 0.2, 1.22));
       const kit = r.kit || {};
       const boots = L.bootColor || '#151515';
       const hair = AP.HAIR_COLORS[L.hairColor] || AP.HAIR_COLORS[0];
       const eye = AP.EYE_COLORS[L.eyeColor] || AP.EYE_COLORS[0];
-      const hideBun = (L.hair | 0) !== 0;
+      const hideLong = (L.hair | 0) !== LONG;
+      const brow = [0.6, 0.85, 1.15, 0.95][L.brows | 0] || 0.85;
+      const eyeT = [0.25, 0.02, 0.5, 0.38][L.eyes | 0]; const eyeTh = eyeT == null ? 0.25 : eyeT;
       for (const m of r.parts) {
         const src = r.srcMats[m.uniqueId]; if (!src) continue;
-        const n = src.name || '';
-        if (n.indexOf(B.body) >= 0) {
-          m.material = this.material('body', base, src, [kit.shirt, kit.shorts, kit.socks, boots, L.skin].join(','), (p) => {
-            p.c.shirt = col(kit.shirt); p.c.shorts = col(kit.shorts); p.c.socks = col(kit.socks); p.c.boots = col(boots); p.c.skin = mul(B.skinBase);
-          });
-        } else if (n.indexOf(B.head) >= 0) {
-          m.material = this.material('head', base, src, [L.skin, L.hairColor, L.eyeColor, hideBun ? 1 : 0].join(','), (p) => {
-            p.c.skin = mul(B.faceSkinBase); p.c.hair = col(hair); p.c.eye = col(eye); p.params.x = B.hairLum; p.params.y = hideBun ? 1 : 0;
-          });
-        }
+        if ((src.name || '').indexOf(BASES[base].body) < 0) continue;
+        m.material = this.material(base, src, [kit.shirt, kit.shorts, kit.socks, boots, L.skin, L.hairColor, L.eyeColor, hideLong ? 1 : 0, L.brows | 0, L.eyes | 0].join(','), (p) => {
+          p.c.shirt = col(kit.shirt); p.c.shorts = col(kit.shorts); p.c.socks = col(kit.socks); p.c.boots = col(boots);
+          p.c.skin = col(skinHex); p.c.hair = col(hair); p.c.eye = col(eye);
+          p.params.x = hideLong ? 1 : 0; p.params.y = brow; p.params.z = eyeTh;
+        });
       }
       this.hairStyle(r, L, hair);
-      this.face(r, L);
+      this.faceShape(r, L);
       this.backPlate(r);
       this.armband(r, L);
       return true;
     },
 
-    // nós do esqueleto do modelo pelo nome (ex.: "Bip01 Head")
-    bone(r, name) {
+    // osso do modelo pelo papel no esqueleto (Head, Spine2, LeftArm...: ver Retarget em humanoid.js)
+    bone(r, key) {
+      const map = r.rt && r.rt.map;
+      if (map && map[key]) return map[key];
       r.boneCache = r.boneCache || {};
-      if (r.boneCache[name] !== undefined) return r.boneCache[name];
+      if (r.boneCache[key] !== undefined) return r.boneCache[key];
       const nodes = r.inst.root.getDescendants ? r.inst.root.getDescendants(false) : [];
-      const nd = nodes.find((x) => x.name && x.name.replace(/^.*?_(Bip01)/, '$1') === name) || nodes.find((x) => x.name && x.name.endsWith(name)) || null;
-      r.boneCache[name] = nd; return nd;
+      const nd = nodes.find((x) => x.name && x.name.replace(/^.*[:|]/, '') === key) || null;
+      r.boneCache[key] = nd; return nd;
     },
     // mede um ponto do esqueleto no espaço da raiz da jogadora (frente = +z, em cima = +y)
     local(r, node) { node.computeWorldMatrix(true); const inv = r.root.computeWorldMatrix(true).clone().invert(); return BABYLON.Vector3.TransformCoordinates(node.getAbsolutePosition(), inv); },
-    attach(r, mesh, boneName) {
-      const b = this.bone(r, boneName); if (!b) { mesh.dispose(); return null; }
+    attach(r, mesh, key) {
+      const b = this.bone(r, key); if (!b) { mesh.dispose(); return null; }
       mesh.parent = r.root; mesh.computeWorldMatrix(true);
       mesh.setParent(b);
       mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true;
@@ -177,53 +180,55 @@
       return mesh;
     },
     clearExtras(r, tag) { r.extras = (r.extras || []).filter((m) => { if (!tag || m.fcTag === tag) { m.dispose(false, false); return false; } return true; }); },
+    // as peças presas na cabeça são posicionadas com a jogadora na pose de repouso (braços abertos) e seguem o osso
+    atRest(r, fn) {
+      if (r.clip && FC.Clips) FC.Clips.reset(r);
+      try { fn(); } finally { /* a próxima pose da animação reposiciona os ossos */ }
+    },
 
     hairStyle(r, L, hairHex) {
       const style = L.hair | 0, key = style + '|' + hairHex;
       if (r.hairKey === key) return;
       r.hairKey = key;
-      this.clearExtras(r, 'hair');
-      if (style === 0 || style === 2) return;            // coque do modelo / curto (coque escondido)
-      const head = this.bone(r, 'Bip01 Head'); if (!head) return;
+      this.clearExtras(r, 'hair'); r.pony = null; r.ponyQ = null;
+      if (style === LONG || style === 2) return;            // solto (cabelo do modelo) / curto (mechas compridas escondidas)
+      const head = this.bone(r, 'Head'); if (!head) return;
       const scene = r.root.getScene();
       const L0 = this.lib;
       let m = L0.tex['hairMat' + hairHex];
-      if (!m) { m = new BABYLON.StandardMaterial('fcHair' + hairHex, scene); m.diffuseColor = col(hairHex); m.specularColor = new BABYLON.Color3(0.12, 0.1, 0.08); m.specularPower = 24; L0.tex['hairMat' + hairHex] = m; }
-      const hp = this.local(r, head);           // base do crânio
+      if (!m) { m = new BABYLON.StandardMaterial('fcHair' + hairHex, scene); m.diffuseColor = col(hairHex).scale(0.85); m.specularColor = new BABYLON.Color3(0.1, 0.08, 0.06); m.specularPower = 24; L0.tex['hairMat' + hairHex] = m; }
       const V = BABYLON.Vector3;
-      const mk = (path, r0, r1) => B_tube(scene, path, r0, r1, m);
-      if (style === 1) {                         // rabo de cavalo
-        const a = hp.add(new V(0, 0.15, -0.1));
-        const p = [a, a.add(new V(0, -0.02, -0.05)), a.add(new V(0, -0.12, -0.08)), a.add(new V(0, -0.24, -0.07)), a.add(new V(0, -0.33, -0.04))];
-        const t = mk(p, 0.034, 0.012); t.fcTag = 'hair'; this.attach(r, t, 'Bip01 Head');
-        const tie = BABYLON.MeshBuilder.CreateTorus('tie', { diameter: 0.06, thickness: 0.014, tessellation: 12 }, scene);
-        tie.position = a.add(new V(0, -0.01, -0.03)); tie.rotation.x = Math.PI / 2 + 0.6; tie.material = L0.tex.tieMat || (L0.tex.tieMat = Object.assign(new BABYLON.StandardMaterial('fcTie', scene), { diffuseColor: new BABYLON.Color3(0.08, 0.08, 0.1) }));
-        tie.fcTag = 'hair'; this.attach(r, tie, 'Bip01 Head');
-        r.pony = t;
-      } else if (style === 3) {                  // duas tranças
-        for (const sx of [-1, 1]) {
-          const a = hp.add(new V(sx * 0.07, 0.1, -0.07));
-          const p = [a, a.add(new V(sx * 0.02, -0.08, -0.03)), a.add(new V(sx * 0.03, -0.2, -0.02)), a.add(new V(sx * 0.03, -0.3, 0))];
-          const t = mk(p, 0.026, 0.014); t.fcTag = 'hair'; this.attach(r, t, 'Bip01 Head');
+      this.atRest(r, () => {
+        const hp = this.local(r, head);                       // base do crânio (osso Head do Mixamo)
+        const mk = (path, r0, r1) => B_tube(scene, path, r0, r1, m);
+        if (style === 1) {                                    // rabo de cavalo
+          const a = hp.add(new V(0, 0.13, -0.055));
+          const p = [a, a.add(new V(0, -0.015, -0.075)), a.add(new V(0, -0.11, -0.125)), a.add(new V(0, -0.23, -0.125)), a.add(new V(0, -0.33, -0.1))];
+          const t = mk(p, 0.036, 0.012); t.fcTag = 'hair'; this.attach(r, t, 'Head');
+          const tie = BABYLON.MeshBuilder.CreateTorus('tie', { diameter: 0.064, thickness: 0.014, tessellation: 12 }, scene);
+          tie.position = a.add(new V(0, -0.008, -0.045)); tie.rotation.x = Math.PI / 2 + 0.6; tie.material = L0.tex.tieMat || (L0.tex.tieMat = Object.assign(new BABYLON.StandardMaterial('fcTie', scene), { diffuseColor: new BABYLON.Color3(0.08, 0.08, 0.1) }));
+          tie.fcTag = 'hair'; this.attach(r, tie, 'Head');
+          r.pony = t;
+        } else if (style === 3) {                             // duas tranças
+          for (const sx of [-1, 1]) {
+            const a = hp.add(new V(sx * 0.075, 0.09, -0.05));
+            const p = [a, a.add(new V(sx * 0.03, -0.06, -0.06)), a.add(new V(sx * 0.04, -0.18, -0.085)), a.add(new V(sx * 0.04, -0.3, -0.075))];
+            const t = mk(p, 0.028, 0.014); t.fcTag = 'hair'; this.attach(r, t, 'Head');
+          }
+        } else if (style === 0) {                             // coque
+          const bun = BABYLON.MeshBuilder.CreateSphere('fcBun', { diameter: 0.11, segments: 10 }, scene);
+          bun.scaling.set(1, 0.85, 0.8); bun.position = hp.add(new V(0, 0.18, -0.07)); bun.material = m;
+          bun.fcTag = 'hair'; this.attach(r, bun, 'Head');
         }
-      }
+      });
     },
 
-    // formato do rosto pelos ossos faciais (cada jogadora fica diferente)
-    face(r, L) {
-      const key = [L.face, L.nose, L.mouth, L.brows, L.eyes].join(',');
-      if (r.faceKey === key) return; r.faceKey = key;
-      const set = (name, s) => { const b = this.bone(r, name); if (b) { if (!b.fcS0) b.fcS0 = b.scaling.clone(); b.scaling.copyFrom(b.fcS0.scale(s)); } };
-      const face = [1, 1.06, 0.95, 1.08, 0.92][L.face | 0] || 1;
-      set('Bip01 MJaw', face);
-      set('Bip01 LCheek', [1, 1.12, 0.9, 1.05, 0.88][L.face | 0] || 1); set('Bip01 RCheek', [1, 1.12, 0.9, 1.05, 0.88][L.face | 0] || 1);
-      set('Bip01 MNose', [0.85, 1, 1.15, 1.2, 0.9][L.nose | 0] || 1);
-      const lip = [0.9, 1, 1.1, 1.18][L.mouth | 0] || 1;
-      set('Bip01 MUpperLip', lip); set('Bip01 MBottomLip', lip); set('Bip01 LMouthCorner', lip); set('Bip01 RMouthCorner', lip);
-      const brow = [0.88, 1, 1.12, 1.05][L.brows | 0] || 1;
-      for (const b of ['Bip01 LInnerEyebrow', 'Bip01 RInnerEyebrow', 'Bip01 LOuterEyebrow', 'Bip01 ROuterEyebrow', 'Bip01 MMiddleEyebrow']) set(b, brow);
-      const eyes = [1, 1.12, 0.9, 0.95][L.eyes | 0] || 1;
-      set('Bip01 LEye', eyes); set('Bip01 REye', eyes);
+    // formato do rosto: o modelo não tem ossos faciais; o formato muda a proporção da cabeça (osso Head)
+    faceShape(r, L) {
+      const k = L.face | 0; if (r.faceKey === k) return; r.faceKey = k;
+      const head = this.bone(r, 'Head'); if (!head) return;
+      const S = [[1, 1], [1.04, 0.975], [0.965, 1.04], [1.035, 1], [0.95, 1.01]][k] || [1, 1];
+      head.scaling.set(S[0], S[1], S[0]);
     },
 
     // número e nome nas costas
@@ -233,7 +238,7 @@
       if (r.plateKey === key) return; r.plateKey = key;
       this.clearExtras(r, 'plate');
       if (o.num == null || o.num === 0) return;
-      const sp = this.bone(r, 'Bip01 Spine2'); if (!sp) return;
+      const sp = this.bone(r, 'Spine2'); if (!sp) return;
       const scene = r.root.getScene();
       const tex = new BABYLON.DynamicTexture('fcBackT' + r.id, { width: 256, height: 256 }, scene, true);
       const ctx = tex.getContext(); ctx.clearRect(0, 0, 256, 256);
@@ -248,9 +253,11 @@
       mat.diffuseTexture = tex; mat.useAlphaFromDiffuseTexture = true; mat.specularColor = new BABYLON.Color3(0, 0, 0); mat.emissiveColor = new BABYLON.Color3(0.22, 0.22, 0.22);
       const pl = BABYLON.MeshBuilder.CreatePlane('fcBack' + r.id, { width: 0.26, height: 0.26 }, scene);
       pl.material = mat;
-      const p = this.local(r, sp);
-      pl.position = p.add(new BABYLON.Vector3(0, -0.02, -0.115)); pl.rotation.y = 0;
-      pl.fcTag = 'plate'; this.attach(r, pl, 'Bip01 Spine2');
+      this.atRest(r, () => {
+        const p = this.local(r, sp);
+        pl.position = p.add(new BABYLON.Vector3(0, -0.06, -0.182)); pl.rotation.y = 0;
+      });
+      pl.fcTag = 'plate'; this.attach(r, pl, 'Spine2');
       r.back = pl;
       pl.onDisposeObservable.add(() => { mat.dispose(); tex.dispose(); if (r.back === pl) r.back = null; });
     },
@@ -259,15 +266,17 @@
       if (!!r.capOn === on) return; r.capOn = on;
       this.clearExtras(r, 'cap');
       if (!on) return;
-      const arm = this.bone(r, 'Bip01 L UpperArm'), el = this.bone(r, 'Bip01 L Forearm'); if (!arm || !el) return;
+      const arm = this.bone(r, 'LeftArm'), el = this.bone(r, 'LeftForeArm'); if (!arm || !el) return;
       const scene = r.root.getScene();
-      const a = this.local(r, arm), b = this.local(r, el);
-      const mid = BABYLON.Vector3.Lerp(a, b, 0.35), dir = b.subtract(a).normalize();
-      const c = BABYLON.MeshBuilder.CreateCylinder('fcCap', { height: 0.05, diameter: 0.105, tessellation: 12 }, scene);
-      c.position = mid;
-      const q = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(new BABYLON.Vector3(0, 1, 0), dir, q); c.rotationQuaternion = q;
+      const c = BABYLON.MeshBuilder.CreateCylinder('fcCap', { height: 0.05, diameter: 0.125, tessellation: 12 }, scene);
+      this.atRest(r, () => {
+        const a = this.local(r, arm), b = this.local(r, el);
+        const mid = BABYLON.Vector3.Lerp(a, b, 0.42), dir = b.subtract(a).normalize();
+        c.position = mid;
+        const q = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(new BABYLON.Vector3(0, 1, 0), dir, q); c.rotationQuaternion = q;
+      });
       c.material = this.lib.tex.capMat || (this.lib.tex.capMat = Object.assign(new BABYLON.StandardMaterial('fcCapM', scene), { diffuseColor: new BABYLON.Color3(1, 0.82, 0.1), emissiveColor: new BABYLON.Color3(0.2, 0.16, 0.02) }));
-      c.fcTag = 'cap'; this.attach(r, c, 'Bip01 L UpperArm');
+      c.fcTag = 'cap'; this.attach(r, c, 'LeftArm');
     },
     // balanço do rabo de cavalo quando corre
     sway(r, st) {

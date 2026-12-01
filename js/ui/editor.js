@@ -81,11 +81,18 @@
             ${G('Pé dominante', Ed.chips('foot', ['Direito', 'Esquerdo'], ['D', 'E']), 'Muda a perna usada nas animações de passe e chute.')}`;
         }
         case 'rosto':
+          // v9.0: o modelo 3D das jogadoras não tem nariz, boca e orelhas separados (o rosto é uma peça só, sem ossos faciais):
+          // essas opções só aparecem quando o jogo usa o corpo gerado por código, onde elas mudam o modelo de verdade
+          if (FC.ModelLibrary && FC.ModelLibrary.light) {
+            return G('Tom de pele', Ed.swatches('skin', AP.SKIN, true)) + G('Formato do rosto', Ed.chips('face', AP.FACE), 'Muda a proporção da cabeça.') +
+              G('Olhos', Ed.chips('eyes', AP.EYES) + Ed.swatches('eyeColor', AP.EYE_COLORS, true)) + G('Sobrancelhas', Ed.chips('brows', AP.BROWS)) +
+              `<p class="hint-line">Nariz, boca e orelhas: o modelo 3D das jogadoras não tem essas partes separadas, então não há ajuste para elas.</p>`;
+          }
           return G('Tom de pele', Ed.swatches('skin', AP.SKIN, true)) + G('Formato do rosto', Ed.chips('face', AP.FACE)) + G('Olhos', Ed.chips('eyes', AP.EYES) + Ed.swatches('eyeColor', AP.EYE_COLORS, true)) +
             G('Sobrancelhas', Ed.chips('brows', AP.BROWS)) + G('Nariz', Ed.chips('nose', AP.NOSE)) + G('Boca', Ed.chips('mouth', AP.MOUTH)) + G('Orelhas', Ed.chips('ears', AP.EARS));
         case 'cabelo': {
           const grp = (ids) => `<div class="chips">${ids.map((i) => `<button type="button" class="chip-btn ${L.hair === i ? 'sel' : ''}" data-act="edSet" data-k="hair" data-v="${i}">${AP.HAIR[i]}</button>`).join('')}</div>`;
-          return G('Penteado', grp([0, 1, 2, 3]), 'Coque, rabo de cavalo, curto ou tranças — cada um muda o modelo 3D.') + G('Cor do cabelo', Ed.swatches('hairColor', AP.HAIR_COLORS, true), 'A cor também vale para as sobrancelhas.');
+          return G('Penteado', grp([4, 0, 1, 2, 3]), 'Solto (cabelo comprido do modelo), coque, rabo de cavalo, curto ou tranças — cada um muda o modelo 3D.') + G('Cor do cabelo', Ed.swatches('hairColor', AP.HAIR_COLORS, true), 'A cor também vale para as sobrancelhas.');
         }
         case 'corpo':
           return G('Altura', Ed.slider('height', 1.5, 1.92, 0.01, (v) => v.toFixed(2).replace('.', ',') + ' m')) + G('Peso', Ed.slider('weight', 45, 90, 1, (v) => v + ' kg')) +

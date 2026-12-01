@@ -353,7 +353,7 @@
     dispose(r) {
       FC.BodyMesh.dispose(r);
       if (r.back) { try { r.back.material.diffuseTexture.dispose(); r.back.material.dispose(); r.back.dispose(); } catch (e) { /* */ } }
-      if (r.glb) { try { r.inst.inst.animationGroups.forEach((g) => g.dispose()); (r.inst.inst.skeletons || []).forEach((k) => k.dispose()); r.root.dispose(false, false); } catch (e) { /* */ } if (r.shadow) r.shadow.dispose(); return; }
+      if (r.glb) { try { r.inst.inst.animationGroups.forEach((g) => g.dispose()); (r.inst.inst.skeletons || []).forEach((k) => k.dispose()); if (FC.Female) FC.Female.clearExtras(r); r.root.dispose(false, false); } catch (e) { /* */ } if (r.shadow) r.shadow.dispose(); r.clip = null; return; }
       for (const p of r.parts) p.dispose();
       if (r.shadow) r.shadow.dispose();
       for (const k of Object.keys(JOINTS)) r.n[k].dispose();
@@ -601,12 +601,29 @@
       holder.rotation.y = yaw;
       // altura: do pé à cabeça = 1,85 (mesma escala do modelo do jogo)
       const top = map.HeadTop ? wp(map.HeadTop).y : wp(map.Head).y + 0.12 * Math.abs(wp(map.Head).y - wp(map.Hips).y) / 0.6;
-      const foot = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y) - 0.06;
+      // distância do osso do pé até a sola: medida na malha com pele (uma vez por modelo); sem malha, 6 cm
+      const footBone = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y);
+      let gap = 0.06;
+      const ML = FC.ModelLibrary;
+      if (ML && ML.soleRatio == null) {
+        ML.soleRatio = -1;
+        try {
+          const sk = (r.parts || []).find((q) => q.skeleton && q.getTotalVertices() > 0);
+          if (sk) {
+            sk.skeleton.prepare(); sk.computeWorldMatrix(true);
+            const pd = sk.getPositionData(true), W = sk.getWorldMatrix(); let mn = Infinity; const v = new V3();
+            for (let i = 0; i < pd.length; i += 3) { V3.TransformCoordinatesFromFloatsToRef(pd[i], pd[i + 1], pd[i + 2], W, v); if (v.y < mn) mn = v.y; }
+            if (isFinite(mn) && footBone - mn > 0 && footBone - mn < (top - footBone) * 0.25) ML.soleRatio = (footBone - mn) / (top - footBone);
+          }
+        } catch (e) { /* mantém 6 cm */ }
+      }
+      if (ML && ML.soleRatio > 0) gap = ML.soleRatio * (top - footBone);
+      const foot = footBone - gap;
       const h = Math.max(0.2, top - foot);
       const sc = 1.85 / h;
       holder.scaling.set(sc, sc, sc);
       holder.computeWorldMatrix(true);
-      const footAfter = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y) - 0.06 * sc;
+      const footAfter = Math.min(wp(map.LeftFoot || map.LeftLeg).y, wp(map.RightFoot || map.RightLeg).y) - gap * sc;
       holder.position.y = -(footAfter - r.root.getAbsolutePosition().y) / (r.root.scaling.y || 1);
       // pose de repouso de cada osso usado
       const rest = [];
@@ -615,7 +632,7 @@
         if (!node.rotationQuaternion) node.rotationQuaternion = Q.FromEulerAngles(node.rotation.x, node.rotation.y, node.rotation.z);
         let child = null; for (const k of kids.split('|')) if (map[k]) { child = map[k]; break; }
         let c, pbx = pb;
-        // cabeça sem osso no topo (ex.: Rocketbox): usa o meio dos olhos como referência de direção
+        // cabeça sem osso no topo (modelos sem HeadTop_End): usa o meio dos olhos como referência de direção
         if (bn === 'Head' && !map.HeadTop && map.LeftEye && map.RightEye) {
           const inv0 = node.computeWorldMatrix(true).clone().invert();
           const mid = wp(map.LeftEye).add(wp(map.RightEye)).scale(0.5);
@@ -762,6 +779,12 @@
         r.proc = { id, root, n: pn, hipY: JOINTS.hips[2], phase: r.phase, look: r.look, offR: 0, offY: 0 };
         try { Retarget.setup(r, map); for (const g of Object.values(r.groups)) g.stop(); } catch (e) { console.warn('Retargeting indisponível para este modelo', e); r.proc = null; r.rt = null; }
       }
+      // v9.0: clipes reais do arquivo (tabelas compartilhadas em FC.Clips); as cópias de AnimationGroup por jogadora
+      // não são usadas e são descartadas aqui (memória e tempo de CPU)
+      if (r.rt && FC.Clips && FC.Clips.lib && FC.Clips.bind(r)) {
+        for (const g of inst.inst.animationGroups) g.dispose();
+        inst.inst.animationGroups.length = 0; r.groups = {};
+      }
       Humanoid.tintGLB(r);
       // porte físico (largura) da jogadora
       if (r.rt && r.rt.holder && r.femaleBase) r.rt.holderBase = r.rt.holder.scaling.clone();   // largura pelo porte: ver setLook
@@ -830,12 +853,31 @@
     },
     poseGLB(r, st) {
       if (r.rt && r.proc) {
-        r.proc.look = r.look;
-        Humanoid.pose(r.proc, st);
-        r.phase = r.proc.phase;
-        Retarget.apply(r);
+        // v9.0: locomoção com os clipes reais do modelo (caminhada, corrida, arrancada, giro); ações de futebol sem clipe
+        // no arquivo usam a animação procedural do jogo. Troca entre os dois com transição suave (peso C.w).
+        const C = r.clip, CL = FC.Clips;
+        if (C) {
+          const want = CL.wants(st) ? 1 : 0;
+          C.w += (want - C.w) * Math.min(1, (st.dt || 0.016) * 8);
+          if (want && C.w > 0.98) C.w = 1; else if (!want && C.w < 0.02) C.w = 0;
+        }
+        const w = C ? C.w : 0;
+        if (w < 1) {
+          if (C) CL.reset(r);
+          r.proc.look = r.look;
+          Humanoid.pose(r.proc, st);
+          r.phase = r.proc.phase;
+          Retarget.apply(r);
+          r.offR = r.proc.offR * (1 - w); r.offY = r.proc.offY * (1 - w);
+        } else {
+          // inclinação nas curvas (a mesma do corpo procedural)
+          const a = U.clamp((st.speed || 0) / 8.5, 0, 1);
+          r.root.rotation.x = 0; r.root.rotation.z = U.clamp(-(st.turn || 0) * 0.05 * a, -0.28, 0.28);
+          r.offR = 0; r.offY = 0;
+        }
+        if (w > 0 && CL.pose(r, st)) { CL.write(r, w); if (w >= 1) CL.look(r, st); }
+        r.animMode = w >= 1 ? 'clip' : w <= 0 ? 'proc' : 'mix';
         if (r.pony && FC.Female) FC.Female.sway(r, st);
-        r.offR = r.proc.offR; r.offY = r.proc.offY;
         return;
       }
       const g = r.groups; const keys = Object.keys(g);
@@ -869,11 +911,17 @@
         if (!file) return false;
         const okLoader = await FC.Loader.loadGLTFSupport();
         if (!okLoader) return false;
-        this.container = await BABYLON.SceneLoader.LoadAssetContainerAsync('assets/models/', file, scene);
+        // as animações não começam sozinhas: cada jogadora é animada pelo jogo (FC.Clips / retargeting)
+        const obs = BABYLON.SceneLoader.OnPluginActivatedObservable.add((pl) => { if (pl.name === 'gltf' && BABYLON.GLTFLoaderAnimationStartMode) pl.animationStartMode = BABYLON.GLTFLoaderAnimationStartMode.NONE; });
+        const slash = file.lastIndexOf('/');
+        try { this.container = await BABYLON.SceneLoader.LoadAssetContainerAsync('assets/models/' + file.slice(0, slash + 1), file.slice(slash + 1), scene); }
+        finally { BABYLON.SceneLoader.OnPluginActivatedObservable.remove(obs); }
         this.available = !!(this.container && this.container.meshes.length);
-        // modelo leve das jogadoras: vale para todas as pessoas em campo
-        this.light = this.available && this.container.meshes.some((m) => m.material && /f021_/.test(m.material.name || ''));
+        // modelo das jogadoras: vale para todas as pessoas em campo (titulares, reservas, adversárias, árbitras)
+        this.light = this.available && !!(FC.Female && FC.Female.isModel(this.container.meshes));
         if (this.light && FC.Female) FC.Female.init(scene);
+        // clipes reais do arquivo (lidos uma vez, compartilhados por todas as jogadoras)
+        if (this.available && FC.Clips) { try { FC.Clips.build(this.container); } catch (e) { console.warn('Clipes do modelo não lidos; usando animação procedural.', e); FC.Clips.lib = null; } }
         return this.available;
       } catch (e) { console.warn('Modelo GLB não carregado, usando modelo procedural.', e); return false; }
     },

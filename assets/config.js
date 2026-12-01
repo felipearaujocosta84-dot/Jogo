@@ -4,7 +4,7 @@
 window.FC = window.FC || {};
 window.FC.ASSETS = {
   // Modelo humano GLB com esqueleto e animações (pasta assets/models/). Ex.: 'player.glb'
-  playerModel: 'female/f021.glb',
+  playerModel: 'jogadora/jogadora.glb',
   // true = usar libs/babylon.js (APK/offline). No navegador fica false e o motor é baixado da internet.
   localBabylon: false,
   // Sons em MP3 (pasta assets/audio/). Ex.: apito: 'apito.mp3'

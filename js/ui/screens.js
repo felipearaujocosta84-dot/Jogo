@@ -165,7 +165,7 @@
 
   // ---------- criação do jogador ----------
   const POS_LIST = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LM', 'RM', 'LW', 'RW', 'ST'];
-  const HAIR_NAMES = ['Curto', 'Raspado', 'Volumoso', 'Moicano'];
+  const HAIR_NAMES = FC.Appearance ? FC.Appearance.HAIR : ['Coque', 'Rabo de cavalo', 'Curto', 'Tranças', 'Solto'];
   Screens.createPlayer = {
     render() {
       const f = UI.form = UI.form || { mode: 'player', name: FC.randomName(FC.rng, 'BRA'), age: 17, nat: 'BRA', pos: 'ST', look: { skin: 1, hairColor: 0, hair: 1, height: 1.7 }, seed: (Math.random() * 1e9) >>> 0 };
