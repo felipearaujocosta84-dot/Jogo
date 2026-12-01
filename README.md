@@ -1,90 +1,130 @@
-# STREET FOOTBALL 3D
+# Reinos de Aurora
 
-Futebol de rua 3D (3 contra 3) feito com **Babylon.js + JavaScript + Vite**, pensado para rodar no navegador de celulares Android.
+RPG de fantasia medieval em mundo aberto 3D, feito com **Babylon.js + JavaScript + HTML + CSS** (Vite),
+pensado para rodar no navegador de **celulares Android** (na horizontal).
 
-## Estado atual — ETAPA 2 concluída
+Protagonista: **Mira** — modelo `Meshy_AI_Little_Ram_Hugbot_20261201_animated_mixamo_All_animation.glb`
+com suas animações originais. Habitantes: modelo `Npc_AI_Mushroom_Sprite_20261201_animated_mixamo_All_animation.glb`.
 
-| Etapa | Status |
-|---|---|
-| 1. Base 3D, quadra, gols, bola e câmera | ✅ pronta e testada |
-| 2. Seis jogadores e movimentação | ✅ pronta e testada |
-| 3. Física, posse, passe e chute dos jogadores | ⏳ próxima |
-| 4. IA dos times e goleiros | ⏳ |
-| 5. Controles virtuais Android | ⏳ |
-| 6. Menu, placar, cronômetro e resultado | ⏳ |
-| 7. Gráficos, animações e efeitos | ⏳ |
-| 8. Otimização e testes finais | ⏳ |
+## Como rodar
 
-### O que já funciona
-- Arena urbana noturna: quadra de concreto pintado com linhas, mureta com painéis, alambrado,
-  muros grafitados (gerados por código), arquibancadas com torcida animada, refletores,
-  prédios iluminados ao fundo, céu e neblina.
-- Dois gols com traves, travessão e **redes que balançam** (simulação por vértice).
-- Bola com **física arcade própria**: gravidade, quiques, atrito de rolagem, arrasto, efeito,
-  rebote nas muretas, colisão com traves/travessão, rede que segura a bola, subpassos contra "atravessar" objetos.
-- **Detecção de gol** (bola cruzando totalmente a linha), placar, banner "GOOOL!", confete, torcida pulando, reinício no meio.
-- **Câmera de transmissão**: lateral, elevada, acompanha a bola com suavização, sem giro; ajusta campo de visão em telas em pé.
-- **Áudio** sintetizado (chute, passe, quique, trave, rede, gol, apito, torcida). Aceita trocar por arquivos reais (`audio.load('kick', 'sounds/kick.mp3')`).
-- **Desempenho**: resolução adaptável pelo FPS, níveis de qualidade (auto/alta/média/baixa), limite de 30 FPS opcional,
-  sombras econômicas, texturas procedurais (zero downloads de imagens), pausa automática ao trocar de app.
-
-### Etapa 2 — jogadores
-- **6 jogadores humanos 3D** (goleiro + 2 de linha por time) com **esqueleto real** (15 ossos, skinning suave no tronco),
-  uniformes por time, goleiros com cor própria e luvas, variação de pele, cabelo, altura e porte.
-- **Animações procedurais**: parado, andar, correr, sprint (amplitude e inclinação crescem com a velocidade),
-  postura de goleiro, chute, passe, carrinho, defesa em mergulho, comemoração e tropeço (já prontas para as próximas etapas).
-- **Movimento arcade**: aceleração, frenagem, giro suave, três velocidades (andar/correr/sprint), **fôlego** que gasta no sprint.
-- **Colisões**: jogador × jogador, jogador × muretas e redes, jogador × bola (condução por toque de pé, rebote no corpo).
-- **IA de movimentação** (base para a Etapa 4): goleiros acompanham a bola na linha e saem do gol; um jogador de cada time
-  disputa a bola e conduz para o gol adversário; os outros se posicionam (atacante oferece linha de passe, defensor cobre o gol),
-  sem se amontoar. Regra de saída de bola, dividida (bola espirra quando os dois times travam a disputa) e "puxada com a sola" na parede.
-- **Controles**: joystick analógico dinâmico (multitoque), botões CORRIDA, CHUTE e TROCAR. Teclado no PC: WASD/setas, Shift, Espaço, Q.
-- **Pronto para modelos GLB** (testado com um modelo rigado de exemplo): coloque `public/models/player.glb` e crie um
-  arquivo `.env` com `VITE_PLAYER_MODEL=models/player.glb`. O animador GLB usa as animações do arquivo (Idle/Walk/Run/Kick…)
-  e pinta o uniforme com a cor do time. Sem modelo configurado, o personagem procedural é usado e o carregador GLB nem entra no pacote.
-
-### Como jogar
-- **Polegar esquerdo**: joystick (aparece onde tocar). **CORRIDA** (segurar): sprint.
-- **CHUTE**: chuta na direção do joystick (ou para onde o jogador olha). Encoste na bola para conduzir.
-- **TROCAR**: controla o companheiro mais perto da bola. ⟲ reinicia as posições; ❚❚ pausa e configurações.
-
-## Como executar
-
-### Pelo celular (sem instalar nada)
-Use o link do jogo publicado que foi enviado na conversa, ou ative o GitHub Pages (instruções abaixo).
-
-### No computador (desenvolvimento)
 ```bash
 npm install
-npm run dev      # abre em http://localhost:5173 (e na rede local, para testar no celular)
-npm run build    # gera a versão final em dist/
+npm run dev        # abre em http://localhost:5173 (e no IP da rede, para testar no celular)
+npm run build      # gera /dist (copia /assets junto)
+npm run preview    # serve o /dist
 ```
 
-## Estrutura
+No celular: abra o endereço de rede mostrado pelo Vite, toque em **Novo jogo** (entra em tela cheia).
+No computador: WASD move, mouse arrasta a câmera, J/F ataca, K defende, L esquiva, Espaço pula, E interage,
+Q modo furtivo, I inventário, M mapa, O diário, C personagem, Esc menu.
+
+---
+
+## Etapa 0 — Análise dos arquivos (feita antes de programar)
+
+### Modelos animados (verificado no arquivo, não presumido)
+
+| | Protagonista (Little Ram Hugbot) | NPC (Mushroom Sprite) |
+|---|---|---|
+| Malha | 1 malha, 14.838 vértices, pele (skin) | 1 malha, 19.521 vértices, pele (skin) |
+| Material | PBR: cor, normal, metal/rugosidade (PNG 2048², ~9 MB) | idem (~9,5 MB) |
+| Esqueleto | Mixamo, **28 ossos** | Mixamo, **28 ossos, mesmos nomes** → esqueletos compatíveis |
+| Animações | **20** | **10** |
+
+**Animações da protagonista** (e uso no jogo — ver `scripts/player/PlayerAnimations.js`):
+Idle_4 (parada), Walking (andar), Running (correr), Injured_Walk (pouca vida), Sneaky_Walk_inplace (furtivo),
+Spear_Walk (andar com lança equipada), Right_Uppercut_from_Guard (ataque), Sword_Parry_Backward (defesa, mantida
+no quadro de guarda), slide_light (esquiva), Parkour_Vault_with_Roll_inplace (pulo / transpor obstáculo baixo),
+Face_Punch_Reaction_1 (dano e nocaute), Stand_Up1 (levantar ao reaparecer), Male_Bend_Over_Pick_Up (pegar itens,
+abrir baús), Pull_Radish (colher), Swim_Forward / Swim_Idle (nadar), Confident_Strut (emote "Desfilar").
+Reservadas sem uso nesta versão: Push_Forward_and_Stop, Walk_Turn_Right_Female, open_door_3.
+
+**Animações dos NPCs** (ver `scripts/npcs/NpcAnimations.js`): Walking, Running, Hand_on_Hip_Gesture (parado/vigiando),
+Confused_Scratch (pensar/trabalhar), Big_Wave_Hello (acenar), Gentlemans_Bow (reverência/oração),
+Stand_and_Drink (comer/beber), Female_Walk_Pick_Put_In_Pocket (colher/comprar), push_up e situps (treino).
+
+**Root motion** detectado (deslocamento do osso Hips): slide_light (5,27 m), Swim_Forward (1,74 m),
+open_door_3, Walk_Turn_Right_Female, Push_Forward_and_Stop e Female_Walk_Pick_Put_In_Pocket (NPC).
+Essas animações são convertidas para "no lugar" ao carregar e a curva original é guardada; a esquiva usa
+essa curva para mover a personagem exatamente como a animação foi criada.
+
+**Animações que NÃO existem** (estados `null`, prontos para receber arquivos futuros, sem improviso):
+ataque pesado/arco e morte da protagonista; ataque, defesa e morte das criaturas; dormir, sentar, martelar,
+cozinhar e pescar dos NPCs (esses NPCs ficam "dentro" das casas/prédios e continuam sendo simulados).
+
+### Pacotes de cenário
+
+| Pacote | Conteúdo | Formato | Licença |
+|---|---|---|---|
+| medieval-village.zip | 26 GLB low-poly (taverna, moinho, capela, ferraria, estábulo, castelo...) | cores sólidas, 4–14 materiais, sem texturas, em *studs* | Shuriken Studio: uso livre em jogos; proibido redistribuir os modelos isoladamente |
+| japanese-town.zip | 25 GLB (pagode, santuário, dojo, casa de chá, castelo, jardins...) | idem (+2 JPG no jardim de carpas) | idem |
+| jungle-temple.zip | 25 GLB (pirâmide, entrada, cachoeira, armadilhas, tesouro...) | idem | idem |
+| enchanted-wilds-free-forest | 12 GLB texturizados (árvores, arbustos, pedras, cogumelos...) | PBR, cor JPEG + normal/MR PNG, em metros | Enchanted Wilds License: uso livre em jogos; proibida revenda/redistribuição como pacote |
+
+Créditos e licenças também aparecem no menu inicial do jogo.
+
+---
+
+## Otimizações aplicadas aos assets (sem substituir modelos)
+
+Ferramentas em `tools/asset-pipeline/`.
+- **Personagens**: malha, esqueleto e as 20/10 animações intactos; texturas 2K PNG → WebP (1024 protagonista, 512 NPC):
+  16 MB → 3,6 MB e 15 MB → 3,4 MB. Os arquivos originais ficam ao lado e podem ser usados em
+  *Configurações → Personagens com texturas originais 2K*.
+- **Kits Shuriken**: hierarquia achatada, cores sólidas gravadas como cores de vértice e 1 material compartilhado
+  (ex.: cabana com 289 sub-malhas → 1). Escala 0,3 m por stud.
+- **Floresta**: texturas reduzidas + 3 a 4 níveis de **LOD** gerados (ex.: árvore 7.867 → 717 → 228 → 62 triângulos),
+  com a cor da textura gravada nos vértices dos LODs.
+
+Resultado medido (cena da vila, qualidade média): **1.084 → 155 draw calls**; floresta densa: 90 draw calls /
+~374 mil triângulos; qualidade baixa: 48 draw calls / ~194 mil triângulos.
+
+---
+
+## O que está implementado (primeira versão jogável)
+
+1. **Menu inicial** (continuar, novo jogo, qualidade gráfica, créditos/licenças), tela de carregamento com progresso, tela cheia + horizontal.
+2. **Protagonista GLB** com as animações originais, **transições suaves** (crossfade por pesos), root motion extraído.
+3. **Câmera em terceira pessoa** com suavização, colisão com terreno/prédios/árvores e realinhamento automático.
+4. **Joystick virtual** flutuante (esquerda), botões grandes (direita): atacar, defender, esquivar, pular, interagir (contextual, com rótulo) e modo furtivo. Arrastar a tela gira a câmera.
+5. **Vila de Pedravale** com os 26 modelos do kit medieval (os militares no Forte de Rocha-Alta, vizinho): praça com fonte, mercado (3 bancas + carroça), taverna, ferraria, capela, 14 casas, estábulo, moinho, serraria, campos de cultivo, estradas, lampiões, colisões e pontos de interação.
+6. **120 NPCs cadastrados** (`scripts/npcs/NpcDatabase.js`), cada um com nome, id, profissão (22 tipos: ferreiros, comerciantes, agricultores, guardas, cozinheiros, pescadores, artesãos, estalajadeiros, moleiros, monges, samurais, exploradores...), personalidade (9 tipos), casa, local de trabalho, rotina, necessidades (fome, sede, energia, social), família/amigos/rival, afinidade com a protagonista, localização e estado.
+7. **Gerenciador de NPCs** (`NpcManager.js`): todos simulados o tempo todo (rotina + necessidades + deslocamento simplificado); só os mais próximos ganham corpo 3D (limite 8/14/22 por qualidade, raio 45/60/75 m, histerese, pool de corpos reutilizados, 1 ativação por vez). Caminhos com A* numa grade de navegação por região. Conversas entre NPCs com balões de fala, cumprimentos à protagonista, desvio, corrida na chuva. Estado individual salvo. Novos modelos de habitantes: registrar em `NPC_MODELS`.
+8. **Rotinas ligadas ao relógio**: acordar, café em casa, trabalho, almoço, pausas, lazer conforme personalidade (taverna, praça, mercado, capela, treino), dormir; guardas com turno noturno.
+9. **Floresta Encantada** explorável (vegetação procedural densa em células com LOD por instância, cabana do ermitão, ruínas, lago, gruta com baú, bosque secreto, Cachoeira do Véu).
+10. **Interação com NPCs**: diálogo com afinidade (♥), conversa/rumores, missões, favores, comércio (compra e venda), presentes. As falas reagem a horário, clima, personalidade, afinidade e decisões.
+11. **Missões**: 6 principais encadeadas (com uma escolha que muda reações), 8 secundárias e **favores gerados para habitantes comuns** (buscar itens, levar recados). Diário, rastreador na tela e marcador no minimapa.
+12. **Salvamento**: automático (90 s, ao sair do app, ao concluir missão principal), manual e ao dormir. Inclui o estado de todos os 120 NPCs.
+
+Além disso: **combate** (ataque com mira assistida, defesa, esquiva com invulnerabilidade, críticos, inimigos com IA de patrulha/detecção/perseguição/ataque/defesa/retorno à origem, chefe com invocação, barras de vida, números de dano, nocaute e reaparecimento), **progressão** (XP, níveis, atributos Força/Vigor/Agilidade, equipamentos arma/armadura/acessório com bônus), **inventário** com 25 itens, **coleta** (rabanetes, ervas, cogumelos, minério, peixes), baús, camas (dormir/salvar), quadro de avisos, armadilhas na selva, **natação**, **ciclo de dia e noite** (amanhecer, dia, pôr do sol, noite com estrelas e lua), **clima** (limpo, nublado, chuva, tempestade com relâmpagos, névoa) com tendência por região, **água animada**, cachoeira com névoa, pontes, **Cidade de Hanamori** (25 modelos japoneses) e **Selva de Itzaru** (25 modelos do templo), mapa completo, minimapa, configurações (qualidade, sensibilidade, inverter eixo, volume, limite de FPS, contador de FPS) e sons sintetizados.
+
+## Organização
 
 ```
-index.html                 interface HTML (HUD, telas)
-src/main.js                ponto de entrada, liga a interface ao jogo
-src/game.js                motor, cena, laço com passo fixo, pausa, modo treino
-src/config.js              medidas da quadra, física, times, qualidade
-src/babylon.js             importações do Babylon.js (só o necessário = bundle menor)
-src/ball/Ball.js           bola e física arcade
-src/camera/BroadcastCamera.js  câmera de transmissão
-src/stadium/StreetArena.js arena urbana (colisões de mureta inclusas)
-src/stadium/Goal.js        gols, redes animadas, colisão com traves
-src/stadium/arenas.js      registro de arenas (para adicionar novas)
-src/stadium/textures.js    texturas procedurais (quadra, grafite, torcida, bola…)
-src/player/Player.js       jogador: movimento, fôlego, colisões, contato com a bola
-src/player/PlayerAI.js     IA (posicionamento, perseguição, goleiro)
-src/player/PlayerAnimation.js  animação procedural + animador para GLB
-src/player/ProceduralHumanoid.js  personagem provisório com esqueleto
-src/player/ModelFactory.js troca transparente entre GLB e personagem provisório
-src/player/Team.js         times, uniformes, posições de saída
-src/controls/MobileControls.js  joystick + botões (multitoque) + teclado
-src/audio/AudioManager.js  sons (sintetizados ou arquivos)
-src/effects/Effects.js     partículas de chute e confete
-src/core/Performance.js    resolução adaptável e FPS
-src/core/Settings.js       preferências salvas
+/assets/characters/protagonist   GLB original + versão mobile
+/assets/npcs/mushroom            GLB original + versão mobile
+/assets/environments/...         4 regiões (com LICENSE/README de cada pacote) + LODs da floresta
+/assets/textures, /assets/audio  reservados (texturas e sons atuais são gerados por código)
+/scripts/core      motor: carregadores, animação, configurações, salvamento, áudio, eventos
+/scripts/player    protagonista, mapeamento de animações, câmera
+/scripts/npcs      cadastro, rotinas, animações, gerenciador
+/scripts/world     terreno, água, céu, dia/noite, clima, vegetação, colisões, navegação, regiões
+/scripts/combat    combate, inimigos, efeitos
+/scripts/quests    itens, inventário, progressão, missões, diálogos
+/scripts/ui        entrada (joystick/botões), HUD, menus, minimapa, diálogo, CSS
+/tools/asset-pipeline  scripts que geram os assets otimizados
 ```
 
-Os arquivos `src/match/*` e `src/ui/Menu.js` serão criados na Etapa 6.
+## Problemas conhecidos / próximos passos
+
+- Testado em Chromium (Playwright, viewport 915×412 com toque e renderização por software): carrega sem erros,
+  andar/correr/atacar/defender/esquivar/pular/nadar/coletar/conversar/missões/salvar verificados.
+  **Ainda falta medir FPS real num aparelho Android** — os números acima são de draw calls/triângulos.
+- O pacote JavaScript tem 6,2 MB (1,35 MB gzip) porque importa o Babylon inteiro; dá para reduzir com imports seletivos.
+- Armas equipadas alteram dano/alcance (e a lança troca a caminhada para Spear_Walk), mas ainda não há modelo 3D de arma na mão.
+- O GLB da protagonista não tem animação de morte, nem os inimigos de ataque: o golpe deles é um efeito de esporos.
+- Hanamori e a Selva estão montadas e exploráveis, mas com menos conteúdo (missões e população) que a vila; masmorra e gruta ainda não têm interior.
+- Sombras dos prédios grandes entram inteiras no mapa de sombras (custo extra na qualidade média/alta).
+- **Atenção à licença**: este repositório é público e contém os arquivos GLB dos pacotes. As licenças permitem
+  distribuí-los dentro do jogo, mas proíbem redistribuí-los isoladamente; considere tornar o repositório privado.

@@ -1,0 +1,10 @@
+{
+  "name": "Reinos de Aurora",
+  "short_name": "Aurora",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14121f",
+  "theme_color": "#14121f",
+  "icons": []
+}

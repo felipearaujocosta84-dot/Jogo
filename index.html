@@ -1,88 +1,99 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#05070f" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>Street Football 3D</title>
-    <link rel="stylesheet" href="./src/style.css" />
-  </head>
-  <body>
-    <canvas id="renderCanvas" touch-action="none"></canvas>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14121f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Reinos de Aurora</title>
+</head>
+<body>
+  <canvas id="renderCanvas" touch-action="none"></canvas>
 
-    <!-- Carregamento -->
-    <div id="loading" class="overlay">
-      <div class="logo"><span>STREET</span><b>FOOTBALL 3D</b></div>
-      <div class="bar"><div id="loadingFill"></div></div>
-      <p id="loadingText">Carregando…</p>
+  <!-- Menu inicial -->
+  <div id="mainMenu" class="screen">
+    <div class="title"><small>RPG de mundo aberto</small><h1>Reinos de Aurora</h1><p>Uma jornada por vilas, florestas, cidades e templos esquecidos</p></div>
+    <div class="menu-buttons">
+      <button id="btnContinue" class="big">Continuar</button>
+      <button id="btnNew" class="big">Novo jogo</button>
+      <button id="btnQuality">Qualidade: <span id="qualityLabel"></span></button>
+      <button id="btnCredits">Créditos e licenças</button>
     </div>
-
-    <!-- Tela inicial (necessária para liberar áudio e tela cheia) -->
-    <div id="start" class="overlay hidden">
-      <div class="logo"><span>STREET</span><b>FOOTBALL 3D</b></div>
-      <p class="stage">Etapa 2 · Jogadores em quadra</p>
-      <button id="btnStart" class="btn primary">TOCAR PARA JOGAR</button>
-      <ul class="howto">
-        <li><b>Polegar esquerdo</b>: joystick para mover (aparece onde você tocar).</li>
-        <li><b>CORRIDA</b> (segurar): sprint, gasta fôlego. <b>CHUTE</b>: chuta na direção do joystick.</li>
-        <li><b>TROCAR</b>: passa o controle para o companheiro mais perto da bola. Encoste na bola para conduzir.</li>
-      </ul>
+    <div id="credits" class="hidden panel">
+      <h3>Créditos</h3>
+      <p>Motor: Babylon.js. Protagonista e NPCs: modelos Meshy AI com animações Mixamo fornecidos pelo autor do jogo.</p>
+      <p>Vila Medieval, Cidade Japonesa e Templo da Selva: kits gratuitos da Shuriken Studio (shuriken.studio) — uso livre em jogos, proibida a redistribuição dos modelos isoladamente.</p>
+      <p>Floresta Encantada: Enchanted Wilds Free Forest © Blaine Ritz / Winged Relay Asset Studio — uso livre em jogos, proibida a revenda/redistribuição como pacote de assets.</p>
+      <button id="btnCreditsClose">Fechar</button>
     </div>
+    <p class="hint">Use o celular na horizontal. Joystick à esquerda, ações à direita, arraste a tela para girar a câmera.</p>
+  </div>
 
-    <!-- HUD -->
-    <div id="hud" class="hidden">
-      <div id="scoreboard">
-        <div class="team home"><i></i><span id="homeName">CASA</span></div>
-        <div class="score"><span id="homeScore">0</span><em>:</em><span id="awayScore">0</span></div>
-        <div class="team away"><span id="awayName">VISITANTE</span><i></i></div>
-        <div class="mode">AMISTOSO</div>
+  <!-- Carregamento -->
+  <div id="loading" class="screen hidden">
+    <h2>Reinos de Aurora</h2>
+    <div class="bar"><i id="loadFill"></i></div>
+    <p id="loadText">Carregando...</p>
+  </div>
+
+  <!-- HUD e controles -->
+  <div id="hud" class="hidden">
+    <div id="lookZone"></div>
+    <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+
+    <div id="stats">
+      <div class="lv"><span>Nv</span><b id="lvl">1</b></div>
+      <div class="bars">
+        <div class="hp"><i id="hpFill"></i><span id="hpText"></span></div>
+        <div class="en"><i id="enFill"></i></div>
+        <div class="xp"><i id="xpFill"></i></div>
       </div>
-      <div id="fps" class="hidden"></div>
-      <div id="topButtons">
-        <button id="btnReset" class="btn icon" title="Reiniciar posições">⟲</button>
-        <button id="btnPause" class="btn icon" title="Pausar">❚❚</button>
-      </div>
-      <div id="playerTag"><b id="playerNum">7</b><span id="playerName">Tito</span><div class="stamina"><div id="staminaFill"></div></div></div>
+      <div id="coins"></div>
+    </div>
+    <div id="questTracker"></div>
+    <div id="topRight">
+      <div id="clock"></div>
+      <div id="minimapWrap"><canvas id="minimap" width="150" height="150"></canvas></div>
+      <button id="btnMenu" aria-label="Menu">☰</button>
+    </div>
+    <div id="fps"></div>
+    <div id="bossBar" style="display:none"><b></b><div><i></i></div></div>
+
+    <div id="actions">
+      <button class="act attack" data-btn="attack" aria-label="Atacar">⚔️</button>
+      <button class="act block" data-btn="block" aria-label="Defender">🛡️</button>
+      <button class="act dodge" data-btn="dodge" aria-label="Esquivar">💨</button>
+      <button class="act jump" data-btn="jump" aria-label="Pular">⤴️</button>
+      <button class="act interact" id="btnInteract" data-btn="interact" aria-label="Interagir">✋<span id="interactLabel"></span></button>
+      <button class="act skill" id="btnStealth" data-btn="stealth" aria-label="Modo furtivo">🥷</button>
     </div>
 
-    <div id="controls" class="hidden"></div>
+    <div id="enemyBars"></div>
+    <div id="bubbles"></div>
+    <div id="floaters"></div>
+    <div id="toast"></div>
+    <div id="banner" class="banner"></div>
+    <div id="vignette"></div>
+  </div>
 
-    <div id="goalBanner" class="hidden"><b>GOOOL!</b><span id="goalTeam"></span></div>
+  <div id="dialogue" class="hidden"></div>
 
-    <!-- Pausa / configurações -->
-    <div id="pause" class="overlay hidden">
-      <h2>PAUSADO</h2>
-      <div class="settings">
-        <label>Qualidade
-          <select id="optQuality">
-            <option value="auto">Automática</option>
-            <option value="high">Alta</option>
-            <option value="medium">Média</option>
-            <option value="low">Baixa</option>
-          </select>
-        </label>
-        <label>Limite de FPS
-          <select id="optFps">
-            <option value="60">60</option>
-            <option value="30">30 (economia)</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="optSound" /> Som</label>
-        <label class="check"><input type="checkbox" id="optShowFps" /> Mostrar FPS</label>
-      </div>
-      <button id="btnResume" class="btn primary">CONTINUAR</button>
+  <div id="gameMenu" class="hidden">
+    <div class="menu-head">
+      <nav id="menuTabs">
+        <button data-tab="inventory">🎒 Inventário</button>
+        <button data-tab="map">🗺️ Mapa</button>
+        <button data-tab="journal">📜 Diário</button>
+        <button data-tab="character">🧝 Personagem</button>
+        <button data-tab="settings">⚙️ Configurações</button>
+      </nav>
+      <button id="menuClose" aria-label="Fechar">✕</button>
     </div>
+    <div id="menuBody"></div>
+  </div>
 
-    <div id="rotate" class="overlay hidden">
-      <div class="phone"></div>
-      <p>Gire o celular para jogar na horizontal</p>
-      <button id="btnRotateIgnore" class="btn">Continuar assim</button>
-    </div>
-
-    <div id="error" class="overlay hidden"><h2>Ops!</h2><pre id="errorText"></pre></div>
-
-    <script type="module" src="./src/main.js"></script>
-  </body>
+  <div id="fade"><p id="fadeText"></p></div>
+  <script type="module" src="/scripts/main.js"></script>
+</body>
 </html>

@@ -1,8 +1,8 @@
 {
-  "name": "street-football-3d",
+  "name": "reinos-de-aurora",
   "private": true,
   "version": "0.1.0",
-  "description": "Street Football 3D - futebol de rua 3x3 em Babylon.js para navegadores Android",
+  "description": "Reinos de Aurora - RPG de fantasia medieval em mundo aberto 3D (Babylon.js) para celulares Android",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

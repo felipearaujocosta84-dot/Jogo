@@ -1,23 +1,28 @@
 import { defineConfig } from 'vite';
+import { cpSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+// /assets fica na raiz do projeto (estrutura pedida) e é copiada inteira para dist/assets no build.
+const copyAssets = () => ({
+  name: 'copy-game-assets',
+  apply: 'build',
+  closeBundle() {
+    const src = resolve(__dirname, 'assets');
+    if (existsSync(src)) cpSync(src, resolve(__dirname, 'dist/assets'), { recursive: true });
+    cpSync(resolve(__dirname, 'manifest.webmanifest'), resolve(__dirname, 'dist/manifest.webmanifest'));
+  }
+});
 
 export default defineConfig({
-  // Caminhos relativos: o build funciona em qualquer subpasta (GitHub Pages, artifact, etc.)
   base: './',
+  publicDir: false,
   server: { host: true, port: 5173 },
   build: {
     target: 'es2020',
-    chunkSizeWarningLimit: 6000,
-    assetsInlineLimit: 0,
-    rolldownOptions: {
-      output: {
-        // Agrupa os pedaços carregados sob demanda: poucos arquivos = carregamento mais rápido no celular
-        codeSplitting: {
-          groups: [
-            { name: 'shaders', test: /@babylonjs[\\/]core[\\/]Shaders[\\/]/ },
-            { name: 'shaders-webgpu', test: /@babylonjs[\\/]core[\\/]ShadersWGSL[\\/]/ }
-          ]
-        }
-      }
-    }
-  }
+    outDir: 'dist',
+    assetsDir: 'build',
+    chunkSizeWarningLimit: 8000,
+    assetsInlineLimit: 0
+  },
+  plugins: [copyAssets()]
 });
