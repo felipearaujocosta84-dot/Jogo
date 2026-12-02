@@ -60,7 +60,7 @@ export class Input {
     area.addEventListener('wheel', (e) => { this.zoom = (this.zoom || 0) + Math.sign(e.deltaY); }, { passive: true });
   }
   _bindKeys() {
-    const map = { KeyJ: 'attack', KeyK: 'block', KeyL: 'dodge', Space: 'jump', KeyE: 'interact', KeyQ: 'stealth', KeyF: 'attack', ShiftLeft: 'walk' };
+    const map = { KeyJ: 'attack', KeyK: 'block', KeyL: 'dodge', Space: 'jump', KeyE: 'interact', KeyQ: 'stealth', KeyF: 'attack', ShiftLeft: 'walk', KeyH: 'horse', KeyR: 'special' };
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
       this.keys.add(e.code); const b = map[e.code];
@@ -81,7 +81,7 @@ export class Input {
       x += gp.move.x; y += gp.move.y;
       const sens = gp.settings.get('gpLookSens') ?? 1; const inv = gp.settings.get('invertY') ? -1 : 1;
       this.look.dx += gp.look.x * 520 * sens * dt; this.look.dy += gp.look.y * 330 * sens * dt * inv;
-      for (const a of ['jump', 'dodge', 'interact', 'special', 'block', 'attack', 'stealth', 'potion', 'recenter']) {
+      for (const a of ['jump', 'dodge', 'interact', 'special', 'block', 'attack', 'stealth', 'potion', 'recenter', 'horse']) {
         if (gp.actionPressed(a)) this.pressedSet.add(a);
         if (gp.actionHeld(a)) { this.down.add(a); this.gpHeld.add(a); }
       }

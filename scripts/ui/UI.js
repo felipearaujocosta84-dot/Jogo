@@ -46,6 +46,7 @@ export class UI {
     if (gpMode && it) $('gpPrompt').innerHTML = `<kbd>${esc(g.gamepad.glyphFor('interact'))}</kbd> ${esc(it.label)}`;
     this.trackerT = (this.trackerT || 0) - dt; if (this.trackerT <= 0) { this.trackerT = 0.5; this.updateTracker(); }
     $('btnStealth').classList.toggle('on', g.player.sneaking);
+    $('btnHorse').classList.toggle('on', !!g.horse?.mounted);
     // toasts
     this.toastT -= dt;
     if (this.toastT <= 0 && this.toastQ.length) { const el = $('toast'); el.textContent = this.toastQ.shift(); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); this.toastT = 1.6; }
@@ -112,7 +113,8 @@ export class UI {
     const g = this.game; const gp = g.gamepad; const el = $('gpHints'); if (!el) return;
     if (!gp?.connected) { el.innerHTML = ''; return; }
     const k = (a, l) => `<span><kbd>${esc(gp.glyphFor(a))}</kbd>${l}</span>`;
-    el.innerHTML = k('attack', 'Atacar') + k('jump', 'Pular') + k('dodge', 'Esquivar') + k('special', 'Especial') + k('block', 'Bloquear') + k('pause', 'Pausa');
+    el.innerHTML = g.horse?.mounted ? k('jump', 'Empinar') + k('interact', 'Desmontar') + k('horse', 'Cavalo') + k('pause', 'Pausa')
+      : k('attack', 'Atacar') + k('jump', 'Pular') + k('dodge', 'Esquivar') + k('special', 'Especial') + k('block', 'Bloquear') + k('horse', 'Cavalo') + k('pause', 'Pausa');
   }
   // tela final da campanha
   storyEnd() {

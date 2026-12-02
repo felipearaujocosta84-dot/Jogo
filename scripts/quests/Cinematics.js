@@ -30,6 +30,7 @@ export class Cinematics {
     const sc = SCENES[it.id]; const g = this.game;
     this.active = { id: it.id, sc, i: -1, res: it.res, t: 0, typed: 0, line: null };
     this.seen.add(it.id);
+    if (g.horse?.mounted) g.horse.dismount(true); // cenas acontecem a pé
     g.input.reset(); g.player.vel?.set(0, 0, 0); if (g.player.state === 'move') g.player.setState('talk');
     if (g.dialogue?.ag) g.dialogue.close();
     if (g.ui?.menuOpen) g.ui.closeMenu();

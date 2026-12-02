@@ -216,11 +216,53 @@ escolhas, cenas vistas, enigmas, inventário, nível e posição.
   morta, todas as ações, pausa, navegação, abas, voltar, remapeamento, desconexão/reconexão e alternância toque↔controle.
 - **Ainda não testado em hardware real**: controles físicos e aparelho Android.
 
+## Atualização v0.4 — Cavalo e katanas
+
+### Cavalo (`scripts/player/Horse.js`) — "Warhorse Lite" (Literock Studios)
+Arquivo analisado antes da integração: esqueleto de 39 ossos com `saddle_socket` (sela, 1,67 m) e estribos, 9.916
+triângulos, olha para +Z, ~2,5 m de comprimento. Animações **originais** (todas no lugar, sem deslocamento da raiz):
+`idle_loop` (4 s), `walk_loop` (1,2 s), `canter_loop` (0,67 s) e `rear` (2,5 s). Versão mobile em
+`assets/mounts/warhorse/warhorse_mobile.glb` (texturas WebP 1024, 1,1 MB); original intacto em `source/`.
+- **Montar/desmontar**: botão 🐴 (toque), D-pad ↑ (controle), tecla H, ou "Montar no cavalo" no botão de interação.
+  Montada, interagir (✋ / X / □ / E) desmonta pelo lado livre; o cavalo **fica parado no mundo** onde foi deixado.
+- **Chamar**: o mesmo botão longe do cavalo faz ele vir galopando (se estiver a mais de 260 m, ele surge a ~45 m).
+- **Marchas pelo joystick**: leve = passo (`walk_loop`, ~2,3 m/s), médio = trote (`walk_loop` acelerado 1,8×,
+  ~4,8 m/s — o arquivo **não tem animação de trote**), até o fim = galope (`canter_loop`, ~10,5 m/s, gasta energia).
+  Pular (A / ✕ / espaço) empina (`rear`). Curvas com raio limitado, desacelera em curvas fechadas, inclina no terreno,
+  é barrado por paredes, água funda e encostas íngremes.
+- **Na sela**: a protagonista é presa ao osso `saddle_socket` (Δ medido < 0,1 m em todas as marchas). O GLB dela não tem
+  animação de montaria, então a pose é a animação original de parada **mais** um ajuste de rotação nas pernas
+  (coxas abertas, joelhos dobrados) aplicado depois da animação — nenhuma animação foi substituída.
+- **Câmera** em terceira pessoa mais alta e afastada montada, realinha mais rápido e abre um pouco no galope.
+- Golpe que nocauteia derruba do cavalo; cenas de história desmontam automaticamente; posição do cavalo e
+  "estava montada" vão para o save (CONTINUE volta montada). Ícone 🐴 no minimapa quando desmontada.
+
+### Katanas (`scripts/combat/WeaponVisual.js`) — "anime-mecha-katana-kit"
+O kit traz 4 katanas num só arquivo; `tools/asset-pipeline/katana_split.mjs` separa cada uma (1–2 malhas, texturas
+WebP 512, ~100–125 KB). Original intacto em `assets/weapons/katanas/source/`.
+| Item | Ataque | Extra | Preço (loja de Hanamori) |
+|---|---|---|---|
+| Katana do Vento Cinza (`katana_gw`) | +15 | — | 240 |
+| Katana Sukashi (`katana_sk`) | +17 | +10% crítico | 280 |
+| Katana do Punho Branco (`katana_wh`) | +19 | — | 320 |
+| Katana Térmica (`katana_ht`) | +21 | queimadura: +25% do dano em 🔥 | 380 |
+- O kit é entregue uma vez ao carregar o jogo (também em saves antigos); equipar/desequipar no Inventário.
+- A arma aparece na **mão direita** (osso `RightHand`), com encaixe conferido nas poses de parada, corrida e golpe;
+  um rastro de luz acompanha a ponta durante ataques (laranja na térmica). Bônus de dano, crítico e alcance entram no combate.
+
+### Testes executados (v0.4)
+Montar pelo botão de interação, pelo 🐴 (toque) e pelo D-pad ↑ (controle Xbox simulado); passo/trote/galope pelo
+joystick e pelo analógico (velocidade, marcha e animação conferidas); empinar; desmontar e o cavalo permanecer no lugar;
+chamar a 60 m; nocaute montada; salvar montada e CONTINUE; 4 katanas equipadas/na mão/desequipadas; queimadura da
+térmica; regressão de combate, coleta, colheita, natação, nocaute, rotinas, save e campanha completa (30 missões).
+
 ## Organização
 
 ```
 /assets/characters/protagonist   GLB original + versão mobile
 /assets/npcs/mushroom            GLB original + versão mobile
+/assets/mounts/warhorse          cavalo (mobile + original em source/)
+/assets/weapons/katanas          4 katanas separadas (+ kit original em source/)
 /assets/environments/...         4 regiões (com LICENSE/README de cada pacote) + LODs da floresta
 /assets/textures, /assets/audio  reservados (texturas e sons atuais são gerados por código)
 /scripts/core      motor: carregadores, animação, configurações, salvamento, áudio, eventos
@@ -239,7 +281,8 @@ escolhas, cenas vistas, enigmas, inventário, nível e posição.
   andar/correr/atacar/defender/esquivar/pular/nadar/coletar/conversar/missões/salvar verificados.
   **Ainda falta medir FPS real num aparelho Android** — os números acima são de draw calls/triângulos.
 - O pacote JavaScript tem 6,2 MB (1,35 MB gzip) porque importa o Babylon inteiro; dá para reduzir com imports seletivos.
-- Armas equipadas alteram dano/alcance (e a lança troca a caminhada para Spear_Walk), mas ainda não há modelo 3D de arma na mão.
+- Só as katanas têm modelo 3D na mão; as demais armas alteram dano/alcance sem modelo visível.
+- O cavalo não tem animação de trote própria (usa `walk_loop` acelerado) e a protagonista não tem animação de montaria (pose ajustada nas pernas).
 - O GLB da protagonista não tem animação de morte, nem os inimigos de ataque: o golpe deles é um efeito de esporos.
 - Hanamori e a Selva estão montadas e exploráveis, mas com menos conteúdo (missões e população) que a vila; masmorra e gruta ainda não têm interior.
 - Sombras dos prédios grandes entram inteiras no mapa de sombras (custo extra na qualidade média/alta).

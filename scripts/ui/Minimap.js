@@ -30,6 +30,7 @@ export class Minimap {
     ctx.drawImage(this.base, (px - W / 2) / zoom, (py - W / 2) / zoom, W / zoom, W / zoom, 0, 0, W, W);
     const toM = (x, z) => { const [mx, my] = this.w2m(x, z, S); return [mx - px + W / 2, my - py + W / 2]; };
     for (const ag of g.npcs.agents.values()) { const [x, y] = toM(ag.pos.x, ag.pos.z); ctx.fillStyle = ag.n.key ? '#ffd34d' : '#e8f0ff'; ctx.beginPath(); ctx.arc(x, y, ag.n.key ? 3.2 : 2.2, 0, 7); ctx.fill(); }
+    if (g.horse?.loaded && !g.horse.mounted) { const [x, y] = toM(g.horse.pos.x, g.horse.pos.z); ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🐴', x, y + 5); }
     for (const e of g.enemies.list) { if (!e.alive) continue; const [x, y] = toM(e.pos.x, e.pos.z); ctx.fillStyle = '#ff4a4a'; ctx.beginPath(); ctx.arc(x, y, e.def.boss ? 5 : 2.6, 0, 7); ctx.fill(); }
     for (const [tx, tz] of this.questTargets()) {
       let [x, y] = toM(tx, tz); const dx = x - W / 2, dy = y - W / 2; const d = Math.hypot(dx, dy); const R = W / 2 - 8;

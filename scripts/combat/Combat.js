@@ -1,5 +1,6 @@
 import { wrapAngle } from '../core/MathUtil.js';
 import { bus } from '../core/EventBus.js';
+import { ITEMS } from '../quests/Items.js';
 
 // Regras de combate: alcance, arco de acerto, crítico e dano da protagonista.
 export class Combat {
@@ -11,9 +12,12 @@ export class Combat {
       const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z; const d = Math.hypot(dx, dz);
       if (d > reach + 0.4 * e.def.scale) continue;
       if (Math.abs(wrapAngle(Math.atan2(dx, dz) - player.yaw)) > 0.95 && d > 1.2) continue;
-      const crit = Math.random() < 0.12;
+      const w = g.inventory.equip.weapon && ITEMS[g.inventory.equip.weapon];
+      const crit = Math.random() < 0.12 + (w?.crit || 0);
       const dmg = g.progression.attack * (0.85 + Math.random() * 0.3) * (crit ? 1.8 : 1);
       e.takeHit(dmg, player.pos, crit); hits++;
+      // katana térmica: dano extra de queimadura
+      if (w?.burn && e.alive) { const b = Math.round(dmg * w.burn); e.hp -= b; g.effects.text(e.pos.add(new player.pos.constructor(0.4, 1.8 * e.def.scale, 0)), `🔥${b}`, 'crit'); if (e.hp <= 0) e.die(); }
     }
     if (hits) { g.camera.shake = 0.25; bus.emit('player:hit', hits); g.gamepad?.rumble(0.35, 90); }
     return hits;

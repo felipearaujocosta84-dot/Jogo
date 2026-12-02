@@ -7,6 +7,7 @@ Gera as versões usadas pelo jogo a partir dos arquivos originais. Instale com `
 | `glbinfo.py` | `python3 glbinfo.py arquivo.glb` | Lista malhas, materiais, texturas, ossos e **todas as animações** (duração, canais). |
 | `optimize.mjs` | `node optimize.mjs skinned entrada.glb saida.glb 1024` | Personagens: mantém malha, esqueleto e animações; converte texturas PNG 2K para WebP no tamanho indicado. |
 | `optimize.mjs` | `node optimize.mjs static entrada.glb saida.glb [tam]` | Cenário: remove luzes embutidas, achata a hierarquia e une malhas por material. |
+| `katana_split.mjs` | `node katana_split.mjs kit.glb pasta_saida` | Separa o kit de katanas em 4 arquivos (uma katana cada), une malhas por material e reduz texturas para WebP 512. |
 | `shuriken.mjs` | `node shuriken.mjs entrada.glb saida.glb` | Kits Shuriken: cores sólidas viram cores de vértice + 1 material compartilhado (até 17 → 1-4 draw calls por modelo). |
 | `lod.mjs` | `node lod.mjs entrada.glb saida_lodN.glb 0.25` | Vegetação: simplificação (meshoptimizer) + cor da textura gravada nos vértices (LOD sem textura). |
 

@@ -14,7 +14,8 @@ export const GP_ACTIONS = [
   { id: 'potion', label: 'Usar poção', def: 7 },
   { id: 'map', label: 'Mapa', def: 8 },
   { id: 'pause', label: 'Pausar', def: 9 },
-  { id: 'recenter', label: 'Centralizar câmera', def: 11 }
+  { id: 'recenter', label: 'Centralizar câmera', def: 11 },
+  { id: 'horse', label: 'Cavalo: montar/desmontar/chamar', def: 12 }
 ];
 const GLYPHS = {
   xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'LS', 'RS', '↑', '↓', '←', '→', 'Xbox'],

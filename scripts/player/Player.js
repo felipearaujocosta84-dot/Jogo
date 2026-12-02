@@ -3,6 +3,7 @@ import { clamp, lerp, lerpAngle, wrapAngle } from '../core/MathUtil.js';
 import { AnimationController } from '../core/AnimationController.js';
 import { CharacterLibrary } from '../core/CharacterLibrary.js';
 import { PROTAGONIST_ANIMS, PROTAGONIST_ROOT_MOTION } from './PlayerAnimations.js';
+import { RIDE_POSE } from './Horse.js';
 import { bus } from '../core/EventBus.js';
 
 export const PROTAGONIST_URL = 'assets/characters/protagonist/Meshy_AI_Little_Ram_Hugbot_20261201_animated_mixamo_All_animation.glb';
@@ -32,6 +33,10 @@ export class Player {
     this.anim = new AnimationController(this.inst.groups, def.anims || PROTAGONIST_ANIMS);
     this.animNames = [...this.inst.groups.keys()];
     this.rightHand = this.inst.model.getDescendants(false).find((n) => n.name.endsWith('mixamorig:RightHand'));
+    // pose de montaria: as pernas recebem uma rotação adicional depois da animação original (o tronco continua animado)
+    const bones = this.inst.model.getDescendants(false);
+    this.rideBones = Object.entries(RIDE_POSE).map(([name, [x, y, z]]) => ({ node: bones.find((n) => n.name.endsWith('mixamorig:' + name)), q: B.Quaternion.FromEulerAngles(x * Math.PI / 180, y * Math.PI / 180, z * Math.PI / 180) })).filter((b) => b.node);
+    this.scene.onAfterAnimationsObservable.add(() => { if (!this.riding) return; for (const b of this.rideBones) if (b.node.rotationQuaternion) b.node.rotationQuaternion.multiplyInPlace(b.q); });
     this.anim.play('idle');
     return this;
   }
@@ -42,7 +47,7 @@ export class Player {
   spawn(x, z, yaw = 0) {
     const p = { x, y: 0, z }; this.game.collision.resolve(p, RADIUS + 0.2); x = p.x; z = p.z;
     this.pos.set(x, this.groundAt(x, z), z); this.yaw = yaw; this.velY = 0; this.state = 'move';
-    this.root.position.copyFrom(this.pos); this.root.rotation.y = yaw;
+    this.root.position.copyFrom(this.pos); this.root.rotation.set(0, yaw, 0);
   }
   groundAt(x, z) { return Math.max(this.game.terrain.height(x, z), this.game.collision.surfaceHeight(x, z)); }
 
@@ -50,6 +55,8 @@ export class Player {
 
   update(dt, input, camera) {
     const st = this.stats; const g = this.game;
+    // montada: o cavalo controla a posição (Horse.js); aqui só a animação do tronco continua
+    if (this.state === 'mounted') { this.stateT += dt; if (this.invuln > 0) this.invuln -= dt; this.anim.play('idle'); this.anim.update(dt); this.moving = g.horse?.speed > 0.3; this.speed = g.horse?.speed || 0; return; }
     this.stateT += dt; if (this.invuln > 0) this.invuln -= dt;
     // ---- direção desejada relativa à câmera ----
     const fwd = camera.forward(); const right = new B.Vector3(fwd.z, 0, -fwd.x);
@@ -224,7 +231,8 @@ export class Player {
     }
     const dealt = st.damage(amount);
     this.game.camera.shake = Math.min(1, amount / 20); this.game.gamepad?.rumble(Math.min(1, 0.3 + amount / 30), 160);
-    if (st.hp <= 0) { this.knockout(); return dealt; }
+    if (st.hp <= 0) { if (this.riding) this.game.horse?.dismount(true); this.knockout(); return dealt; }
+    if (this.riding) return dealt; // montada: sem cambalear
     if (!this.blocking && amount >= 6 && this.state !== 'dodge') {
       this.setState('hit'); this.vel.set(0, 0, 0); this.invuln = 0.35;
       this.anim.play('hit', { restart: true, to: this.anim.groups.get('Face_Punch_Reaction_1').from + 30 * 1.4, onEnd: () => { if (this.state === 'hit') this.setState('move'); } });

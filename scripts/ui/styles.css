@@ -174,3 +174,7 @@ body.cine #hud { visibility: hidden; }
 .jr-detail ul { list-style: none; padding-left: 4px; }
 .pm-box { gap: 4px; } .pm-box button { min-height: 36px; font-size: 14px; }
 @media (max-height: 430px) { .pm-box h2 { font-size: 20px; } .pm-box button { min-height: 32px; } }
+/* botão do cavalo (montar / desmontar / chamar) e layout montado */
+.act.horse { right: calc(var(--btn) * 2.55); bottom: calc(var(--btn) * 2.95); width: calc(var(--btn) * 0.85); height: calc(var(--btn) * 0.85); font-size: calc(var(--btn) * 0.4); border-color: rgba(230, 190, 130, 0.8); }
+.act.horse.on { background: radial-gradient(circle, rgba(230, 180, 110, 0.55), rgba(70, 45, 20, 0.85)); }
+body.riding .act.block, body.riding .act.dodge, body.riding .act.special, body.riding .act.skill, body.riding .act.attack { opacity: 0.25; pointer-events: none; }

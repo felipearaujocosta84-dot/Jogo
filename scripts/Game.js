@@ -15,6 +15,8 @@ import { RegionManager } from './world/RegionManager.js';
 import { Interactables } from './world/Interactables.js';
 import { SPAWN, regionById } from './world/WorldLayout.js';
 import { Player } from './player/Player.js';
+import { Horse } from './player/Horse.js';
+import { WeaponVisual } from './combat/WeaponVisual.js';
 import { characterById } from './player/CharacterRegistry.js';
 import { setPlayerName } from './quests/DialogueData.js';
 import { ThirdPersonCamera } from './player/ThirdPersonCamera.js';
@@ -84,6 +86,9 @@ export class Game {
     this.character = characterById(saved?.character || this.settings.get('character'));
     setPlayerName(this.character.name);
     await this.player.load(this.character, !!this.settings.get('hdModels'));
+    // cavalo de guerra (principal meio de locomoção) e arma visível na mão
+    this.horse = new Horse(this); await this.horse.load(); this.horse.place(9, -33, 0.3);
+    this.weapons = new WeaponVisual(this);
     step(0.48, 'Carregando vegetação...'); await tick();
     await this.vegetation.preload();
 
@@ -102,6 +107,11 @@ export class Game {
     this.npcModelUrl = 'assets/npcs/mushroom/mushroom_mobile.glb';
     await this.npcs.init(); await this.enemies.init();
     this.quests.init(); this.questWorld.refresh();
+    // kit de katanas entregue uma única vez (jogos novos e saves antigos)
+    if (!this.quests.flags.katanaKit) { this.quests.flags.katanaKit = true; for (const k of ['katana_gw', 'katana_sk', 'katana_wh', 'katana_ht']) this.inventory.add(k, 1, true); setTimeout(() => bus.emit('toast', '🗡️ Kit de 4 katanas no inventário — equipe pelo menu'), 9000); }
+    if (save?.horse) { this.horse.place(save.horse.x, save.horse.z, save.horse.yaw); if (save.horse.mounted) this.horse.mount(); }
+    else setTimeout(() => bus.emit('toast', '🐴 Seu cavalo de guerra espera perto da entrada da vila (botão 🐴)'), 14000);
+    this.weapons.refresh();
 
     step(0.66, 'Construindo a região inicial...'); await tick();
     this.camera = new ThirdPersonCamera(scene, this.terrain, this.collision, this.settings);
@@ -205,8 +215,13 @@ export class Game {
     this.dayNight.update(dt, this.player.pos);
     const p = this.player;
     p.update(dt, talking ? { move: { x: 0, y: 0 }, pressed: () => false, held: () => false } : inp, this.camera);
+    // cavalo: quando montada ele move a protagonista; desmontado ele espera ou atende ao chamado
+    const wasMounted = this.horse.mounted; // evita desmontar e remontar no mesmo quadro
+    if (!talking && inp.pressed('horse')) this.horse.action();
+    this.horse.update(dt, this.horse.mounted && !talking ? inp : { move: { x: 0, y: 0 }, pressed: () => false, held: () => false }, this.camera);
+    if (this._wasMounted !== this.horse.mounted) { this._wasMounted = this.horse.mounted; document.body.classList.toggle('riding', this.horse.mounted); this.ui.updatePrompts(); }
     // a protagonista não atravessa NPCs ativos
-    for (const ag of this.npcs.agents.values()) { const dx = p.pos.x - ag.pos.x, dz = p.pos.z - ag.pos.z; const d = Math.hypot(dx, dz); if (d < 0.7 && d > 1e-3) { p.pos.x = ag.pos.x + dx / d * 0.7; p.pos.z = ag.pos.z + dz / d * 0.7; } }
+    if (!this.horse.mounted) for (const ag of this.npcs.agents.values()) { const dx = p.pos.x - ag.pos.x, dz = p.pos.z - ag.pos.z; const d = Math.hypot(dx, dz); if (d < 0.7 && d > 1e-3) { p.pos.x = ag.pos.x + dx / d * 0.7; p.pos.z = ag.pos.z + dz / d * 0.7; } }
     if (cine) this.cinematics.update(dt);
     else { if (inp.pressed('recenter')) this.camera.yaw = p.yaw; this.camera.update(dt, p, inp.look, inp.zoom); }
     this.regions.update(dt, p.pos);
@@ -229,14 +244,18 @@ export class Game {
       const ag = this.npcs.nearestTalkable(p.pos); if (ag) cands.push({ d: Math.hypot(ag.pos.x - p.pos.x, ag.pos.z - p.pos.z), t: { kind: 'npc', ag, label: `Falar com ${ag.n.name.split(' ')[0]} (${ag.n.title})` } });
       const it = this.interactables.nearest(p.pos); if (it) { const o = it.it || it.fx; cands.push({ d: Math.hypot(o.x - p.pos.x, o.z - p.pos.z), t: it }); }
       const qo = this.questWorld.nearest(p.pos); if (qo) cands.push({ d: Math.hypot(qo.x - p.pos.x, qo.z - p.pos.z) - 0.5, t: qo });
+      const hd = this.horse.dist(p.pos); if (hd < 3.2 && !wasMounted) cands.push({ d: hd, t: { kind: 'horse', label: 'Montar no cavalo' } });
       cands.sort((a, b) => a.d - b.d); this.interactTarget = cands[0]?.t || null;
       if (inp.pressed('interact') && this.interactTarget) {
         const t = this.interactTarget;
         if (t.kind === 'npc') { this.dialogue.open(t.ag); bus.emit('talked', t.ag.n.id); }
         else if (t.kind === 'quest') this.questWorld.use(t);
+        else if (t.kind === 'horse') this.horse.mount();
         else this.interactables.use(t);
       }
     }
+    if (this.horse.mounted) this.interactTarget = { kind: 'dismount', label: 'Desmontar' };
+    this.weapons.update();
     this.ui.update(dt); this.minimap.update(dt);
     this.autosaveT -= dt; if (this.autosaveT <= 0) { this.autosaveT = 90; this.saveGame(true); }
     inp.endFrame();
@@ -265,7 +284,7 @@ export class Game {
   saveGame(silent) {
     if (!this.started) return;
     const ok = SaveSystem.save({
-      character: this.character.id, player: this.player.serialize(), time: { hour: this.dayNight.hour, day: this.dayNight.day }, weather: this.weather.serialize(),
+      character: this.character.id, player: this.player.serialize(), horse: this.horse.serialize(), time: { hour: this.dayNight.hour, day: this.dayNight.day }, weather: this.weather.serialize(),
       progression: this.progression.serialize(), inventory: this.inventory.serialize(), quests: this.quests.serialize(),
       npcs: this.npcs.serialize(), enemies: this.enemies.serialize(), world: this.interactables.serialize(), lastRest: this.lastRest,
       questWorld: this.questWorld.serialize(), scenes: this.cinematics?.serialize(), campaign: { mission: this.quests.currentCampaign(), progress: this.quests.campaignProgress() }

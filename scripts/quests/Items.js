@@ -28,6 +28,11 @@ export const ITEMS = {
   iron_sword: { name: 'Espada de Ferro', icon: '⚔️', type: 'weapon', weapon: 'sword', atk: 10, price: 140, desc: '+10 de ataque.' },
   hunting_spear: { name: 'Lança de Caça', icon: '🔱', type: 'weapon', weapon: 'spear', atk: 8, reach: 0.6, price: 90, desc: '+8 de ataque, maior alcance.' },
   katana: { name: 'Katana de Hanamori', icon: '🗡️', type: 'weapon', weapon: 'sword', atk: 16, price: 320, desc: '+16 de ataque.' },
+  // Kit de katanas (modelos 3D visíveis na mão — assets/weapons/katanas)
+  katana_gw: { name: 'Katana do Vento Cinza', icon: '🗡️', type: 'weapon', weapon: 'katana', atk: 15, reach: 0.5, model: 'assets/weapons/katanas/katana_gw.glb', price: 240, desc: '+15 de ataque, alcance longo. Empunhadura cinza.' },
+  katana_sk: { name: 'Katana Sukashi', icon: '🗡️', type: 'weapon', weapon: 'katana', atk: 17, reach: 0.5, crit: 0.1, model: 'assets/weapons/katanas/katana_sk.glb', price: 280, desc: '+17 de ataque, +10% de chance de crítico.' },
+  katana_wh: { name: 'Katana do Punho Branco', icon: '🗡️', type: 'weapon', weapon: 'katana', atk: 19, reach: 0.5, model: 'assets/weapons/katanas/katana_wh.glb', price: 320, desc: '+19 de ataque. Lâmina com hamon gravado.' },
+  katana_ht: { name: 'Katana Térmica', icon: '🔥', type: 'weapon', weapon: 'katana', atk: 21, reach: 0.5, burn: 0.25, model: 'assets/weapons/katanas/katana_ht.glb', price: 380, desc: '+21 de ataque; o fio incandescente causa +25% de dano em queimadura.' },
   leather_armor: { name: 'Gibão de Couro', icon: '🦺', type: 'armor', def: 4, price: 60, desc: '+4 de defesa.' },
   chain_armor: { name: 'Cota de Malha', icon: '🛡️', type: 'armor', def: 9, price: 200, desc: '+9 de defesa.' },
   lumen_charm: { name: 'Amuleto de Lúmen', icon: '📿', type: 'accessory', energyMax: 30, desc: '+30 de energia máxima.' },
@@ -38,6 +43,6 @@ export const SHOPS = {
   forge: ['wood_sword', 'iron_sword', 'hunting_spear', 'leather_armor', 'chain_armor'],
   tavern: ['bread', 'stew', 'potion'],
   fish: ['fish', 'bread'],
-  japan: ['tea', 'potion', 'ether', 'katana'],
+  japan: ['tea', 'potion', 'ether', 'katana', 'katana_gw', 'katana_sk', 'katana_wh', 'katana_ht'],
   camp: ['potion', 'ether', 'bread']
 };
