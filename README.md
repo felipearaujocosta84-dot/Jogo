@@ -256,6 +256,27 @@ joystick e pelo analógico (velocidade, marcha e animação conferidas); empinar
 chamar a 60 m; nocaute montada; salvar montada e CONTINUE; 4 katanas equipadas/na mão/desequipadas; queimadura da
 térmica; regressão de combate, coleta, colheita, natação, nocaute, rotinas, save e campanha completa (30 missões).
 
+## Atualização v0.6 — Tora, personagem jogável (Tyrant)
+
+O arquivo enviado (`mostro_Tyrant_..._All_animation.glb`) é idêntico (mesmo MD5) ao do chefe Tyrant que já estava no
+projeto; modelo e 19 animações originais são reaproveitados, sem duplicar nem alterar o chefe. Registrada como
+**Tora, a Tirana Rebelde** (`TYRANT_PLAYER_ANIMS` em `PlayerAnimations.js`):
+| Estado | Animação original | Observação |
+|---|---|---|
+| parado | `Block3` lenta | o arquivo não tem animação de parado |
+| andar / correr / nadar | `Walking` / `Running` / `Swim_Forward` | |
+| ataque | `Punch_Combo` (0–0,9 s) | primeiro soco do combo |
+| especial | `Angry_Ground_Stomp_1` (0–0,9 s) | pisão = onda de choque |
+| esquiva | `Roll_Dodge` | rolamento com o deslocamento original (3,4 m) |
+| pulo | `Jump_with_Arms_Open` (1,17–2,6 s) | |
+| dano | `Walk_Backward_with_Gun_inplace` (0–0,6 s) | não há reação a dano no arquivo |
+| nocaute / levantar | `Male_Bend_Over_Pick_Up` (0,6–1,5 s / 1,5–2,7 s) | não há morte no arquivo |
+| pegar / colher | `Male_Bend_Over_Pick_Up` | |
+| emote | `Walk_Forward_with_Bow_Aimed` | |
+
+Altura na sela ajustada (`seatDy`, quadril 0,97 m). Retratos da seleção enquadrados pela altura do osso da cabeça.
+O ataque especial agora usa a velocidade definida no mapeamento de cada personagem (Mira e Nyx mantêm 1,6×).
+
 ## Atualização v0.5 — Nyx, personagem jogável (Hooded Nomad Bot)
 
 O arquivo enviado (`Hooded_Nomad_Bot_optimized.glb`) é idêntico (mesmo MD5) ao que já estava no projeto para o monstro

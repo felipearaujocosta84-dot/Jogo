@@ -201,7 +201,7 @@ export class Player {
     const t = this.game.enemies?.nearestTarget(this.pos, 6, this.yaw); if (t) this.yaw = Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     this.setState('special'); this.hitDone = false; this.rootPrev = { x: 0, z: 0 }; this.blocking = false;
     bus.emit('sfx', 'swing');
-    this._act('push', { restart: true, speed: 1.6, onEnd: () => { if (this.state === 'special') this.setState('move'); } });
+    this._act('push', { restart: true, onEnd: () => { if (this.state === 'special') this.setState('move'); } });
   }
   startDodge(dir) {
     this.stats.useEnergy(18); this.dodgeDir = dir.clone(); this.yaw = Math.atan2(dir.x, dir.z);

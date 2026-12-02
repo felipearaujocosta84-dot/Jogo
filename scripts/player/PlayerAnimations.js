@@ -79,6 +79,40 @@ export const NOMAD_PLAYER_ANIMS = {
   swim: { anim: 'Walking', loop: true, speed: 0.7, fade: 0.35 },
   swimIdle: { anim: 'Block1', loop: true, speed: 0.4, fade: 0.35 },
   strut: { anim: 'Walk_Forward_While_Shooting', loop: true },
-  push: { anim: 'Lunge_Spin_Kick', loop: false, speed: 1.1, fade: 0.1 }, // ataque especial: investida giratória
+  push: { anim: 'Lunge_Spin_Kick', loop: false, speed: 1.6, fade: 0.1 }, // ataque especial: investida giratória
+  heavyAttack: null, bowAttack: null, death: null
+};
+
+// -------------------------------------------------------------------------------------------------
+// Personagem jogável "Tora" — Tyrant (mostro_Tyrant_20261201_animated_mixamo_All_animation.glb, esqueleto Mixamo de 28 ossos).
+// 19 animações ORIGINAIS verificadas no arquivo. Não há parado, dano, morte nem levantar: esses estados usam
+// trechos das animações existentes. Trechos (from/to) em quadros de 60 fps, medidos pela curva do quadril:
+//   Punch_Combo 0–0,9 s ............ primeiro soco do combo (ataque)
+//   Angry_Ground_Stomp_1 0–0,9 s ... pisão no chão (impacto em 0,33 s) = ataque especial / onda de choque
+//   Jump_with_Arms_Open 1,17–2,6 s . agachar, saltar e aterrissar
+//   Walk_Backward_with_Gun_inplace 0–0,6 s  recuo (reação a dano)
+//   Male_Bend_Over_Pick_Up ......... 0,6–1,5 s cair de joelhos (nocaute), 1,5–2,7 s erguer-se, 0–2,83 s pegar/colher
+// -------------------------------------------------------------------------------------------------
+export const TYRANT_ROOT_MOTION = ['Double_Combo_Attack', 'Jump_with_Arms_Open', 'Lunge_Roundhouse_Kick', 'Parkour_Vault', 'Reaping_Swing', 'Roll_Dodge', 'Roundhouse_Kick', 'Swim_Forward', 'Walk_Backward_While_Shooting'];
+export const TYRANT_PLAYER_ANIMS = {
+  idle: { anim: 'Block3', loop: true, speed: 0.5 },            // sem "parado" no arquivo: guarda em ritmo lento
+  walk: { anim: 'Walking', loop: true },
+  run: { anim: 'Running', loop: true, fade: 0.18 },
+  injured: { anim: 'Walking', loop: true, speed: 0.7 },
+  sneak: { anim: 'Walking', loop: true, speed: 0.7 },
+  spearWalk: { anim: 'Walking', loop: true },
+  attack: { anim: 'Punch_Combo', loop: false, speed: 1.25, fade: 0.08, from: 0, to: 54 },
+  block: { anim: 'Block3', loop: false, speed: 1.0, fade: 0.1 },
+  dodge: { anim: 'Roll_Dodge', loop: false, speed: 1.3, fade: 0.08 },   // rolamento com deslocamento original (3,4 m)
+  jump: { anim: 'Jump_with_Arms_Open', loop: false, speed: 1.2, fade: 0.1, from: 70, to: 156 },
+  hit: { anim: 'Walk_Backward_with_Gun_inplace', loop: false, speed: 1.0, fade: 0.08, from: 0, to: 36 },
+  knockout: { anim: 'Male_Bend_Over_Pick_Up', loop: false, speed: 1.0, fade: 0.1, from: 36, to: 90 },
+  standUp: { anim: 'Male_Bend_Over_Pick_Up', loop: false, speed: 1.0, fade: 0.05, from: 90, to: 162 },
+  pickup: { anim: 'Male_Bend_Over_Pick_Up', loop: false, speed: 1.6, fade: 0.15, from: 0, to: 170 },
+  harvest: { anim: 'Male_Bend_Over_Pick_Up', loop: false, speed: 1.6, fade: 0.15, from: 0, to: 170 },
+  swim: { anim: 'Swim_Forward', loop: true, fade: 0.35 },
+  swimIdle: { anim: 'Swim_Forward', loop: true, speed: 0.35, fade: 0.35 },
+  strut: { anim: 'Walk_Forward_with_Bow_Aimed', loop: true },
+  push: { anim: 'Angry_Ground_Stomp_1', loop: false, speed: 0.65, fade: 0.1, from: 0, to: 54 }, // impacto ≈ 0,5 s
   heavyAttack: null, bowAttack: null, death: null
 };

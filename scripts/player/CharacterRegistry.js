@@ -1,4 +1,4 @@
-import { PROTAGONIST_ANIMS, PROTAGONIST_ROOT_MOTION, NOMAD_PLAYER_ANIMS, NOMAD_ROOT_MOTION } from './PlayerAnimations.js';
+import { PROTAGONIST_ANIMS, PROTAGONIST_ROOT_MOTION, NOMAD_PLAYER_ANIMS, NOMAD_ROOT_MOTION, TYRANT_PLAYER_ANIMS, TYRANT_ROOT_MOTION } from './PlayerAnimations.js';
 
 // ------------------------------------------------------------------------------------------------
 // Personagens jogáveis. Cada entrada liga a ARTE 2D (retrato opcional) ao MODELO 3D GLB usado no mundo.
@@ -35,6 +35,20 @@ export const CHARACTERS = [
     menu: { idle: 'Block1', select: 'Punch_Combo' },
     dodgeDash: 7,   // a esquiva original recua no lugar: o deslocamento vem de um impulso rápido
     seatDy: -0.64   // quadril mais baixo que o da Mira (0,65 m × 0,87 m): ajuste da altura na sela
+  },
+  {
+    id: 'tora',
+    name: 'Tora',
+    title: 'A Tirana Rebelde',
+    description: 'Criada nas forjas de Malkor para comandar seus exércitos, Tora quebrou as próprias correntes e agora usa sua força bruta para proteger os reinos. Socos pesados, pisões que fazem o chão tremer e um rolamento veloz; muito forte e resistente, porém pouco ágil.',
+    model: 'assets/monsters/tyrant/tyrant_mobile.glb',
+    hdModel: 'assets/monsters/tyrant/source/mostro_Tyrant_20261201_animated_mixamo_All_animation.glb',
+    anims: TYRANT_PLAYER_ANIMS,
+    rootMotion: TYRANT_ROOT_MOTION,
+    portrait: null,
+    stats: { str: 5, vit: 5, agi: 1 },
+    menu: { idle: 'Block3', select: 'Angry_Ground_Stomp_1' },
+    seatDy: -0.94   // quadril mais alto que o da Mira (0,97 m × 0,87 m): ajuste da altura na sela
   },
   // Vaga reservada: aparece bloqueada até receber um modelo GLB.
   { id: 'slot3', locked: true, name: 'Em breve', title: 'Nova personagem', description: 'Vaga para uma nova personagem jogável. Basta adicionar o modelo GLB e registrá-la em CharacterRegistry.js.' }

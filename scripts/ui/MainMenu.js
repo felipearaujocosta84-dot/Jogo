@@ -63,8 +63,10 @@ class MenuStage {
       const c = await B.LoadAssetContainerAsync(def.model, this.scene);
       const inst = c.instantiateModelsToScene((n) => `menu_${def.id}_${n}`, false, { doNotInstantiate: true });
       const root = inst.rootNodes[0]; const groups = new Map(inst.animationGroups.map((g) => { g.stop(); return [g.name.replace(`menu_${def.id}_`, ''), g]; }));
-      const bb = root.getHierarchyBoundingVectors(true); // altura do modelo (enquadra o retrato de qualquer personagem)
-      e = { def, root, groups, h: Math.max(0.5, bb.max.y - bb.min.y) }; this.cache.set(def.id, e);
+      // altura do modelo pelo osso do topo da cabeça (enquadra o retrato de qualquer personagem Mixamo)
+      const top = root.getDescendants(false).find((n) => n.name.endsWith('HeadTop_End'));
+      let h = 1.67; if (top) { root.computeWorldMatrix(true); top.computeWorldMatrix(true); h = top.getAbsolutePosition().y - root.getAbsolutePosition().y; }
+      e = { def, root, groups, h: h > 0.4 && h < 4 ? h : 1.67 }; this.cache.set(def.id, e);
     }
     e.root.setEnabled(true); this.current = e; this.play(def.menu?.idle || 'Idle_4');
     return e;
@@ -147,7 +149,7 @@ export class MainMenu {
   refresh() {
     const has = SaveSystem.has();
     $('mContinue').disabled = !has; $('mContinue').classList.toggle('dim', !has);
-    $('menuVersion').textContent = `v0.5 · ${characterById(this.selected).name}`;
+    $('menuVersion').textContent = `v0.6 · ${characterById(this.selected).name}`;
   }
   bind() {
     const go = (id, fn) => $(id).addEventListener('click', () => { this.click(); fn(); });
