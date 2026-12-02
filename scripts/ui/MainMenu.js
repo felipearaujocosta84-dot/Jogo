@@ -63,7 +63,8 @@ class MenuStage {
       const c = await B.LoadAssetContainerAsync(def.model, this.scene);
       const inst = c.instantiateModelsToScene((n) => `menu_${def.id}_${n}`, false, { doNotInstantiate: true });
       const root = inst.rootNodes[0]; const groups = new Map(inst.animationGroups.map((g) => { g.stop(); return [g.name.replace(`menu_${def.id}_`, ''), g]; }));
-      e = { def, root, groups }; this.cache.set(def.id, e);
+      const bb = root.getHierarchyBoundingVectors(true); // altura do modelo (enquadra o retrato de qualquer personagem)
+      e = { def, root, groups, h: Math.max(0.5, bb.max.y - bb.min.y) }; this.cache.set(def.id, e);
     }
     e.root.setEnabled(true); this.current = e; this.play(def.menu?.idle || 'Idle_4');
     return e;
@@ -79,7 +80,7 @@ class MenuStage {
   }
   // retrato 2D gerado a partir do próprio modelo 3D (para personagens sem arte própria)
   async portrait() {
-    const r = this.cam.radius, tx = this.cam.target.clone(); this.cam.radius = 1.5; this.cam.target.set(0, 1.3, 0);
+    const r = this.cam.radius, tx = this.cam.target.clone(); const h = this.current?.h || 1.67; this.cam.radius = 1.5 * h / 1.67; this.cam.target.set(0, h * 0.78, 0);
     const url = await B.Tools.CreateScreenshotUsingRenderTargetAsync(this.engine, this.cam, { width: 256, height: 256 });
     this.cam.radius = r; this.cam.target.copyFrom(tx); return url;
   }
@@ -146,7 +147,7 @@ export class MainMenu {
   refresh() {
     const has = SaveSystem.has();
     $('mContinue').disabled = !has; $('mContinue').classList.toggle('dim', !has);
-    $('menuVersion').textContent = `v0.2 · ${characterById(this.selected).name}`;
+    $('menuVersion').textContent = `v0.5 · ${characterById(this.selected).name}`;
   }
   bind() {
     const go = (id, fn) => $(id).addEventListener('click', () => { this.click(); fn(); });
@@ -184,8 +185,9 @@ export class MainMenu {
     for (const c of CHARACTERS) {
       if (c.locked || c.portrait) continue;
       const card = list.querySelector(`[data-id="${c.id}"] .cs-portrait i`); if (!card || card.dataset.done) continue;
-      try { const url = await this.stage.portrait(); card.outerHTML = `<img src="${url}" alt="">`; } catch (e) { console.warn(e); }
+      try { await this.stage.setCharacter(c); const url = await this.stage.portrait(); card.outerHTML = `<img src="${url}" alt="">`; } catch (e) { console.warn(e); }
     }
+    await this.stage.setCharacter(characterById(this.preview)); // volta para a personagem em destaque
   }
   async pick(id) {
     const c = CHARACTERS.find((x) => x.id === id); if (!c || c.locked) return;

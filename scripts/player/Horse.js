@@ -150,7 +150,7 @@ export class Horse {
   _seatRider() {
     const p = this.game.player; this.root.computeWorldMatrix(true); this.socket.computeWorldMatrix(true);
     const s = this.socket.getAbsolutePosition();
-    p.pos.set(s.x, s.y + SEAT_DY, s.z); p.yaw = this.yaw;
+    p.pos.set(s.x, s.y + (p.def?.seatDy ?? SEAT_DY), s.z); p.yaw = this.yaw;
     p.root.position.copyFrom(p.pos); p.root.rotation.set(this.pitch * 0.6, this.yaw, 0);
   }
   serialize() { return { x: this.pos.x, z: this.pos.z, yaw: this.yaw, mounted: this.mounted }; }

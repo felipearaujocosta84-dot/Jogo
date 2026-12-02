@@ -51,13 +51,16 @@ export class Player {
   }
   groundAt(x, z) { return Math.max(this.game.terrain.height(x, z), this.game.collision.surfaceHeight(x, z)); }
 
-  setState(s) { this.state = s; this.stateT = 0; }
+  setState(s) { this.state = s; this.stateT = 0; this.fallbackEnd = 0; }
+  // toca a animação de uma ação; se a personagem não tiver essa animação, a ação termina sozinha (não trava)
+  _act(state, opts, endState, dur = 0.6) { const ok = this.anim.play(state, opts); if (!ok) this.fallbackEnd = dur; return ok; }
 
   update(dt, input, camera) {
     const st = this.stats; const g = this.game;
     // montada: o cavalo controla a posição (Horse.js); aqui só a animação do tronco continua
     if (this.state === 'mounted') { this.stateT += dt; if (this.invuln > 0) this.invuln -= dt; this.anim.play('idle'); this.anim.update(dt); this.moving = g.horse?.speed > 0.3; this.speed = g.horse?.speed || 0; return; }
     this.stateT += dt; if (this.invuln > 0) this.invuln -= dt;
+    if (this.fallbackEnd && this.stateT > this.fallbackEnd && this.state !== 'dead') { this.setState('move'); this.blocking = false; }
     // ---- direção desejada relativa à câmera ----
     const fwd = camera.forward(); const right = new B.Vector3(fwd.z, 0, -fwd.x);
     const mv = right.scale(input.move.x).add(fwd.scale(input.move.y));
@@ -100,7 +103,11 @@ export class Player {
         if (!this.hitDone && this.stateT >= 0.36) { this.hitDone = true; g.combat.playerStrike(this); }
         break;
       }
-      case 'dodge': this._applyRootMotion('dodge', this.dodgeDir); break;
+      case 'dodge':
+        // personagens cuja esquiva original não avança usam um impulso curto na direção escolhida
+        if (this.def?.dodgeDash) { if (this.stateT < 0.42) { dirMove = this.dodgeDir; desiredSpeed = this.def.dodgeDash; } }
+        else this._applyRootMotion('dodge', this.dodgeDir);
+        break;
       case 'special': {
         this._applyRootMotion('push', new B.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)));
         if (!this.hitDone && this.stateT >= 0.55) { this.hitDone = true; g.combat.specialStrike(this); }
@@ -168,7 +175,7 @@ export class Player {
 
   // Aplica o deslocamento de raiz original da animação (extraído do GLB) na direção da ação
   _applyRootMotion(state, dir) {
-    const d = this.anim.def(state); const curve = this.lib.rootCurves[d.anim]; if (!curve) return;
+    const d = this.anim.def(state); const curve = d && this.lib.rootCurves[d.anim]; if (!curve) return;
     const r = CharacterLibrary.sampleRoot(curve, this.anim.frame());
     const dz = r.z - this.rootPrev.z; this.rootPrev = r;
     if (dz > 0) this.vel.set(0, 0, 0), this.pos.addInPlace(dir.scale(dz));
@@ -182,7 +189,7 @@ export class Player {
     if (t) this.yaw = Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     this.setState('attack'); this.hitDone = false; this.blocking = false;
     bus.emit('sfx', 'swing');
-    this.anim.play('attack', { restart: true, onEnd: () => { if (this.state === 'attack') this.setState('move'); } });
+    this._act('attack', { restart: true, onEnd: () => { if (this.state === 'attack') this.setState('move'); } });
   }
   // Ataque especial: onda de choque em cone com a animação original Push_Forward_and_Stop
   startSpecial() {
@@ -194,18 +201,18 @@ export class Player {
     const t = this.game.enemies?.nearestTarget(this.pos, 6, this.yaw); if (t) this.yaw = Math.atan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     this.setState('special'); this.hitDone = false; this.rootPrev = { x: 0, z: 0 }; this.blocking = false;
     bus.emit('sfx', 'swing');
-    this.anim.play('push', { restart: true, speed: 1.6, onEnd: () => { if (this.state === 'special') this.setState('move'); } });
+    this._act('push', { restart: true, speed: 1.6, onEnd: () => { if (this.state === 'special') this.setState('move'); } });
   }
   startDodge(dir) {
     this.stats.useEnergy(18); this.dodgeDir = dir.clone(); this.yaw = Math.atan2(dir.x, dir.z);
     this.setState('dodge'); this.invuln = 0.75; this.blocking = false; this.rootPrev = { x: 0, z: 0 };
     bus.emit('sfx', 'dodge');
-    this.anim.play('dodge', { restart: true, onEnd: () => { if (this.state === 'dodge') this.setState('move'); } });
+    this._act('dodge', { restart: true, onEnd: () => { if (this.state === 'dodge') this.setState('move'); } });
   }
   startJump(mag) {
     this.stats.useEnergy(12); this.jumpSpeed = Math.max(2.6, this.speed);
     this.setState('jump'); bus.emit('sfx', 'jump');
-    this.anim.play('jump', { restart: true, onEnd: () => { if (this.state === 'jump') this.setState('move'); } });
+    this._act('jump', { restart: true, onEnd: () => { if (this.state === 'jump') this.setState('move'); } });
   }
   startBlock() {
     this.setState('block'); this.blocking = true;
@@ -235,7 +242,8 @@ export class Player {
     if (this.riding) return dealt; // montada: sem cambalear
     if (!this.blocking && amount >= 6 && this.state !== 'dodge') {
       this.setState('hit'); this.vel.set(0, 0, 0); this.invuln = 0.35;
-      this.anim.play('hit', { restart: true, to: this.anim.groups.get('Face_Punch_Reaction_1').from + 30 * 1.4, onEnd: () => { if (this.state === 'hit') this.setState('move'); } });
+      const hd = this.anim.def('hit'); const hg = hd && this.anim.groups.get(hd.anim);
+      this._act('hit', { restart: true, to: hd?.cut != null && hg ? hg.from + hd.cut : undefined, onEnd: () => { if (this.state === 'hit') this.setState('move'); } }, null, 0.5);
     }
     return dealt;
   }
@@ -246,7 +254,7 @@ export class Player {
   }
   reviveAt(x, z, yaw) {
     this.spawn(x, z, yaw); this.setState('standup'); this.invuln = 3;
-    this.anim.play('standUp', { restart: true, fade: 0.01, onEnd: () => { this.setState('move'); } });
+    this._act('standUp', { restart: true, fade: 0.01, onEnd: () => { this.setState('move'); } });
   }
   serialize() { return { x: this.pos.x, z: this.pos.z, yaw: this.yaw, sneaking: this.sneaking }; }
 }

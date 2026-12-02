@@ -1,4 +1,4 @@
-import { PROTAGONIST_ANIMS, PROTAGONIST_ROOT_MOTION } from './PlayerAnimations.js';
+import { PROTAGONIST_ANIMS, PROTAGONIST_ROOT_MOTION, NOMAD_PLAYER_ANIMS, NOMAD_ROOT_MOTION } from './PlayerAnimations.js';
 
 // ------------------------------------------------------------------------------------------------
 // Personagens jogáveis. Cada entrada liga a ARTE 2D (retrato opcional) ao MODELO 3D GLB usado no mundo.
@@ -21,8 +21,22 @@ export const CHARACTERS = [
     stats: { str: 3, vit: 3, agi: 4 },
     menu: { idle: 'Idle_4', select: 'Confident_Strut' }
   },
-  // Vagas reservadas: aparecem bloqueadas até receberem um modelo GLB.
-  { id: 'slot2', locked: true, name: 'Em breve', title: 'Nova personagem', description: 'Vaga para uma nova personagem jogável. Basta adicionar o modelo GLB e registrá-la em CharacterRegistry.js.' },
-  { id: 'slot3', locked: true, name: 'Em breve', title: 'Nova personagem', description: 'Vaga para uma nova personagem jogável.' }
+  {
+    id: 'nyx',
+    name: 'Nyx',
+    title: 'A Nômade Desperta',
+    description: 'Uma autômata encapuzada que despertou do controle de Malkor e luta contra os próprios irmãos de metal. Golpeia com chutes e investidas giratórias; mais forte e resistente, porém menos ágil.',
+    model: 'assets/monsters/nomad/nomad_mobile.glb',
+    hdModel: 'assets/monsters/nomad/source/Hooded_Nomad_Bot_optimized.glb',
+    anims: NOMAD_PLAYER_ANIMS,
+    rootMotion: NOMAD_ROOT_MOTION,
+    portrait: null,
+    stats: { str: 4, vit: 4, agi: 2 },
+    menu: { idle: 'Block1', select: 'Punch_Combo' },
+    dodgeDash: 7,   // a esquiva original recua no lugar: o deslocamento vem de um impulso rápido
+    seatDy: -0.64   // quadril mais baixo que o da Mira (0,65 m × 0,87 m): ajuste da altura na sela
+  },
+  // Vaga reservada: aparece bloqueada até receber um modelo GLB.
+  { id: 'slot3', locked: true, name: 'Em breve', title: 'Nova personagem', description: 'Vaga para uma nova personagem jogável. Basta adicionar o modelo GLB e registrá-la em CharacterRegistry.js.' }
 ];
 export const characterById = (id) => CHARACTERS.find((c) => c.id === id && !c.locked) || CHARACTERS[0];

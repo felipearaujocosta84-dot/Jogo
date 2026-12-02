@@ -256,6 +256,31 @@ joystick e pelo analógico (velocidade, marcha e animação conferidas); empinar
 chamar a 60 m; nocaute montada; salvar montada e CONTINUE; 4 katanas equipadas/na mão/desequipadas; queimadura da
 térmica; regressão de combate, coleta, colheita, natação, nocaute, rotinas, save e campanha completa (30 missões).
 
+## Atualização v0.5 — Nyx, personagem jogável (Hooded Nomad Bot)
+
+O arquivo enviado (`Hooded_Nomad_Bot_optimized.glb`) é idêntico (mesmo MD5) ao que já estava no projeto para o monstro
+Nômade, então o mesmo modelo e as mesmas 16 animações originais são reaproveitados — nada foi duplicado nem substituído,
+e os Nômades inimigos continuam iguais. Registrada em `CharacterRegistry.js` como **Nyx, a Nômade Desperta**
+(aparece na tela CHARACTER SELECT ao lado da Mira, com retrato gerado do próprio modelo).
+
+Mapeamento (`NOMAD_PLAYER_ANIMS` em `PlayerAnimations.js`), só com animações do arquivo:
+| Estado | Animação original | Observação |
+|---|---|---|
+| parado | `Block1` lenta | o arquivo não tem animação de parado (mesma escolha do monstro) |
+| andar / correr | `Walking` / `Running` | furtivo, ferida e nado usam `Walking` mais lenta (não há nado) |
+| ataque | `Step_in_High_Kick` | |
+| especial | `Lunge_Spin_Kick` | investida giratória com o deslocamento original de raiz |
+| esquiva | `Stand_Dodge_2` (0–1 s) | a animação recua no lugar: o deslocamento vem de um impulso curto |
+| pulo | `Basic_Jump` (1,45–3,0 s) | trecho do impulso até a aterrissagem |
+| dano | `Stand_Dodge_2` (0–0,6 s) | |
+| nocaute | `dying_backwards` | |
+| levantar / pegar / colher | trechos de `Block1` | o arquivo não tem essas animações |
+| emote | `Walk_Forward_While_Shooting` | |
+
+Mesmo esqueleto Mixamo da Mira: katanas na mão e pose de montaria funcionam; a altura na sela foi ajustada
+(`seatDy`, quadril 0,65 m contra 0,87 m da Mira). O `Player` ficou à prova de animações ausentes: se uma personagem não
+tiver a animação de uma ação, a ação termina sozinha em vez de travar.
+
 ## Organização
 
 ```

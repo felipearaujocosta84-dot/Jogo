@@ -36,7 +36,7 @@ export const PROTAGONIST_ANIMS = {
   block: { anim: 'Sword_Parry_Backward', loop: false, fade: 0.1 },
   dodge: { anim: 'slide_light', loop: false, speed: 1.25, fade: 0.08 },
   jump: { anim: 'Parkour_Vault_with_Roll_inplace', loop: false, speed: 1.35, fade: 0.1 },
-  hit: { anim: 'Face_Punch_Reaction_1', loop: false, speed: 1.4, fade: 0.08 },
+  hit: { anim: 'Face_Punch_Reaction_1', loop: false, speed: 1.4, fade: 0.08, cut: 42 }, // só o começo da reação
   knockout: { anim: 'Face_Punch_Reaction_1', loop: false, speed: 1.0, fade: 0.1 },
   standUp: { anim: 'Stand_Up1', loop: false, speed: 1.6, fade: 0.05 },
   pickup: { anim: 'Male_Bend_Over_Pick_Up', loop: false, speed: 2.6, fade: 0.15 },
@@ -48,4 +48,37 @@ export const PROTAGONIST_ANIMS = {
   heavyAttack: null, // não existe no GLB: reservado
   bowAttack: null,   // não existe no GLB: reservado
   death: null        // não existe animação de morte; usa-se "knockout" + reaparecer com "standUp"
+};
+
+// -------------------------------------------------------------------------------------------------
+// Personagem jogável "Nyx" — Hooded Nomad Bot (Hooded_Nomad_Bot_optimized.glb, mesmo esqueleto Mixamo de 28 ossos).
+// 16 animações ORIGINAIS verificadas no arquivo. O arquivo NÃO tem parado, nadar, pegar, colher nem levantar;
+// esses estados reaproveitam trechos das animações existentes (nenhuma animação foi criada ou substituída).
+// Trechos (from/to) em quadros de 60 fps, medidos pela curva do quadril:
+//   Basic_Jump 1,45–3,0 s = impulso, voo e aterrissagem (o início parado e o fim foram cortados)
+//   Stand_Dodge_2 0–0,6 s = recuo usado como reação a dano
+//   Block1 1,0–1,75 s = trecho em que o quadril abaixa, usado para pegar/colher
+// -------------------------------------------------------------------------------------------------
+export const NOMAD_ROOT_MOTION = ['Basic_Jump', 'Double_Combo_Attack', 'Flying_Fist_Kick', 'Lunge_Spin_Kick', 'Roundhouse_Kick', 'Stand_Dodge_2', 'dying_backwards'];
+export const NOMAD_PLAYER_ANIMS = {
+  idle: { anim: 'Block1', loop: true, speed: 0.55 },           // sem "parado" no arquivo: guarda em ritmo lento
+  walk: { anim: 'Walking', loop: true },
+  run: { anim: 'Running', loop: true, fade: 0.18 },
+  injured: { anim: 'Walking', loop: true, speed: 0.7 },
+  sneak: { anim: 'Walking', loop: true, speed: 0.7 },
+  spearWalk: { anim: 'Walking', loop: true },
+  attack: { anim: 'Step_in_High_Kick', loop: false, speed: 1.3, fade: 0.08 },
+  block: { anim: 'Block1', loop: false, speed: 1.2, fade: 0.1 },
+  dodge: { anim: 'Stand_Dodge_2', loop: false, speed: 1.5, fade: 0.08, from: 0, to: 60 }, // só o abaixar-e-levantar (1 s)
+  jump: { anim: 'Basic_Jump', loop: false, speed: 1.3, fade: 0.1, from: 87, to: 180 },
+  hit: { anim: 'Stand_Dodge_2', loop: false, speed: 1.0, fade: 0.08, from: 0, to: 36 },
+  knockout: { anim: 'dying_backwards', loop: false, speed: 1.0, fade: 0.1 },
+  standUp: { anim: 'Block1', loop: false, speed: 1.0, fade: 0.05, from: 0, to: 60 },
+  pickup: { anim: 'Block1', loop: false, speed: 0.8, fade: 0.15, from: 60, to: 105 },
+  harvest: { anim: 'Block1', loop: false, speed: 0.8, fade: 0.15, from: 60, to: 105 },
+  swim: { anim: 'Walking', loop: true, speed: 0.7, fade: 0.35 },
+  swimIdle: { anim: 'Block1', loop: true, speed: 0.4, fade: 0.35 },
+  strut: { anim: 'Walk_Forward_While_Shooting', loop: true },
+  push: { anim: 'Lunge_Spin_Kick', loop: false, speed: 1.1, fade: 0.1 }, // ataque especial: investida giratória
+  heavyAttack: null, bowAttack: null, death: null
 };
