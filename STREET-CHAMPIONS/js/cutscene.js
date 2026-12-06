@@ -426,7 +426,8 @@
       for (const p of this.portals) this.drawPortal(ctx, p);
       SC.Light.beginFrame();
       const list = this.order.slice().sort((p, q) => (p.speaking ? 1 : 0) - (q.speaking ? 1 : 0));
-      for (const a of list) a.draw(ctx, lt, lvl);
+      const half = SC.W / (2 * c.zoom) + 260;   // fora do enquadramento: não desenha (economia no celular)
+      for (const a of list) if (Math.abs(a.x - c.x) < half + a.H * (a.scale - 1)) a.draw(ctx, lt, lvl);
       SC.Combat.drawProjectiles(ctx, this);
       this.fx.draw(ctx);
       ctx.restore();

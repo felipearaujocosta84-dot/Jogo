@@ -17,7 +17,7 @@ js/audio.js                    efeitos e músicas sintetizados (Web Audio), grit
 js/effects.js                  partículas, faíscas, explosões, raios, ondas de choque, tremor de câmera
 js/animations.js               rig por quadros: escolhe o quadro de cada estado, ancora no chão, ponta do golpe, efeitos
 js/sprites-data.js             posição/âncora/ponta de cada quadro nos atlas (gerado por tools/build_sprites.py)
-js/fighters.js                 dados dos 6 personagens (atributos, golpes, especiais, animações) e classe Fighter
+js/fighters.js                 dados dos 8 personagens (atributos, golpes, especiais, animações) e classe Fighter
 js/combat.js                   golpes e frame data, colisões, combos, defesa, agarrões, projéteis, finalizações
 js/controls.js                 teclado (1 ou 2 jogadores), gamepad e touchscreen multitoque
 js/artificial-intelligence.js  IA (Fácil, Normal, Difícil, Chefe) com adaptação
@@ -27,6 +27,12 @@ js/story.js                    roteiro do Modo História (prólogo, 5 capítulos
 js/game.js                     partida (rounds, câmera, HUD, KO, finalizações) e laço a 60 FPS
 js/menus.js                    menus, seleção, VS, resultados, pausa, história, arcade, torneio, treino
 js/main.js                     inicialização e carregamento
+js/assets.js                   carregamento sob demanda dos atlas (só os lutadores em cena; descarta os antigos)
+js/lighting.js                 luz 2D: sombras projetadas, luz no corpo, contorno de luz, luzes dinâmicas, color grading
+js/cutscene.js                 motor de cutscenes (atores com os quadros originais, câmera, falas, clima, efeitos)
+js/campaign.js                 campanha "O Grande Torneio": abertura, 22 capítulos em 4 atos, epílogo
+docs/ANALISE.md                análise da estrutura e dos problemas encontrados antes da atualização
+docs/ASSETS_NECESSARIOS.md     lista exata da arte e do áudio que ainda precisam ser produzidos
 assets/characters/<id>/        kairo, nayara, ragnar, vex, akuma, golem, rosa, caua — cada um com:
     sprites.png                  atlas com TODOS os quadros de combate recortados da folha (fundo transparente)
     effects.png                  efeitos desenhados na folha (gelo, fogo, raio, dragão, rochas...) quando existem
@@ -53,12 +59,38 @@ assets/backgrounds|effects|sounds|music|interface/
 Força multiplica o dano, Resistência reduz o dano recebido, Velocidade muda andar/correr/pulo e Alcance aumenta o raio da caixa
 de acerto. A largura do corpo (empurrão/colisão) e a altura vêm do tamanho real de cada arte (Golem é o maior).
 
+## Modo História
+**O Grande Torneio** (campanha principal, `js/campaign.js`): abertura com o Rei Sombra e a apresentação de cada lutador na
+sua arena; 22 capítulos em 4 atos (O Chamado, Alianças, Traição, O Rei Sombra) e epílogo. Rivalidades (Nayara × Ragnar,
+Kairo × Akuma), a aliança "A Roda", a traição de Akuma, cópias de sombra dos heróis, o Mestre Ryuzen, a revelação do troféu
+e dois chefes (Rei Sombra e a forma verdadeira). Cada capítulo: cena de abertura → diálogo → desenvolvimento → apresentação
+do adversário → luta (com provocações próprias na apresentação) → cena pós-luta → gancho do próximo. Os capítulos liberados
+podem ser revistos no menu de capítulos; o progresso é salvo.
+
+**Histórias individuais**: as 8 histórias de 5 capítulos de antes continuam disponíveis no mesmo menu.
+
+### Motor de cutscenes (`js/cutscene.js`)
+Uma cena é uma lista de comandos (`actor`, `walk`, `say`, `cam`, `attack`, `hit`, `fall`, `fx`, `shadowify`, `light`,
+`weather`, `title`, `caption`…; a lista completa está no início do arquivo). Os atores são os lutadores desenhados pelos
+quadros originais, sem esticar: falam com gesto de cabeça/corpo, mudam de humor (quadros de apresentação, vitória,
+derrota, dano), andam, correm, saltam, golpeiam e caem, sobre a arena de verdade, com sombra projetada e luz. Câmera: plano
+geral, dois planos, sobre o ombro, rosto, mãos, pés, contra-plongée e panorâmica. Ainda há chuva, neve, brasas, cinzas,
+pétalas, névoa, portais, raios, tremores, foco de luz, tarjas de cinema, narração e o botão PULAR CENA.
+
+## Gráficos
+- **Luz por arena** (`js/lighting.js`): sombra projetada do próprio desenho no chão, na direção da luz; luz e sombra no
+  corpo; contorno de luz; brilho dos especiais, projéteis e fogo iluminando os lutadores e o chão; desfoque de movimento;
+  a arena escurece durante especiais; "soco" de câmera nos impactos; reflexo no chão molhado; color grading.
+- **Arenas** reagem aos golpes fortes (neon pisca, lanternas balançam, poeira, folhas, faíscas) e têm primeiro plano com parallax.
+- **Configurações → Efeitos gráficos:** Completos / Reduzidos / Mínimos (para celulares fracos). Em qualidade automática,
+  se o FPS cair, o jogo reduz a luz sozinho.
+- **Memória:** só os atlas dos lutadores em cena ficam carregados (até 4; 3 em qualidade baixa).
+
 ## Apresentação cinematográfica
-Antes da primeira luta de cada partida (fora do Treino): panorâmica da arena → lutador 1 entra → close no rosto com a
-fala legendada → plano de detalhes (mãos, roupa, postura) com o movimento de personalidade → pose característica com
-o nome e o título → o mesmo para o lutador 2 → frente a frente (VS) → a câmera volta à visão lateral → ROUND 1 /
-LUTEM! → cronômetro e controles liberados. Há tarjas de cinema, cortes, zoom, panorâmicas, leve inclinação e tremor
-nos impactos. A ordem rosto/detalhes, a direção dos movimentos, a inclinação e o estilo do VS são sorteados a cada luta.
+Antes da primeira luta de cada partida (fora do Treino), sempre nesta ordem: a arena aparece → a câmera mostra o lutador 1
+entrando → close no rosto → close nas mãos e na postura → movimentos característicos → pose com o nome → o mesmo para o
+lutador 2 → troca de provocações (um de cada vez, com legenda) → frente a frente (VS) → os dois assumem a guarda → 3, 2, 1 →
+LUTEM! Há tarjas de cinema, cortes, zoom, panorâmicas, leve inclinação e tremor nos impactos.
 
 | Lutador | Entrada | Movimento de personalidade | Pose característica | Fala |
 |---|---|---|---|---|
@@ -176,11 +208,12 @@ O vídeo usa cenas de filmes de terceiros: serve para uso pessoal; para publicar
 
 ## Trilha sonora
 
-`assets/music/tema.mp3` (69 s, volume normalizado) é a música do jogo inteiro: menu, seleção, história e lutas. Ela toca em
-loop e não reinicia ao trocar de tela. A música enviada junto com o Cauã é o mesmo arquivo (mesmo conteúdo, byte a byte) que já é este tema. Sem esse arquivo, o jogo volta às músicas procedurais (`TRACKS` em `js/audio.js`).
+`assets/music/tema.mp3` (69 s, volume normalizado) toca nos menus e na seleção, em loop, sem reiniciar ao trocar de tela.
+Nas lutas toca a trilha de cada arena (ou o tema, em **Configurações → Música nas lutas**). As cutscenes têm trilhas de
+história, tensão, tristeza, chefe e final. A música enviada junto com o Cauã é o mesmo arquivo (mesmo conteúdo, byte a byte) que já é este tema. Sem esse arquivo, o jogo volta às músicas procedurais (`TRACKS` em `js/audio.js`).
 
 ## Áudio
-Todos os sons e músicas são sintetizados em tempo real (não há arquivos de áudio no projeto). Para usar arquivos reais, preencha
+Fora o tema, os sons e músicas são sintetizados em tempo real: passos, berimbau, atabaque, trovão, portal, batida de coração, além dos golpes. Para usar arquivos reais, preencha
 `SC.AUDIO_FILES` em `js/audio.js` (ex.: `punch: 'assets/sounds/punch.mp3'`, `'music:city': 'assets/music/city.mp3'`).
 O narrador usa a voz do sistema (Speech Synthesis) quando disponível.
 

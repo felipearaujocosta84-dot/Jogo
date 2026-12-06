@@ -228,7 +228,7 @@
         <div class="logo"><span class="l1">STREET</span><span class="l2">CHAMPIONS</span></div>
         <div class="title-art"></div>
         <div class="press">TOQUE PARA COMEÇAR</div>
-        <div class="foot">Jogo de luta 2D · Canvas · v1.0</div>`);
+        <div class="foot">Jogo de luta 2D · v2.0</div>`);
       const ta = s.querySelector('.title-art');
       SC.FIGHTERS.forEach((d, i) => { const a = art(d, i < 3); a.style.setProperty('--i', i); ta.appendChild(a); });
       // com mais lutadores a fila pode passar da largura da tela: reduz a altura até caber
@@ -395,13 +395,21 @@
       SC.Game.quitMatch();
       const w = res.winner.def;
       SC.Audio.playMusic(res.humanWon ? 'victory' : 'story');
-      const s = this.screen('results', `<div class="res-art"></div><div class="res-info">
-        <h2>${res.humanWon ? 'VITÓRIA!' : 'DERROTA'}</h2>
-        <h3 style="color:${w.colors.accent}">${esc(res.winner.boss ? 'REI SOMBRA' : w.name)} VENCE</h3>
-        <p class="quote">“${esc(res.winner.boss ? 'Sua forma agora me pertence...' : w.quote)}”</p>
-        <p>Maior combo: <b>${res.stats.maxCombo}</b> golpes ${res.stats.perfect && res.humanWon ? '· <b class="gold">VITÓRIA PERFEITA</b>' : ''}</p>
+      // telas diferentes: vitória (raios dourados, brilho) e derrota (tons frios, o seu lutador abatido ao fundo)
+      const won = res.humanWon, wf = res.winner, lf = (res.fighters || []).find((f) => f !== wf);
+      const wname = wf.customLabel ? wf.label : wf.boss ? 'REI SOMBRA' : w.name;
+      const hpPct = Math.round(Math.max(0, wf.hp / wf.maxHp) * 100);
+      const s = this.screen('results ' + (won ? 'win' : 'lose'), `<div class="res-rays"></div><div class="res-art"></div><div class="res-info">
+        <h2 data-t="${won ? 'VITÓRIA!' : 'DERROTA'}">${won ? 'VITÓRIA!' : 'DERROTA'}</h2>
+        <h3 style="color:${wf.boss || wf.layer === 'shadow' ? '#e7a6ff' : w.colors.accent}">${esc(wname)} VENCE</h3>
+        <p class="quote">“${esc(wf.boss || wf.layer === 'shadow' ? 'Sua forma agora me pertence...' : w.quote)}”</p>
+        <div class="res-stats"><div><b>${res.stats.maxCombo}</b><small>maior combo</small></div><div><b>${hpPct}%</b><small>vida restante</small></div>
+          <div><b>${wf.roundWins || 1}</b><small>rounds</small></div>${res.stats.perfect && won ? '<div class="gold"><b>★</b><small>perfeito</small></div>' : ''}</div>
         ${extra}<div class="res-btns"></div></div>`);
-      s.querySelector('.res-art').appendChild(art(w, true, res.winner.boss, 'art big'));
+      const ra = s.querySelector('.res-art');
+      if (!won && lf) { const a2 = art(lf.def, false, false, 'art loser'); ra.appendChild(a2); }
+      ra.appendChild(art(w, true, wf.boss || wf.layer === 'shadow', 'art big'));
+      SC.Audio.sfx(won ? 'bell' : 'gong');
       const B = s.querySelector('.res-btns');
       buttons.forEach(([l, fn, c]) => this.btn(B, l, fn, c || ''));
     },

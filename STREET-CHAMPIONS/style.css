@@ -289,3 +289,25 @@ body.cine #touch, body.cine #pauseBtn { display: none !important; }
 .cd-info h2 { margin: 0; font: 900 min(7.5vh, 4.5vw) Impact, sans-serif; color: #ffd34d; text-shadow: 4px 4px 0 #000; }
 .cd-info h3 { margin: 0; font: 900 min(5vh, 3vw) Impact, sans-serif; }
 .cd-stats { color: #ddd; font-size: min(2.8vh, 1.7vw); }
+
+/* ---------- vitória / derrota ---------- */
+.results { overflow: hidden; }
+.results .res-art { position: relative; }
+.res-rays { position: absolute; inset: -50%; pointer-events: none; z-index: -1; }
+.results.win { background: radial-gradient(circle at 28% 55%, rgba(255,190,60,.35), rgba(30,10,0,.6) 40%, rgba(10,4,20,.95) 75%); }
+.results.win .res-rays { background: repeating-conic-gradient(from 0deg at 28% 50%, rgba(255,210,90,.12) 0 6deg, transparent 6deg 18deg); animation: spinrays 30s linear infinite; }
+@keyframes spinrays { to { transform: rotate(360deg); } }
+.results.win h2 { background: linear-gradient(100deg, #fff6b0 20%, #fff 40%, #ffb020 60%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 2px #000; filter: drop-shadow(4px 4px 0 #000) drop-shadow(0 0 20px rgba(255,180,40,.6)); animation: shine 2.4s ease-in-out infinite, pop .5s ease-out; font-family: Impact, sans-serif; margin: 0; }
+@keyframes shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+@keyframes pop { from { transform: scale(2.2); opacity: 0; } }
+.results.win .res-art .art.big { filter: drop-shadow(0 0 30px rgba(255,200,80,.55)); }
+.results.lose { background: radial-gradient(circle at 28% 55%, rgba(120,10,20,.35), rgba(5,2,10,.96) 70%); }
+.results.lose h2 { color: #c8c8d0; font-family: Impact, sans-serif; margin: 0; text-shadow: 4px 4px 0 #000, 0 0 24px rgba(200,0,0,.6); letter-spacing: .08em; animation: thud .6s cubic-bezier(.3,1.6,.5,1); }
+@keyframes thud { from { transform: translateY(-40vh); } }
+.results.lose .res-art .art.big { filter: drop-shadow(0 0 22px rgba(180,0,30,.5)) brightness(.9); }
+.res-art .art.loser { position: absolute; left: -8vw; bottom: 0; height: 60vh; filter: grayscale(.9) brightness(.35); z-index: -1; }
+.res-stats { display: flex; gap: 1vw; }
+.res-stats > div { background: rgba(0,0,0,.55); border: 2px solid #3f2c55; border-radius: 8px; padding: .6vh 1.2vw; display: flex; flex-direction: column; align-items: center; min-width: 7vw; }
+.res-stats b { font: 900 min(4.6vh, 2.8vw) Impact, sans-serif; } .res-stats small { color: #aaa; font-size: min(1.8vh, 1.1vw); }
+.results.win .res-stats > div { border-color: #8a6a20; }
