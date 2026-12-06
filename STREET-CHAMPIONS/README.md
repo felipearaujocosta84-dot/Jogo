@@ -67,3 +67,12 @@ O narrador usa a voz do sistema (Speech Synthesis) quando disponível.
 ## Progresso salvo
 Configurações, capítulos do Modo História, arcades concluídos, torneios e o modo em andamento (Arcade/Torneio/História) ficam no
 `localStorage` — fechar a página não perde o progresso; o menu mostra **CONTINUAR**.
+
+## APK Android
+- APK pronto: `dist/street-champions.apk` (Android 6.0+). Instalação: copie para o celular, abra o arquivo e permita
+  "instalar apps desconhecidos" para o app usado (Arquivos/Chrome).
+- O app é um WebView nativo em tela cheia e paisagem, que serve o jogo de `assets/www` por uma origem https local
+  (o progresso salvo funciona normalmente). O botão voltar do Android pausa a luta / volta no menu.
+- Para gerar de novo após mudar o jogo: `android/build-apk.sh` (sem Gradle; requisitos listados no topo do script).
+  A chave `android/street-champions.keystore` (senha `streetchampions`) precisa ser a mesma em todas as versões,
+  senão o Android não deixa atualizar o app instalado. Para publicar numa loja, gere uma chave própria e guarde-a em segredo.
