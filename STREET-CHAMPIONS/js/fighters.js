@@ -303,7 +303,7 @@
       this.def = def; this.side = side;
       this.rig = SC.rigs[def.id];
       this.boss = !!opts.boss;
-      this.layer = this.boss ? 'shadow' : 'img';
+      this.layer = this.boss || opts.shadow ? 'shadow' : 'img';   // shadow: cópia de sombra (campanha)
       const st = def.stats;
       this.power = (0.87 + st.strength * 0.05) * (opts.dmgMul || 1);
       this.defense = (0.88 + st.defense * 0.04);

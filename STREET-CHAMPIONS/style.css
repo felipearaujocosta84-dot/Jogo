@@ -258,3 +258,34 @@ body.cine #touch, body.cine #pauseBtn { display: none !important; }
 .asset-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; background: rgba(5,3,10,.75); color: #ffd34d; font: 900 22px Impact, 'Arial Black', sans-serif; letter-spacing: 1px; z-index: 50; }
 .asset-wait .spin { width: 34px; height: 34px; border: 4px solid rgba(255,211,77,.25); border-top-color: #ffd34d; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- modo história: escolha, capítulos da campanha, capítulo concluído ---------- */
+.story-hub { background: radial-gradient(ellipse at 30% 40%, rgba(80,20,110,.75), rgba(5,2,10,.95)); }
+.story-hub h2 { font: 900 min(8vh, 5vw) Impact, sans-serif; color: #ffd34d; text-shadow: 4px 4px 0 #000; margin: 0; }
+.hub { display: flex; gap: 3vw; }
+.hub-card { width: 38vw; background: linear-gradient(160deg, #24123a, #0c0614); border: 3px solid #3f2c55; border-radius: 14px; padding: 3vh 2vw; display: flex; flex-direction: column; gap: 1.2vh; font-size: min(2.7vh, 1.6vw); }
+.hub-card.camp { border-color: #ffd34d; box-shadow: 0 0 30px rgba(255,180,40,.25); }
+.hub-card h3 { margin: 0; font: 900 min(5vh, 3vw) Impact, sans-serif; letter-spacing: .03em; }
+.hub-card p { margin: 0; color: #ddd; line-height: 1.4; }
+.hub-bar { height: 10px; background: #000; border-radius: 6px; overflow: hidden; border: 1px solid #5a3f78; }
+.hub-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff3a2a, #ffd34d); }
+.campaign { background: linear-gradient(rgba(10,4,20,.92), rgba(5,2,10,.97)); justify-content: flex-start; padding-top: 3vh; }
+.campaign h2 { font: 900 min(6vh, 3.6vw) Impact, sans-serif; color: #ffd34d; margin: 0 0 1vh; text-shadow: 3px 3px 0 #000; }
+.ch-list { display: grid; grid-template-columns: 1fr 1fr; gap: .8vh 1.2vw; width: 92vw; max-height: 72vh; overflow-y: auto; padding: .5vh; touch-action: pan-y; }
+.ch-act { grid-column: 1 / -1; font: 900 min(3vh, 1.8vw) Impact, sans-serif; color: #c07bff; letter-spacing: .08em; margin-top: 1vh; border-bottom: 2px solid #3f2c55; }
+.ch-item { display: flex; align-items: center; gap: 1vw; background: #1a1026; border: 2px solid #3f2c55; border-radius: 10px; padding: .6vh .8vw; color: #fff; text-align: left; cursor: pointer; }
+.ch-item:hover, .ch-item:focus { border-color: #ffd34d; outline: none; }
+.ch-item img { width: min(7vh, 4.2vw); height: min(7vh, 4.2vw); border-radius: 6px; }
+.ch-item.locked { opacity: .4; cursor: default; } .ch-item.locked img { filter: brightness(0); }
+.ch-item.done { border-color: #6a5a2a; }
+.ch-txt { flex: 1; display: flex; flex-direction: column; font-size: min(2.2vh, 1.35vw); }
+.ch-txt b { font-family: Impact, sans-serif; font-size: min(2.8vh, 1.7vw); letter-spacing: .02em; }
+.ch-txt .vsl { color: #999; } .ch-txt i { font-style: normal; font-weight: 700; } .ch-txt i.shadow { color: #d68cff; }
+.ch-st { font-size: min(3.4vh, 2vw); color: #ffd34d; }
+.chapter-done { flex-direction: row; justify-content: space-around; background: linear-gradient(90deg, rgba(10,4,20,.3), rgba(10,4,20,.94) 50%); }
+.cd-art .art { height: 86vh; animation: rise .5s; filter: drop-shadow(0 0 24px rgba(255,200,80,.4)); }
+.cd-info { display: flex; flex-direction: column; gap: 1vh; max-width: 50vw; }
+.cd-info small { color: #c07bff; font-family: Impact, sans-serif; letter-spacing: .08em; font-size: min(2.6vh, 1.6vw); }
+.cd-info h2 { margin: 0; font: 900 min(7.5vh, 4.5vw) Impact, sans-serif; color: #ffd34d; text-shadow: 4px 4px 0 #000; }
+.cd-info h3 { margin: 0; font: 900 min(5vh, 3vw) Impact, sans-serif; }
+.cd-stats { color: #ddd; font-size: min(2.8vh, 1.7vw); }

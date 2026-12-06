@@ -266,9 +266,9 @@
         </div><div class="record"></div>`);
       const L = s.querySelector('.menu-list'), L2 = s.querySelector('.menu-list.sub');
       const sess = SC.Save.data.session;
-      if (sess) this.btn(L, '▶ CONTINUAR ' + ({ arcade: 'ARCADE', tournament: 'TORNEIO', story: 'HISTÓRIA' }[sess.mode] || ''), () => M.resume(sess), 'gold');
+      if (sess) this.btn(L, '▶ CONTINUAR ' + ({ arcade: 'ARCADE', tournament: 'TORNEIO', story: 'HISTÓRIA', campaign: 'CAMPANHA' }[sess.mode] || ''), () => M.resume(sess), 'gold');
       this.btn(L, 'JOGAR', () => M.quickPlay(), 'hero');
-      this.btn(L, 'MODO HISTÓRIA', () => M.storySelect());
+      this.btn(L, 'MODO HISTÓRIA', () => M.storyHub());
       this.btn(L, 'ARCADE', () => M.arcadeSelect());
       this.btn(L, 'VERSUS', () => M.versusSelect());
       this.btn(L, 'TORNEIO', () => M.tournamentSelect());
@@ -283,6 +283,7 @@
       if (sess.mode === 'arcade') M.arcadeNext();
       else if (sess.mode === 'tournament') M.tournamentBracket();
       else if (sess.mode === 'story') M.storyChapter(sess.char);
+      else if (sess.mode === 'campaign') SC.Campaign.chapter(sess.chapter);
     },
 
     // ---------- seleção de personagem ----------
@@ -540,8 +541,63 @@
     power(e) { const s = SC.fighterById(e.id).stats; return s.speed + s.strength + s.defense + (e.boss ? 4 : 0); },
 
     // ---------- MODO HISTÓRIA ----------
+    // escolha: campanha "O Grande Torneio" (cutscenes) ou as histórias individuais (8 x 5 capítulos)
+    storyHub() {
+      SC.Audio.playMusic('story');
+      const C = SC.Campaign, p = C.prog(), n = C.CH.length;
+      const s = this.screen('story-hub', `<h2>MODO HISTÓRIA</h2><div class="hub">
+        <div class="hub-card camp"><h3>O GRANDE TORNEIO</h3><p>Campanha cinematográfica: ${n} capítulos em 4 atos, com todos os lutadores, alianças, traições e chefes.</p>
+          <div class="hub-bar"><i style="width:${Math.round(p.done.length / n * 100)}%"></i></div><small>${p.done.length}/${n} capítulos</small><div class="res-btns"></div></div>
+        <div class="hub-card ind"><h3>HISTÓRIAS INDIVIDUAIS</h3><p>A jornada de cada lutador em 5 capítulos, com rival, desafios e final próprio.</p><div class="res-btns"></div></div>
+      </div><div class="sel-foot"></div>`);
+      const [b1, b2] = s.querySelectorAll('.res-btns');
+      this.btn(b1, p.chapter > 0 && p.chapter < n ? `CONTINUAR · CAP. ${p.chapter + 1} ▶` : 'COMEÇAR ▶', () => C.start(), 'primary');
+      this.btn(b1, 'CAPÍTULOS', () => M.campaignMenu());
+      this.btn(b2, 'ESCOLHER LUTADOR ▶', () => M.storySelect());
+      this.btn(s.querySelector('.sel-foot'), '◀ VOLTAR', () => M.main(), 'back');
+    },
+    campaignMenu() {
+      SC.Audio.playMusic('story');
+      const C = SC.Campaign, p = C.prog();
+      const s = this.screen('campaign', `<h2>O GRANDE TORNEIO</h2><div class="ch-list"></div><div class="sel-foot"></div>`);
+      const L = s.querySelector('.ch-list');
+      let act = '';
+      C.CH.forEach((ch, i) => {
+        if (ch.act !== act) { act = ch.act; L.appendChild(el('div', 'ch-act', esc(act))); }
+        const open = i <= p.chapter, done = p.done.includes(ch.n), h = SC.fighterById(ch.hero), o = SC.fighterById(ch.opp);
+        const b = el('button', 'ch-item' + (open ? '' : ' locked') + (done ? ' done' : ''));
+        const ph = el('img'); ph.src = SC.rigs[ch.hero].portrait(56).toDataURL(); b.appendChild(ph);
+        b.appendChild(el('span', 'ch-txt', `<b>${ch.n}. ${esc(open ? ch.title : '???')}</b><span class="vsl"><i style="color:${h.colors.accent}">${esc(h.name)}</i> vs <i class="${ch.oppShadow || ch.oppBoss ? 'shadow' : ''}">${esc(open ? (ch.oppLabel || (ch.oppBoss ? 'REI SOMBRA' : o.name)) : '???')}</i></span>`));
+        b.appendChild(el('span', 'ch-st', done ? '★' : open ? '▶' : '🔒'));
+        if (open) b.onclick = () => { SC.Audio.sfx('menuOk'); C.chapter(i); };
+        L.appendChild(b);
+      });
+      const f = s.querySelector('.sel-foot');
+      if (p.seenPrologue) this.btn(f, 'VER ABERTURA', () => C.prologue(() => M.campaignMenu()));
+      if (p.done.includes(C.CH.length)) this.btn(f, 'VER EPÍLOGO', () => SC.Cutscene.play(C.EPILOGUE, { stage: 1, music: 'ending', onDone: () => M.campaignMenu() }));
+      this.btn(f, '◀ VOLTAR', () => M.storyHub(), 'back');
+      const cur = L.querySelectorAll('.ch-item')[Math.min(p.chapter, C.CH.length - 1)]; if (cur) cur.scrollIntoView({ block: 'center' });
+    },
+    chapterDone(ch, res, next) {
+      SC.Audio.playMusic('victory');
+      const st = res.stats || {}, h = SC.fighterById(ch.hero);
+      const s = this.screen('chapter-done', `<div class="cd-art"></div><div class="cd-info"><small>${esc(ch.act)}</small><h2>CAPÍTULO ${ch.n} CONCLUÍDO</h2>
+        <h3 style="color:${h.colors.accent}">${esc(ch.title)}</h3><p class="cd-stats">${res.humanWon ? 'VITÓRIA' : 'A HISTÓRIA SEGUE...'}${st.maxCombo ? ` · maior combo ${st.maxCombo}` : ''}${st.perfect ? ' · PERFEITO' : ''}</p>
+        <div class="res-btns"></div></div>`);
+      s.querySelector('.cd-art').appendChild(art(h, true, false, 'art big'));
+      this.btn(s.querySelector('.res-btns'), 'PRÓXIMO CAPÍTULO ▶', next, 'primary');
+      this.btn(s.querySelector('.res-btns'), 'CAPÍTULOS', () => M.campaignMenu());
+      this.btn(s.querySelector('.res-btns'), 'MENU', () => M.main(), 'back');
+    },
+    campaignEnd() {
+      SC.Audio.playMusic('ending');
+      const s = this.screen('story-text ending', `<div class="st-box"><h2>O GRANDE TORNEIO</h2><h4>CAMPANHA CONCLUÍDA ★</h4>
+        <p>Todas as sombras voltaram a ter rosto. Obrigado por jogar!</p><div class="credits">STREET CHAMPIONS</div><div class="res-btns"></div></div>`);
+      this.btn(s.querySelector('.res-btns'), 'CAPÍTULOS', () => M.campaignMenu(), 'primary');
+      this.btn(s.querySelector('.res-btns'), 'MENU PRINCIPAL', () => M.main(), 'back');
+    },
     storySelect() {
-      this.select({ title: 'MODO HISTÓRIA', badge: (d) => { const p = SC.Save.progress.story[d.id]; return p ? (p.completed ? '★' : `${p.chapter}/5`) : ''; },
+      this.select({ title: 'HISTÓRIAS INDIVIDUAIS', back: () => M.storyHub(), badge: (d) => { const p = SC.Save.progress.story[d.id]; return p ? (p.completed ? '★' : `${p.chapter}/5`) : ''; },
         done: (id) => {
           const p = SC.Save.progress.story[id];
           if (p && p.completed) p.chapter = 0;
@@ -675,6 +731,7 @@
         choice('roundsToWin', 'Rounds para vencer', [[1, '1'], [2, '2'], [3, '3']]);
       }
       choice('quality', 'Qualidade gráfica', [['auto', 'Automática'], ['high', 'Alta'], ['medium', 'Média'], ['low', 'Baixa']], () => SC.Game.applyQuality());
+      choice('fightMusic', 'Música nas lutas', [['arena','Trilha de cada arena'],['tema','Tema principal']]);
       choice('effects', 'Efeitos gráficos (luz, sombras, reflexos)', [['full', 'Completos'], ['reduced', 'Reduzidos'], ['off', 'Mínimos']]);
       range('controlsOpacity', 'Opacidade dos botões', 0.2, 1, 0.05, () => SC.Input.applyTouchSettings());
       range('controlsScale', 'Tamanho dos botões', 0.75, 1.35, 0.05, () => SC.Input.applyTouchSettings());

@@ -29,7 +29,7 @@
       this.fighters = [a, b];
       [cfg.p1, cfg.p2].forEach((pc, i) => {
         const f = this.fighters[i];
-        f.isHuman = !pc.ai; f.label = pc.label || f.def.name;
+        f.isHuman = !pc.ai; f.label = pc.label || f.def.name; f.customLabel = !!pc.label;
         if (pc.ai) f.ai = new SC.AI(f, pc.ai);
         else f.input = SC.Input.players[pc.pad || 0];
       });
@@ -403,7 +403,7 @@
         ctx.fillStyle = '#000'; ctx.fillRect(px - 3, top - 3, 90, 90);
         const por = f.rig.portrait(84);
         ctx.save(); if (!left) { ctx.translate(px + 84, top); ctx.scale(-1, 1); ctx.drawImage(por, 0, 0); } else ctx.drawImage(por, px, top); ctx.restore();
-        if (f.boss) { ctx.fillStyle = 'rgba(60,0,90,0.55)'; ctx.fillRect(px, top, 84, 84); }
+        if (f.boss || f.layer === 'shadow') { ctx.fillStyle = 'rgba(60,0,90,0.55)'; ctx.fillRect(px, top, 84, 84); }
         ctx.strokeStyle = f.def.colors.accent; ctx.lineWidth = 3; ctx.strokeRect(px - 1.5, top - 1.5, 87, 87);
         // vida
         const hpK = Math.max(0, f.hp / f.maxHp);
@@ -420,7 +420,7 @@
         // nome
         ctx.font = `900 22px ${FONT}`; ctx.textAlign = left ? 'left' : 'right';
         ctx.lineWidth = 4; ctx.strokeStyle = '#000';
-        const nm = f.boss ? 'REI SOMBRA (' + f.def.name + ')' : f.label;
+        const nm = f.customLabel ? f.label : f.boss ? 'REI SOMBRA (' + f.def.name + ')' : f.label;
         const nx = left ? x : x + barW;
         ctx.strokeText(nm, nx, top + 56); ctx.fillStyle = f.boss ? '#e7a6ff' : '#fff'; ctx.fillText(nm, nx, top + 56);
         // vitórias de round
@@ -557,6 +557,7 @@
       if (this.scene === 'fight' && this.match && !this.match.done) this.match.update();
       else if (this.scene === 'menu' && this.menuStage) { this.menuStage.update(); this.menuT++; }
       if (this.scene === 'cinematic' && SC.Cinematic.active) SC.Cinematic.update();
+      if (this.scene === 'cutscene' && SC.Cutscene.active) SC.Cutscene.update();
       if (SC.Menus.preview) SC.Menus.preview.update();
     },
     render() {
@@ -565,6 +566,7 @@
       ctx.imageSmoothingEnabled = true;
       if (this.scene === 'fight' && this.match) this.match.render(ctx);
       else if (this.scene === 'cinematic') SC.Cinematic.render(ctx);
+      else if (this.scene === 'cutscene') SC.Cutscene.render(ctx);
       else this.renderMenuBg(ctx);
     },
     renderMenuBg(ctx) {

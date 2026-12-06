@@ -49,6 +49,7 @@ window.SC = window.SC || {};
       tournamentsWon: 0,
       finishers: 0, wins: 0, losses: 0,
       introSeen: false,
+      campaign: { chapter: 0, done: [], seenPrologue: false },   // O Grande Torneio
     },
     session: null,          // luta/modo em andamento para retomar
   });

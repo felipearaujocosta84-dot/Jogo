@@ -21,6 +21,9 @@
     underground: { bpm: 146, root: 36, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 0, 1, 6], lead: 'sawtooth', drums: 'four', arp: [0, 3, 1, 4] },
     boss:        { bpm: 152, root: 37, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 0, 4], lead: 'sawtooth', drums: 'four', arp: [0, 2, 4, 6, 4, 2] },
     story:       { bpm: 84,  root: 45, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'triangle', drums: 'none', arp: [0, 2, 4] },
+    tension:     { bpm: 96,  root: 38, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 0, 1], lead: 'sawtooth', drums: 'tribal', arp: [0, 1, 0, 3] },
+    sad:         { bpm: 70,  root: 50, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], lead: 'triangle', drums: 'none', arp: [0, 2, 4, 2] },
+    ending:      { bpm: 100, root: 48, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 5, 3, 4], lead: 'triangle', drums: 'soft', arp: [0, 2, 4, 7, 4, 2] },
     victory:     { bpm: 124, root: 48, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'square', drums: 'four', arp: [0, 2, 4, 7] },
   };
 
@@ -215,6 +218,12 @@
       this.voice('special', pitch);
     },
 
+    stopLine() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* */ } },
+    // som curto de "digitação" das legendas, no timbre de quem fala
+    blip(pitch = 1) {
+      if (!this.ctx || !this.unlocked || SC.Save.settings.voice <= 0.01) return;
+      this.osc('square', 330 * pitch + Math.random() * 40, 300 * pitch, 0.03, 0.05, this.voiceBus);
+    },
     // Narrador: voz do sistema (Android/Chrome) quando disponível
     announce(text) {
       if (!SC.Save.settings.announcer || SC.Save.settings.voice <= 0.01) return;
@@ -229,8 +238,15 @@
     },
 
     // ---------- música procedural ----------
+    // O tema em mp3 toca nos menus. Nas lutas, cada arena tem a sua trilha (ou o tema, se escolhido nas
+    // configurações); cutscenes usam a trilha da história e os chefes a trilha de chefe.
+    useTheme(name) {
+      if (['menu', 'select', 'title'].includes(name)) return true;
+      if (['story', 'boss', 'tension', 'sad', 'victory', 'ending'].includes(name)) return false;
+      return (SC.Save.settings.fightMusic || 'arena') === 'tema';
+    },
     playMusic(name) {
-      if (this.buffers[THEME] && this.ctx) {
+      if (this.buffers[THEME] && this.ctx && this.useTheme(name)) {
         // tema único: troca de tela não reinicia a música
         if (this.fileMusic && this.fileKey === THEME) { this.musicName = name; return; }
         this.stopMusic(); this.musicName = name;
@@ -238,7 +254,7 @@
         const g = this.ctx.createGain(); g.gain.setValueAtTime(0, this.ctx.currentTime); g.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.8);
         s.connect(g); g.connect(this.musicBus); s.start(); this.fileMusic = s; this.fileKey = THEME; return;
       }
-      if (this.musicName === name) return;
+      if (this.musicName === name && (this.fileKey !== THEME || !this.fileMusic)) return;
       this.stopMusic();
       this.musicName = name;
       if (!this.ctx) return;

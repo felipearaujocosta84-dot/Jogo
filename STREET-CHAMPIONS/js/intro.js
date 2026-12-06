@@ -224,7 +224,7 @@
       if (s.kind === 'return') { this.vs = null; }
     }
     cut() { this.m.fx.screenFlash('#000', 0.35); }
-    name(f) { return f.boss ? 'Rei Sombra' : f.def.name; }
+    name(f) { return f.customLabel ? f.label : f.boss ? 'Rei Sombra' : f.def.name; }
 
     // provocação: fala do confronto definida pela história (cfg.taunts) ou uma das provocações do lutador
     taunt(f, o) {
@@ -378,7 +378,7 @@
       const out = ease(Math.min(1, Math.max(0, this.card.dur - t) / 14));
       const k = ease(Math.min(1, Math.max(0, t - 8) / 18)) * out, W = SC.W;
       if (k <= 0) { if (t > this.card.dur) this.card = null; return; }
-      const nm = f.boss ? 'REI SOMBRA' : d.name, ti = f.boss ? 'O Copiador de Guerreiros' : d.title;
+      const nm = f.customLabel ? f.label.toUpperCase() : f.boss ? 'REI SOMBRA' : d.name, ti = f.boss ? 'O Copiador de Guerreiros' : d.title;
       ctx.save();
       // faixa diagonal na cor do lutador
       const bx = left ? lerp(-700, 0, k) : lerp(W + 700, W, k);
