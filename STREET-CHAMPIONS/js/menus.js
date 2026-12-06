@@ -634,7 +634,9 @@
       range('sfx', 'Efeitos sonoros', 0, 1, 0.05, () => { SC.Audio.applyVolumes(); SC.Audio.sfx('punch'); });
       range('voice', 'Vozes e narrador', 0, 1, 0.05, () => SC.Audio.applyVolumes());
       choice('announcer', 'Narrador', [[true, 'Ligado'], [false, 'Desligado']]);
+      choice('charVoices', 'Falas dos lutadores', [[true, 'Voz + legenda'], [false, 'Só legenda']]);
       if (!inGame) {
+        choice('presentations', 'Apresentação dos lutadores', [['full', 'Completa'], ['short', 'Curta'], ['off', 'Desligada']]);
         choice('difficulty', 'Dificuldade da CPU', Object.entries(DIFF));
         choice('roundTime', 'Tempo do round', [[60, '60s'], [99, '99s'], [150, '150s']]);
         choice('roundsToWin', 'Rounds para vencer', [[1, '1'], [2, '2'], [3, '3']]);
@@ -676,9 +678,20 @@
         $('#ui').className = 'fighting';
         history.pushState({ fight: 1 }, '');
       } else {
-        t.classList.add('hidden'); p.classList.add('hidden'); M.showFinishButton(false);
+        t.classList.add('hidden'); p.classList.add('hidden'); M.showFinishButton(false); M.showSkip(false);
         SC.Input.releaseAll();
       }
+    },
+    // botão de pular a apresentação cinematográfica
+    showSkip(on) {
+      let b = $('#skipCine');
+      if (!b) {
+        b = document.createElement('button'); b.id = 'skipCine'; b.className = 'btn small hidden'; b.textContent = 'PULAR ▶▶';
+        b.onclick = (e) => { e.stopPropagation(); SC.Audio.sfx('menuOk'); if (SC.Game.match) SC.Game.match.skipPresentation(); };
+        $('#stage').appendChild(b);
+      }
+      b.classList.toggle('hidden', !on);
+      document.body.classList.toggle('cine', !!on);
     },
     showFinishButton(on) {
       const b = $('#finishBtn'); if (!b) return;

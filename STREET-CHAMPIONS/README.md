@@ -22,6 +22,7 @@ js/combat.js                   golpes e frame data, colisões, combos, defesa, a
 js/controls.js                 teclado (1 ou 2 jogadores), gamepad e touchscreen multitoque
 js/artificial-intelligence.js  IA (Fácil, Normal, Difícil, Chefe) com adaptação
 js/stages.js                   5 arenas 2D com parallax, animações, iluminação e efeitos
+js/intro.js                    apresentação cinematográfica antes da luta (diretor de câmera, efeitos, nomes, falas)
 js/story.js                    roteiro do Modo História (prólogo, 5 capítulos, rival e final de cada personagem)
 js/game.js                     partida (rounds, câmera, HUD, KO, finalizações) e laço a 60 FPS
 js/menus.js                    menus, seleção, VS, resultados, pausa, história, arcade, torneio, treino
@@ -49,6 +50,34 @@ assets/backgrounds|effects|sounds|music|interface/
 
 Força multiplica o dano, Resistência reduz o dano recebido, Velocidade muda andar/correr/pulo e Alcance aumenta o raio da caixa
 de acerto. A largura do corpo (empurrão/colisão) e a altura vêm do tamanho real de cada arte (Golem é o maior).
+
+## Apresentação cinematográfica
+Antes da primeira luta de cada partida (fora do Treino): panorâmica da arena → lutador 1 entra → close no rosto com a
+fala legendada → plano de detalhes (mãos, roupa, postura) com o movimento de personalidade → pose característica com
+o nome e o título → o mesmo para o lutador 2 → frente a frente (VS) → a câmera volta à visão lateral → ROUND 1 /
+LUTEM! → cronômetro e controles liberados. Há tarjas de cinema, cortes, zoom, panorâmicas, leve inclinação e tremor
+nos impactos. A ordem rosto/detalhes, a direção dos movimentos, a inclinação e o estilo do VS são sorteados a cada luta.
+
+| Lutador | Entrada | Movimento de personalidade | Pose característica | Fala |
+|---|---|---|---|---|
+| Kairo | corrida rápida com rastro e fumaça de sombra | sequência de socos com sombra nos punhos | chute → guarda | “Você não vai conseguir acompanhar meus movimentos.” |
+| Nayara | surge num tornado de gelo, neve e cristais ao redor | lança uma esfera de gelo | braço erguido → guarda, estacas de gelo | “Prepare-se para congelar.” |
+| Ragnar | caminha entre chamas | fecha os punhos, carrega e solta um soco com erupção de fogo | flexão com anel de fogo | “Vou acabar com essa luta!” |
+| Vex | cai como um raio, vórtice elétrico | palma elétrica com descargas | chute ágil → guarda, raio | “Você nem vai me enxergar.” |
+| Akuma | caminha com a katana, névoa verde | ergue a espada e corta (corte de energia verde) | aura de jade, espiral verde no chão | “Minha lâmina decidirá seu destino.” |
+| Golem | passos pesados: cada pisada treme a tela e racha o chão; a câmera começa nos pés e abre para mostrar o tamanho | soco no chão com estacas de pedra | erupção de lava | “Você será esmagado!” |
+
+- **Pular:** botão PULAR ▶▶, ou ESPECIAL/pausa de um jogador humano.
+- **Configurações:** Apresentação dos lutadores Completa (~14 s), Curta (~6 s) ou Desligada; Falas dos lutadores com voz
+  do sistema + legenda, ou só legenda.
+- **Dublagem real:** coloque o arquivo e registre em `SC.AUDIO_FILES`, ex.: `'line:kairo': 'assets/sounds/kairo_intro.mp3'`
+  (o jogo usa o arquivo no lugar da voz do sistema).
+- **Quadros:** as apresentações usam poses da folha diferentes das usadas no combate (ex.: tornado, vórtice, katana
+  erguida, flexão) e as tocam em sequência. Como as folhas não trazem animações próprias de entrada, cada etapa é uma
+  sequência curta de poses existentes + efeitos, não uma animação quadro a quadro. O roteiro fica em `cine` de cada
+  lutador (`js/fighters.js`): `enterF` (entrada), `present` (close), `act` (personalidade), `sig` (pose característica).
+  Para usar animações completas quando existirem, recorte os quadros novos (veja "Como adicionar quadros novos") e liste-os
+  nesses campos, ex.: `enterF: { f: ['entra0', 'entra1', 'entra2', ...], fps: 12 }`.
 
 ## Controles
 - **Touch:** direcional à esquerda (◀ ▶, ▲ pulo, ▼ agachar, diagonais deslizando o dedo); à direita SOCO, SOCO FORTE, CHUTE, CHUTE FORTE, DEFESA, AGARRAR, ESPECIAL. Multitoque, dá para deslizar entre botões.

@@ -100,6 +100,7 @@
       switch (st) {
         case 'idle': case 'intro_idle': return this.loop(A('idle'), f.animT, 3);
         case 'intro': return (this.has('intro') ? A('intro') : A('idle')).f[0];
+        case 'cine': return f.cineFr && this.frame(f.cineFr) ? f.cineFr : A('idle').f[0];
         case 'walk': case 'run': {
           const an = st === 'run' && this.has('run') ? A('run') : A('walk'), n = an.f.length;
           const i = Math.floor(Math.abs(f.walkPhase) / (Math.PI * 2) * n * (n > 2 ? 1 : 2)) % n;
@@ -349,6 +350,7 @@
       case 'defeat_kneel': p.crouch = 1; p.lean = 0.6; p.aF = -0.35; p.aB = -0.3; break;
       case 'victory': victoryPose(p, f); break;
       case 'intro': introPose(p, f); break;
+      case 'cine': p.breath = 0.01 * br; if (f.cinePose) Object.assign(p, f.cinePose); break;
       case 'finisherPose': if (f.forcedPose) Object.assign(p, f.forcedPose); break;
       default: break;
     }
@@ -363,7 +365,7 @@
     const p = bodyPose(f), st = f.state;
     // os quadros já mostram braços/pernas: dos parâmetros de membros só aproveitamos a inclinação do corpo
     if (TILT[st]) p.rot += (p.lean || 0) * TILT[st];
-    if (st === 'idle' || st === 'intro_idle' || st === 'crouch') p.sy *= 1 + (p.breath || 0) * 0.8;
+    if (st === 'idle' || st === 'intro_idle' || st === 'crouch' || st === 'cine') p.sy *= 1 + (p.breath || 0) * 0.8;
     const rig = f.rig;
     if (rig && rig.pick) {
       if (!p.fr) p.fr = rig.pick(f);
@@ -435,6 +437,7 @@
     // taxa de transição por estado: golpes reagem quase instantaneamente; locomoção mistura suave
     rateFor(st) {
       if (st === 'attack' || st === 'special' || st === 'hit' || st === 'blockstun') return 0.62;
+      if (st === 'cine') return 0.5;
       if (['airHit', 'throw', 'grabbed', 'dodge', 'knockdown', 'getup', 'intro', 'finisherPose', 'jump', 'backdash'].includes(st)) return 0.45;
       return 0.28;
     },

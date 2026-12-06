@@ -59,6 +59,31 @@
       this.cam.x = SC.STAGE_W / 2;
       if (first) { a.setState('intro'); b.setState('intro'); }
       this.director = null;
+      this.cam.rot = 0; this.hudA = first ? 0 : 1;
+      // apresentação cinematográfica antes da primeira luta (pode ser pulada ou desligada nas configurações)
+      const pm = this.cfg.presentation || SC.Save.settings.presentations || 'full';
+      this.pres = null;
+      if (first && !this.training && pm !== 'off' && SC.Presentation) {
+        this.pres = new SC.Presentation(this, pm);
+        this.phase = 'presentation'; this.firstIntro = false;
+        SC.Menus.showSkip && SC.Menus.showSkip(true);
+      } else this.hudA = 1;
+    }
+    // enquadramento normal de combate (usado na volta da apresentação)
+    combatCam() {
+      const [a, b] = this.fighters, dist = Math.abs(a.x - b.x);
+      const z = SC.clamp((SC.W - 160) / (dist + 560), 0.78, 1.12), halfW = SC.W / 2 / z;
+      return { x: SC.clamp((a.x + b.x) / 2, halfW, SC.STAGE_W - halfW), y: SC.GROUND - 290 / z, z };
+    }
+    skipPresentation() {
+      if (this.phase !== 'presentation' || !this.pres) return;
+      this.pres.skip(); this.endPresentation();
+    }
+    endPresentation() {
+      this.pres = null; SC.Menus.showSkip && SC.Menus.showSkip(false);
+      for (const f of this.fighters) { f.offstage = false; f.cinePose = null; f.beat = null; if (f.state !== 'idle') f.setState('idle'); }
+      this.spriteFx = []; this.cam.rot = 0;
+      this.setPhase('intro'); this.firstIntro = false;
     }
 
     setPhase(p) { this.phase = p; this.phaseT = 0; }
@@ -72,7 +97,7 @@
         if (this.training && f.side === 1 && this.dummy !== 'cpu') this.dummyInput(f); else f.ai.update(this);
       }
       // pausa pelo botão do controle
-      for (const f of this.fighters) if (f.isHuman && f.input.pressed.pause) { SC.Menus.pause(); return; }
+      for (const f of this.fighters) if (f.isHuman && f.input.pressed.pause && this.phase !== 'presentation') { SC.Menus.pause(); return; }
 
       for (const f of this.fighters) f.recordInput();   // buffer de entrada também durante o congelamento do impacto
       if (this.hitstop > 0) { this.hitstop--; this.fx.update(); this.updateCamera(); return; }
@@ -81,7 +106,16 @@
       const [a, b] = this.fighters;
 
       switch (this.phase) {
+        case 'presentation': {
+          // ESPECIAL/SOCO de um jogador humano (ou pausa) pulam a apresentação
+          if (this.pres.i > 0 || (this.pres.shots[0].t || 0) > 20) {
+            for (const f of this.fighters) if (f.isHuman && f.input && (f.input.pressed.special || f.input.pressed.pause)) { this.skipPresentation(); break; }
+          }
+          if (this.phase === 'presentation' && this.pres.update()) this.endPresentation();
+          break;
+        }
         case 'intro': {
+          this.hudA = Math.min(1, (this.hudA || 0) + 0.05);
           const T = this.firstIntro ? 60 : 0;
           if (this.firstIntro) { a.animateOnly(); b.animateOnly(); if (this.phaseT === 55) { a.setState('idle'); b.setState('idle'); } }
           else { a.animateOnly(); b.animateOnly(); }
@@ -259,6 +293,7 @@
 
     updateCamera() {
       const [a, b] = this.fighters, c = this.cam;
+      if (this.phase === 'presentation') { c.shakeX = this.fx.shakeX; c.shakeY = this.fx.shakeY; return; }   // câmera do diretor da apresentação
       let tx = (a.x + b.x) / 2, dist = Math.abs(a.x - b.x);
       let tz = SC.clamp((SC.W - 160) / (dist + 560), 0.78, 1.12);
       const airY = Math.min(a.y, b.y);
@@ -294,6 +329,10 @@
     // ---------- desenho ----------
     render(ctx) {
       const c = this.cam;
+      const rot = c.rot || 0;
+      if (rot) {   // inclinação cinematográfica: gira a cena em torno do centro (com folga para não mostrar bordas)
+        ctx.save(); ctx.translate(SC.W / 2, SC.H / 2); ctx.rotate(rot); const k = 1 + Math.abs(rot) * 1.6; ctx.scale(k, k); ctx.translate(-SC.W / 2, -SC.H / 2);
+      }
       this.stage.drawBack(ctx, c);
       ctx.save();
       ctx.translate(SC.W / 2 + c.shakeX, SC.H / 2 + c.shakeY); ctx.scale(c.zoom, c.zoom); ctx.translate(-c.x, -c.y);
@@ -308,12 +347,17 @@
       this.fx.draw(ctx);
       ctx.restore();
       this.stage.drawFront(ctx, c);
+      if (rot) ctx.restore();
       if (this.fx.flash > 0) { ctx.globalAlpha = this.fx.flash; ctx.fillStyle = this.fx.flashColor; ctx.fillRect(0, 0, SC.W, SC.H); ctx.globalAlpha = 1; }
       if (this.phase === 'finisher') {
         const k = Math.min(1, this.director.t / 20) * 70;
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SC.W, k); ctx.fillRect(0, SC.H - k, SC.W, k);
       }
-      if (this.phase !== 'finisher') this.drawHUD(ctx);
+      if (this.pres) this.pres.draw(ctx);
+      if (this.phase !== 'finisher' && this.phase !== 'presentation') {
+        if (this.hudA < 1) { ctx.save(); ctx.globalAlpha = this.hudA; ctx.translate(0, -(1 - this.hudA) * 40); this.drawHUD(ctx); ctx.restore(); }
+        else this.drawHUD(ctx);
+      }
       this.drawBanner(ctx);
     }
 

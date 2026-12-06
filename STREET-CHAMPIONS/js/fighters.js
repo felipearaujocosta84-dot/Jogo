@@ -20,6 +20,9 @@
       rig: { height: 330, bodyH: 300, bodyW: 100, nat: 1 },
       colors: { energy: '#9b6bff', accent: '#c9a8ff', ui: '#6b3cff' },
       voicePitch: 1.05, victoryStyle: 'laugh', introStyle: 'dash', stage: 0,
+      cine: { fx: 'shadow', enter: 'dash', line: 'Você não vai conseguir acompanhar meus movimentos.',
+        enterF: { f: ['walk0', 'walk1'], fps: 16, land: ['guard'] }, present: ['front'],
+        act: { f: ['jab0', 'jab1', 'jab0', 'jab1', 'guard', 'jab1'], fps: 9 }, sig: { f: ['kick', 'guard'], fps: 2.2 } },
       quote: 'Você nem viu de onde veio o golpe.',
       specials: {
         neutral: { name: 'Onda Sombria', desc: 'Dispara uma esfera de energia sombria.', cost: 25, type: 'projectile', anim: 'cast',
@@ -50,6 +53,9 @@
       rig: { height: 330, bodyH: 300, bodyW: 96, nat: 1 },
       colors: { energy: '#7fd8ff', accent: '#bdeeff', ui: '#2f7dff' },
       voicePitch: 1.3, victoryStyle: 'salute', introStyle: 'teleport', stage: 2,
+      cine: { fx: 'snow', enter: 'materialize', line: 'Prepare-se para congelar.',
+        enterF: { f: ['tornado'], fps: 2, land: ['shield'] }, present: ['front'],
+        act: { f: ['idle', 'cast', 'cast'], fps: 3 }, sig: { f: ['victory', 'block'], fps: 1.6 } },
       quote: 'O inverno não perdoa. Eu também não.',
       specials: {
         neutral: { name: 'Lança de Gelo', desc: 'Arremessa uma rajada de cristais de gelo.', cost: 25, type: 'projectile', anim: 'cast',
@@ -81,6 +87,9 @@
       rig: { height: 345, bodyH: 315, bodyW: 116, nat: 1 },
       colors: { energy: '#ff6a1f', accent: '#ffb347', ui: '#e8322a' },
       voicePitch: 0.82, victoryStyle: 'flex', introStyle: 'drop', stage: 4,
+      cine: { fx: 'fire', enter: 'walk', line: 'Vou acabar com essa luta!',
+        enterF: { f: ['f4', 'f5', 'f6', 'f7', 'f8'], fps: 8, land: ['f1'] }, present: ['f1'],
+        act: { f: ['f10', 'f10', 'f19', 'f19'], fps: 3.2 }, sig: { f: ['f29'], fps: 1 } },
       quote: 'Sentiu o calor? Isso foi só o aquecimento.',
       specials: {
         neutral: { name: 'Bola de Fogo', desc: 'Lança uma bola de fogo em linha reta.', cost: 25, type: 'projectile', anim: 'cast',
@@ -112,6 +121,9 @@
       rig: { height: 325, bodyH: 298, bodyW: 92, nat: 1 },
       colors: { energy: '#b45cff', accent: '#e0b3ff', ui: '#7a2cff' },
       voicePitch: 1.35, victoryStyle: 'float', introStyle: 'teleport', stage: 1,
+      cine: { fx: 'storm', enter: 'strike', line: 'Você nem vai me enxergar.',
+        enterF: { f: ['f50', 'f41'], fps: 2.5, land: ['f30'] }, present: ['f30'],
+        act: { f: ['f43', 'f52', 'f52'], fps: 3 }, sig: { f: ['f45', 'f31'], fps: 2.4 } },
       quote: 'O trovão chega depois. Eu chego antes.',
       specials: {
         neutral: { name: 'Orbe Elétrico', desc: 'Dispara uma esfera de eletricidade.', cost: 25, type: 'projectile', anim: 'cast',
@@ -143,6 +155,9 @@
       rig: { height: 340, bodyH: 310, bodyW: 104, nat: 1 },
       colors: { energy: '#3cff9a', accent: '#9dffc9', ui: '#1f9a57' },
       voicePitch: 0.95, victoryStyle: 'salute', introStyle: 'rise', stage: 1,
+      cine: { fx: 'jade', enter: 'walk', line: 'Minha lâmina decidirá seu destino.',
+        enterF: { f: ['a2', 'a1'], fps: 2.6, land: ['a1'] }, present: ['a1'],
+        act: { f: ['a3', 'a5', 'a5', 'a7', 'a6'], fps: 4 }, sig: { f: ['a13'], fps: 1 } },
       quote: 'A lâmina decide. Eu apenas a sigo.',
       specials: {
         neutral: { name: 'Onda Esmeralda', desc: 'Um corte à distância que lança uma onda de energia verde.', cost: 25, type: 'projectile', anim: 'cast',
@@ -172,6 +187,9 @@
       rig: { height: 375, bodyH: 330, bodyW: 140, nat: 1 },
       colors: { energy: '#ff8a2a', accent: '#ffc070', ui: '#8a5a3a' },
       voicePitch: 0.6, victoryStyle: 'flex', introStyle: 'rise', stage: 3,
+      cine: { fx: 'quake', enter: 'stomp', line: 'Você será esmagado!',
+        enterF: { f: ['g6', 'g10'], fps: 2, land: ['g1'] }, present: ['g1'],
+        act: { f: ['g4', 'g4', 'g13', 'g13'], fps: 2.4 }, sig: { f: ['g14'], fps: 1 } },
       quote: 'Montanhas não caem.',
       specials: {
         neutral: { name: 'Arremesso de Rocha', desc: 'Arranca uma rocha incandescente e a arremessa.', cost: 25, type: 'projectile', anim: 'cast',
@@ -245,7 +263,7 @@
       this.invuln = 0; this.crouching = false; this.stun = 0; this.dizzyUsed = false; this.frozen = 0;
       this.walkPhase = 0; this.walkDir = 0; this.history = []; this.trail = 0; this.forcedPose = null;
       this.flash = 0; this.flashLayer = 'white'; this.lastTap = { left: -99, right: -99 }; this.frame = 0;
-      this.grabPressedAt = -99; this.chainCount = 0; this.hidden = false; this.koed = false;
+      this.grabPressedAt = -99; this.chainCount = 0; this.hidden = false; this.koed = false; this.offstage = false; this.beat = null; this.cinePose = null;
     }
     get grounded() { return this.y >= SC.GROUND - 0.5; }
     get H() { return this.def.rig.bodyH; }
@@ -444,7 +462,7 @@
 
     // ---- desenho ----
     draw(ctx, showBoxes) {
-      if (!this.rig) return;
+      if (!this.rig || this.offstage) return;
       // sombra no chão
       const hgt = SC.GROUND - this.y;
       const sw = this.rig.widthPx * 0.42 * Math.max(0.4, 1 - hgt / 500);

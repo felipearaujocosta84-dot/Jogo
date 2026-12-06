@@ -182,6 +182,23 @@
       this.noise(dur * 0.6, 0.06, 'bandpass', 2000, 1200, 1, this.voiceBus);
     },
 
+    // Fala de personagem (apresentação). Ordem: arquivo 'line:<id>' em SC.AUDIO_FILES → voz do sistema com o
+    // timbre do lutador → grito sintetizado. Para dublagem real: SC.AUDIO_FILES['line:kairo'] = 'assets/sounds/kairo_intro.mp3'.
+    line(id, text, pitch = 1) {
+      if (SC.Save.settings.voice <= 0.01) return;
+      if (this.ctx && this.playBuffer('line:' + id, this.voiceBus)) return;
+      const ss = window.speechSynthesis;
+      if (ss && SC.Save.settings.charVoices !== false) {
+        try {
+          ss.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'pt-BR'; u.rate = 1.02; u.pitch = SC.clamp(pitch * 0.85, 0.3, 1.6); u.volume = SC.Save.settings.voice;
+          ss.speak(u); return;
+        } catch (e) { /* sem voz */ }
+      }
+      this.voice('special', pitch);
+    },
+
     // Narrador: voz do sistema (Android/Chrome) quando disponível
     announce(text) {
       if (!SC.Save.settings.announcer || SC.Save.settings.voice <= 0.01) return;

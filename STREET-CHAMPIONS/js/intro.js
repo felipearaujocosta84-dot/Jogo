@@ -1,0 +1,380 @@
+/* STREET CHAMPIONS — Apresentação cinematográfica antes da luta.
+   Sequência: cenário → lutador 1 (entrada, close no rosto, detalhes, pose característica + nome) →
+   lutador 2 (idem) → frente a frente → câmera volta à visão lateral → ROUND 1 / LUTEM! (fase 'intro' da partida).
+   Cada lutador tem roteiro próprio em def.cine (js/fighters.js): quadros da folha para entrada, apresentação,
+   movimento de personalidade, pose característica e preparo, além da fala e do tipo de efeito.
+   A ordem dos planos, a direção dos movimentos de câmera, a inclinação e o estilo do "frente a frente"
+   são sorteados a cada luta, então a mesma dupla não repete obrigatoriamente a mesma sequência. */
+'use strict';
+(function (SC) {
+  const FONT = "Impact, 'Arial Black', sans-serif";
+  const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  // efeitos de cada estilo (chamados pelo diretor nos momentos da apresentação)
+  const FX = {
+    shadow: {
+      color: '#8b5cff',
+      enter(f, m, t) {
+        if (t % 2 === 0) m.fx.smoke(f.x - f.facing * 30, f.y - SC.rand(40, 260), 2, 'rgba(30,10,50,1)', 26);
+      },
+      beat(f, m, fr) {   // a cada soco: lufada de sombra no punho
+        const tp = f.rig.tip(f.x, f.y, f.facing, f.pose);
+        if (fr === 'jab1' || fr === 'kick') { m.fx.smoke(tp[0], tp[1], 5, 'rgba(40,10,70,1)', 22); m.fx.energyBurst(tp[0], tp[1], '#a27bff', 8, 5); SC.Audio.sfx('whoosh', { pitch: 1.3 }); }
+      },
+      ambient(f, m, t) { if (t % 5 === 0) m.fx.spawn({ type: 'smoke', x: f.x + SC.rand(-90, 90), y: f.y - SC.rand(0, 40), vy: -SC.rand(0.5, 1.6), life: 50, size: SC.rand(14, 26), grow: 0.25, color: 'rgba(25,8,45,1)', alpha: 0.6 }); },
+      sig(f, m) { m.fx.shockwave(f.x, f.y - 160, '#8b5cff', 1.4); m.fx.smoke(f.x, f.y - 120, 18, 'rgba(25,8,45,1)', 40); SC.Audio.sfx('teleport'); },
+    },
+    snow: {
+      color: '#9fe3ff',
+      enter(f, m, t) {
+        if (t % 3 === 0) m.fx.spawn({ type: 'orb', x: f.x + SC.rand(-160, 160), y: f.y - SC.rand(0, 380), vx: SC.rand(-1.5, 1.5), vy: SC.rand(-1, 1), life: 40, size: SC.rand(2, 5), color: '#eaf8ff', additive: true });
+        if (t === 6) { m.fx.screenFlash('#dff6ff', 0.5); SC.Audio.sfx('twinkle', { pitch: 0.7 }); }
+        if (t > 6 && t < 50 && t % 9 === 0) {   // cristais de gelo surgindo ao redor
+          const side = (t / 9) % 2 ? 1 : -1, d = SC.rand(110, 190);
+          SC.Combat.spriteFx(m, f, t % 18 ? 'spikes' : 'spikes2', f.x + side * d, f.y + 6, { life: 90, anchor: 'bottom', scale: SC.rand(0.45, 0.7), flip: side });
+          SC.Audio.sfx('heavy', { pitch: 1.6 });
+        }
+      },
+      beat(f, m, fr) { if (fr === 'cast') { const tp = f.rig.tip(f.x, f.y, f.facing, f.pose); SC.Combat.spriteFx(m, f, 'iceball', tp[0], tp[1], { life: 40, scale: 0.8 }); SC.Audio.sfx('twinkle', { pitch: 0.7 }); } },
+      ambient(f, m, t) {
+        // neve caindo no quadro da câmera
+        if (t % 2 === 0) { const c = m.cam; m.fx.spawn({ type: 'orb', x: c.x + SC.rand(-1, 1) * SC.W / c.zoom * 0.6, y: c.y - SC.H / c.zoom * 0.55, vx: SC.rand(-0.6, 0.2), vy: SC.rand(1.2, 2.4), drag: 1, life: 160, size: SC.rand(1.5, 3.5), color: '#ffffff', alpha: 0.85 }); }
+      },
+      sig(f, m) { SC.Combat.spriteFx(m, f, 'spikes2', f.x - f.facing * 150, f.y + 6, { life: 70, anchor: 'bottom', scale: 0.7, flip: -f.facing }); SC.Combat.spriteFx(m, f, 'spikes2', f.x + f.facing * 160, f.y + 6, { life: 70, anchor: 'bottom', scale: 0.6 }); m.fx.shockwave(f.x, f.y, '#bfefff', 1.2); },
+    },
+    fire: {
+      color: '#ff7a1a',
+      enter(f, m, t) {
+        if (t % 2 === 0) m.fx.spawn({ type: 'fire', x: f.x + SC.rand(-50, 50), y: f.y - SC.rand(0, 20), vx: SC.rand(-0.6, 0.6), vy: -SC.rand(2, 4.5), life: 34, size: SC.rand(7, 14), grow: -0.15, color: '#ff7a1a', additive: true });
+      },
+      beat(f, m, fr) {
+        const tp = f.rig.tip(f.x, f.y, f.facing, f.pose);
+        if (fr === 'f10') { m.fx.charge(tp[0], tp[1], '#ff9b2f'); SC.Audio.sfx('charge', { pitch: 0.8 }); }
+        if (fr === 'f19') { SC.Combat.spriteFx(m, f, 'eruption', f.x + f.facing * 40, f.y + 8, { life: 46, anchor: 'bottom', scale: 0.8 }); m.fx.explosion(tp[0], tp[1], 0.9, '#ff7a1a'); m.fx.addShake(14); SC.Audio.sfx('explosion'); }
+      },
+      ambient(f, m, t) { if (t % 4 === 0) m.fx.spawn({ type: 'fire', x: f.x + SC.rand(-30, 30) + f.facing * 40, y: f.y - SC.rand(150, 210), vy: -SC.rand(1, 2), life: 22, size: SC.rand(4, 8), color: '#ff7a1a', additive: true }); },
+      sig(f, m) { m.fx.explosion(f.x, f.y - 60, 1.3, '#ff6a00'); m.fx.addShake(16); SC.Audio.sfx('explosion'); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; m.fx.spawn({ type: 'fire', x: f.x + Math.cos(a) * 140, y: f.y - 10, vx: Math.cos(a) * 2, vy: -SC.rand(3, 6), life: 40, size: SC.rand(10, 18), grow: -0.2, color: '#ff7a1a', additive: true }); } },
+    },
+    storm: {
+      color: '#c48bff',
+      enter(f, m, t) {
+        if (t === 4) { m.fx.lightning(f.x + SC.rand(-30, 30), f.y - 900, f.x, f.y, '#e3c4ff', 18, 10); m.fx.lightning(f.x, f.y - 900, f.x + SC.rand(-20, 20), f.y, '#ffffff', 14, 5); m.fx.screenFlash('#f1e2ff', 0.8); m.fx.addShake(14); SC.Audio.sfx('explosion', { pitch: 0.55 }); }
+        if (t > 6 && t % 6 === 0) { const a = SC.rand(0, Math.PI * 2); m.fx.lightning(f.x + Math.cos(a) * 120, f.y - 150 + Math.sin(a) * 140, f.x + SC.rand(-30, 30), f.y - SC.rand(60, 260), '#c48bff', 8, 3); SC.Audio.sfx('zap', { pitch: SC.rand(0.9, 1.4) }); }
+      },
+      beat(f, m, fr) { if (fr === 'f52' || fr === 'f43') { const tp = f.rig.tip(f.x, f.y, f.facing, f.pose); m.fx.lightning(tp[0], tp[1], tp[0] + f.facing * 260, tp[1] + SC.rand(-60, 60), '#e3c4ff', 12, 6); SC.Audio.sfx('zap'); } },
+      ambient(f, m, t) { if (t % 11 === 0) { const y = f.y - SC.rand(40, 300); m.fx.lightning(f.x - 70, y, f.x + 70, y + SC.rand(-40, 40), '#b77cff', 6, 2); } },
+      sig(f, m) { m.fx.lightning(f.x, f.y - 700, f.x, f.y - 100, '#ffffff', 16, 8); m.fx.screenFlash('#efe0ff', 0.6); SC.Audio.sfx('explosion', { pitch: 0.55 }); },
+    },
+    jade: {
+      color: '#3cff8a',
+      enter(f, m, t) { if (t % 3 === 0) m.fx.spawn({ type: 'smoke', x: f.x + SC.rand(-120, 120), y: f.y - SC.rand(0, 30), vx: SC.rand(-0.4, 0.4), vy: -0.3, life: 60, size: SC.rand(18, 30), grow: 0.3, color: 'rgba(40,140,80,1)', alpha: 0.35 }); },
+      beat(f, m, fr) {
+        if (fr === 'a5') { m.fx.sparkles(f.x + f.facing * 20, f.y - 260, '#b8ffd0', 10, 50); SC.Audio.sfx('whoosh', { pitch: 0.7 }); }
+        if (fr === 'a7' || fr === 'a6') { const tp = f.rig.tip(f.x, f.y, f.facing, f.pose); SC.Combat.spriteFx(m, f, 'slash', tp[0] - f.facing * 40, tp[1] - 30, { life: 26, scale: 0.75 }); SC.Audio.sfx('whooshHeavy'); m.fx.addShake(6); }
+      },
+      ambient(f, m, t) { if (t % 4 === 0) m.fx.spawn({ type: 'orb', x: f.x + SC.rand(-70, 70), y: f.y - SC.rand(0, 280), vy: -SC.rand(0.6, 1.4), life: 40, size: SC.rand(2, 4), color: '#7dffb2', additive: true }); },
+      sig(f, m) { SC.Combat.spriteFx(m, f, 'spiral', f.x, f.y + 4, { life: 80, anchor: 'bottom', scale: 0.9 }); m.fx.energyBurst(f.x, f.y - 150, '#3cff8a', 20, 7); SC.Audio.sfx('energy'); },
+    },
+    quake: {
+      color: '#ffae3a',
+      enter() {},
+      step(f, m) {   // cada passo do Golem: tremor, poeira e rachadura no chão
+        m.fx.addShake(12); m.fx.dust(f.x + f.facing * 30, SC.GROUND, 10); SC.Audio.sfx('stomp', { pitch: 0.8 });
+        SC.Combat.spriteFx(m, f, 'crack', f.x + f.facing * 20, SC.GROUND + 14, { life: 70, anchor: 'bottom', scale: 0.55 });
+        for (let i = 0; i < 4; i++) m.fx.spawn({ type: 'debris', x: f.x + SC.rand(-60, 60), y: SC.GROUND - 4, vx: SC.rand(-3, 3), vy: -SC.rand(3, 7), g: 0.45, life: 40, size: SC.rand(3, 6), color: '#5c5048', rot: SC.rand(0, 3), vr: 0.2 });
+      },
+      beat(f, m, fr) {
+        if (fr === 'g13') { SC.Combat.spriteFx(m, f, 'spikes', f.x + f.facing * 170, SC.GROUND + 8, { life: 60, anchor: 'bottom', scale: 0.8 }); m.fx.shockwave(f.x, SC.GROUND, '#ffae3a', 1.6); m.fx.addShake(22); SC.Audio.sfx('explosion', { pitch: 0.7 }); }
+        if (fr === 'g4') SC.Audio.sfx('charge', { pitch: 0.5 });
+      },
+      ambient(f, m, t) { if (t % 6 === 0) m.fx.spawn({ type: 'fire', x: f.x + SC.rand(-80, 80), y: f.y - SC.rand(60, 300), vy: -SC.rand(0.5, 1.2), life: 26, size: SC.rand(2, 4), color: '#ffae3a', additive: true }); },
+      sig(f, m) { m.fx.addShake(18); m.fx.shockwave(f.x, SC.GROUND, '#ffae3a', 2); SC.Audio.sfx('stomp'); },
+    },
+  };
+
+  class Presentation {
+    constructor(m, mode) {
+      this.m = m; this.mode = mode;   // 'full' | 'short'
+      this.i = 0; this.t = 0; this.total = 0; this.bars = 0; this.card = null; this.sub = null; this.vs = null; this.stageCard = null;
+      const [a, b] = m.fighters;
+      this.spots = [a.x, b.x];
+      // todos começam fora de cena; cada um entra no seu plano
+      for (const f of m.fighters) { f.offstage = true; f.cineT = 0; f.setState('cine'); f.cineFr = f.rig.anim('idle').f[0]; f.cinePose = {}; }
+      this.tilt = (Math.random() < 0.5 ? -1 : 1) * SC.rand(0.012, 0.026);
+      this.shots = this.plan();
+      this.total = this.shots.reduce((s, x) => s + x.dur, 0);
+    }
+
+    // ---------- roteiro de planos (com sorteios) ----------
+    plan() {
+      const S = [], short = this.mode === 'short';
+      if (!short) S.push({ kind: 'establish', dur: 84, dir: Math.random() < 0.5 ? 1 : -1 });
+      for (let w = 0; w < 2; w++) {
+        if (short) { S.push({ kind: 'enter', who: w, dur: 66 }, { kind: 'sig', who: w, dur: 84 }); continue; }
+        const mid = Math.random() < 0.5 ? ['face', 'detail'] : ['detail', 'face'];
+        S.push({ kind: 'enter', who: w, dur: 76 });
+        for (const k of mid) S.push({ kind: k, who: w, dur: k === 'face' ? 62 : 58, dir: Math.random() < 0.5 ? 1 : -1 });
+        S.push({ kind: 'sig', who: w, dur: 92, dir: Math.random() < 0.5 ? 1 : -1 });
+      }
+      S.push({ kind: 'faceoff', dur: short ? 60 : 92, style: pick(['wide', 'push', 'split']) });
+      S.push({ kind: 'return', dur: 40 });
+      return S;
+    }
+
+    // altura desenhada do quadro atual (para enquadrar rosto/corpo)
+    frameH(f, fr) { const d = f.rig.frame(fr || f.cineFr); return d ? d.h * f.rig.S : f.rig.drawH; }
+    def(f) { return f.def.cine || {}; }
+    style(f) { return FX[this.def(f).fx] || FX.shadow; }
+
+    // ---------- atualização ----------
+    update() {
+      const m = this.m, s = this.shots[this.i];
+      if (!s) return true;
+      s.t = (s.t || 0) + 1;
+      if (s.t === 1) this.begin(s);
+      this.act(s);
+      this.camera(s);
+      for (const f of m.fighters) if (!f.offstage) f.animateOnly();
+      SC.Combat.updateSpriteFx(m);
+      if (this.card) this.card.t++;
+      if (this.sub) this.sub.t++;
+      if (this.stageCard) this.stageCard.t++;
+      if (this.vs) this.vs.t++;
+      this.bars = s.kind === 'return' ? 1 - ease(s.t / s.dur) : Math.min(1, this.bars + 0.06);
+      if (s.t >= s.dur) { this.i++; if (this.i >= this.shots.length) return true; }
+      return false;
+    }
+
+    begin(s) {
+      const m = this.m, c = m.cam;
+      s.from = { x: c.x, y: c.y, z: c.zoom, r: c.rot || 0 };
+      if (s.kind === 'establish') {
+        this.stageCard = { t: 0, text: m.stage.def ? m.stage.def.name : (SC.STAGES[m.cfg.stage] || {}).name || '' };
+        SC.Audio.sfx('whoosh', { pitch: 0.6 });
+      }
+      if (s.who != null) {
+        const f = m.fighters[s.who], C = this.def(f);
+        if (s.kind === 'enter') { this.card = null; this.sub = null; this.startEnter(f, s); }
+        if (s.kind === 'face') { this.setBeat(f, C.present || ['idle'], 4); this.say(f); }
+        if (s.kind === 'detail') { this.setBeat(f, (C.act && C.act.f) || ['idle'], (C.act && C.act.fps) || 6); if (this.mode !== 'full' || !this.sub) this.say(f); }
+        if (s.kind === 'sig') {
+          this.setBeat(f, (C.sig && C.sig.f) || ['idle'], (C.sig && C.sig.fps) || 3);
+          if (this.mode === 'short') this.say(f);
+          this.card = { t: 0, f, side: s.who, dur: s.dur };
+          this.style(f).sig(f, m);
+          SC.Audio.voice('win', f.def.voicePitch);
+        }
+        if (s.kind !== 'enter') this.cut();
+      }
+      if (s.kind === 'faceoff') {
+        this.card = null; this.sub = null;
+        for (const f of m.fighters) { f.offstage = false; f.x = this.spots[f.side]; f.y = SC.GROUND; f.facing = f.side ? -1 : 1; f.trail = 0; f.history.length = 0; this.ready(f); }
+        this.vs = { t: 0, style: s.style }; this.cut();
+        SC.Audio.sfx('gong'); SC.Audio.announce(this.name(m.fighters[0]) + ' contra ' + this.name(m.fighters[1]));
+      }
+      if (s.kind === 'return') { this.vs = null; }
+    }
+    cut() { this.m.fx.screenFlash('#000', 0.35); }
+    name(f) { return f.boss ? 'Rei Sombra' : f.def.name; }
+
+    say(f) {
+      const C = this.def(f), line = f.boss ? 'Eu me torno aquilo que derroto.' : C.line;
+      if (!line) return;
+      this.sub = { t: 0, who: this.name(f), color: f.def.colors.accent, text: line };
+      SC.Audio.line(f.def.id, line, f.def.voicePitch);
+    }
+
+    // quadros do roteiro do lutador (sequência tocada no plano atual)
+    setBeat(f, frames, fps) { f.beat = { f: frames.filter((x) => f.rig.has(x) || f.rig.frame(x)), fps, t: 0, last: null }; if (!f.beat.f.length) f.beat.f = [f.rig.anim('idle').f[0]]; f.setState('cine'); }
+    ready(f) { f.beat = null; f.setState('idle'); f.animT = 0; }
+
+    startEnter(f, s) {
+      const C = this.def(f), spot = this.spots[f.side], dir = f.side ? -1 : 1;
+      f.offstage = false; f.facing = dir; f.y = SC.GROUND; f.cinePose = {};
+      const type = C.enter || 'walk';
+      s.enterType = type;
+      if (type === 'dash') { f.x = spot - dir * 760; f.trail = 40; }
+      else if (type === 'walk' || type === 'stomp') f.x = spot - dir * (type === 'stomp' ? 250 : 330);
+      else f.x = spot;   // materialize / strike: aparece no lugar
+      s.x0 = f.x; s.x1 = spot;
+      this.setBeat(f, (C.enterF && C.enterF.f) || ['idle'], (C.enterF && C.enterF.fps) || 8);
+      if (type === 'materialize' || type === 'strike') f.cinePose = { alpha: 0 };
+    }
+
+    act(s) {
+      const m = this.m;
+      // lutadores em cena seguem seu roteiro de quadros
+      for (const f of m.fighters) {
+        if (f.offstage) continue;
+        if (f.beat) {
+          const b = f.beat; b.t++;
+          const fr = b.f[Math.min(b.f.length - 1, Math.floor(b.t * b.fps / 60))];
+          if (fr !== b.last) { b.last = fr; f.cineFr = fr; this.style(f).beat && this.style(f).beat(f, m, fr); }
+        }
+        if (f.def.cine && (s.who === f.side || s.kind === 'faceoff')) this.style(f).ambient(f, m, s.t);
+      }
+      if (s.kind === 'enter') this.enter(s);
+      if (s.kind === 'sig' && s.t === s.dur - 12) this.ready(m.fighters[s.who]);
+    }
+
+    enter(s) {
+      const m = this.m, f = m.fighters[s.who], st = this.style(f), t = s.t, C = this.def(f);
+      const k = Math.min(1, t / (s.dur * 0.72));
+      st.enter(f, m, t);
+      switch (s.enterType) {
+        case 'dash': {   // corrida rápida com rastro de sombra
+          const e = 1 - Math.pow(1 - Math.min(1, t / 30), 3);
+          f.x = lerp(s.x0, s.x1, e);
+          if (t === 1) SC.Audio.sfx('whoosh');
+          if (t === 30) { f.trail = 0; m.fx.dust(f.x, SC.GROUND, 8, -f.facing); SC.Audio.sfx('land'); this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 6); }
+          break;
+        }
+        case 'walk': f.x = lerp(s.x0, s.x1, k); if (t > 1 && f.beat && f.beat.t % 20 === 0) SC.Audio.sfx('step'); if (k >= 1 && !s.landed) { s.landed = true; this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); } break;
+        case 'stomp': {  // passos pesados: anda em saltos, tremendo a cada pisada
+          const steps = 4, per = (s.dur * 0.8) / steps, i = Math.floor(t / per), lk = (t % per) / per;
+          if (i < steps) { f.x = lerp(s.x0, s.x1, (i + ease(lk)) / steps); f.cineFr = f.beat.f[i % f.beat.f.length]; f.beat.last = f.cineFr; f.beat.t = 0; if (t % Math.round(per) === Math.round(per * 0.6)) st.step(f, m); }
+          else if (!s.landed) { s.landed = true; f.x = s.x1; this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 4); }
+          break;
+        }
+        case 'materialize': f.cinePose = { alpha: Math.min(1, t / 26), sy: 0.6 + 0.4 * ease(Math.min(1, t / 26)) }; if (t === 40) this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); break;
+        case 'strike': f.cinePose = { alpha: t < 4 ? 0 : Math.min(1, (t - 4) / 6) }; if (t === 44) this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); break;
+      }
+    }
+
+    // ---------- câmera ----------
+    camera(s) {
+      const m = this.m, c = m.cam, k = ease(Math.min(1, s.t / s.dur)), lin = Math.min(1, s.t / s.dur);
+      const set = (x, y, z, r) => { c.x = x; c.y = y; c.zoom = z; c.rot = r || 0; };
+      const mid = SC.STAGE_W / 2;
+      if (s.kind === 'establish') {   // panorâmica lateral do cenário vazio
+        set(mid + s.dir * lerp(-420, 300, k), SC.GROUND - 330 - 40 * (1 - k), lerp(0.82, 0.95, k), 0);
+        return;
+      }
+      if (s.who != null) {
+        const f = m.fighters[s.who], h = this.frameH(f), top = f.y - h, dir = f.facing;
+        if (s.kind === 'enter') {
+          if (s.enterType === 'stomp') {   // mostra o tamanho: começa nos pés, abre para o corpo inteiro
+            const zz = lerp(1.85, 1.05, k);
+            set(lerp(f.x, f.x + dir * 40, k), lerp(SC.GROUND - 70, f.y - h * 0.55, k), zz, this.tilt * 1.5 * (1 - k));
+          } else {   // aproxima do lutador acompanhando a entrada
+            set(lerp(s.x1 - dir * 120, f.x + dir * 30, k), f.y - h * 0.52, lerp(1.05, 1.42, k), this.tilt * (1 - k));
+          }
+          return;
+        }
+        if (s.kind === 'face') {   // close no rosto
+          const fx = f.x + dir * h * 0.04, fy = top + h * 0.11;
+          set(fx + s.dir * lerp(26, -14, lin), fy + lerp(6, 0, k), lerp(2.35, 2.6, lin), this.tilt * 0.6);
+          return;
+        }
+        if (s.kind === 'detail') {   // detalhes: mãos, roupa e postura (movimento vertical + lateral)
+          const yA = top + h * 0.42, yB = top + h * 0.82;
+          set(f.x + dir * h * 0.08 * (s.dir > 0 ? lin : 1 - lin) - dir * 20, s.dir > 0 ? lerp(yA, yB, k) : lerp(yB, yA, k), 1.95, -this.tilt * 0.5);
+          return;
+        }
+        if (s.kind === 'sig') {   // pose característica, corpo inteiro, leve órbita
+          set(f.x + dir * 70 + s.dir * lerp(-40, 40, lin), f.y - h * 0.5 - 10, lerp(1.5, 1.32, k), this.tilt * s.dir * (1 - lin));
+          return;
+        }
+      }
+      if (s.kind === 'faceoff') {
+        const [a, b] = m.fighters, cx = (a.x + b.x) / 2;
+        if (s.style === 'push') set(cx, SC.GROUND - 250, lerp(0.95, 1.22, k), 0);
+        else if (s.style === 'split') set(cx + lerp(-60, 60, lin), SC.GROUND - 270, 1.12, this.tilt * 0.4);
+        else set(cx, SC.GROUND - 300 + 20 * k, lerp(1.25, 1.05, k), 0);
+        return;
+      }
+      if (s.kind === 'return') {   // volta suave para a câmera de combate
+        const T = m.combatCam();
+        set(lerp(s.from.x, T.x, k), lerp(s.from.y, T.y, k), lerp(s.from.z, T.z, k), lerp(s.from.r, 0, k));
+      }
+    }
+
+    // ---------- desenho (tela) ----------
+    draw(ctx) {
+      const W = SC.W, H = SC.H, bh = 64 * this.bars;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+      if (this.stageCard && this.shots[this.i] && this.shots[this.i].kind === 'establish') this.drawStage(ctx);
+      if (this.card) this.drawCard(ctx);
+      if (this.sub) this.drawSub(ctx, bh);
+      if (this.vs) this.drawVS(ctx);
+    }
+    drawStage(ctx) {
+      const t = this.stageCard.t, a = Math.min(1, t / 15) * Math.min(1, (84 - t) / 12);
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'left';
+      ctx.font = `28px ${FONT}`; ctx.fillStyle = '#ffd34d'; ctx.fillText('ARENA', 70, SC.H - 150);
+      ctx.font = `64px ${FONT}`; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+      ctx.strokeText(this.stageCard.text.toUpperCase(), 66, SC.H - 92); ctx.fillStyle = '#fff'; ctx.fillText(this.stageCard.text.toUpperCase(), 66, SC.H - 92);
+      ctx.restore();
+    }
+    drawCard(ctx) {
+      const { t, f, side } = this.card, d = f.def, left = side === 0;
+      const out = ease(Math.min(1, Math.max(0, this.card.dur - t) / 14));
+      const k = ease(Math.min(1, Math.max(0, t - 8) / 18)) * out, W = SC.W;
+      if (k <= 0) { if (t > this.card.dur) this.card = null; return; }
+      const nm = f.boss ? 'REI SOMBRA' : d.name, ti = f.boss ? 'O Copiador de Guerreiros' : d.title;
+      ctx.save();
+      // faixa diagonal na cor do lutador
+      const bx = left ? lerp(-700, 0, k) : lerp(W + 700, W, k);
+      ctx.translate(bx, SC.H * 0.62);
+      ctx.fillStyle = d.colors.ui; ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      if (left) { ctx.moveTo(0, -60); ctx.lineTo(620, -60); ctx.lineTo(560, 70); ctx.lineTo(0, 70); }
+      else { ctx.moveTo(0, -60); ctx.lineTo(-620, -60); ctx.lineTo(-560, 70); ctx.lineTo(0, 70); }
+      ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#000'; ctx.fillRect(left ? 0 : -600, 66, 600, 6);
+      ctx.textAlign = left ? 'left' : 'right';
+      const x = left ? 50 : -50;
+      ctx.font = `96px ${FONT}`; ctx.lineWidth = 8; ctx.strokeStyle = '#000';
+      ctx.strokeText(nm, x, 26); ctx.fillStyle = '#fff'; ctx.fillText(nm, x, 26);
+      ctx.font = `italic 30px ${FONT}`; ctx.lineWidth = 5; ctx.strokeText(ti.toUpperCase(), x + (left ? 6 : -6), 62); ctx.fillStyle = d.colors.accent; ctx.fillText(ti.toUpperCase(), x + (left ? 6 : -6), 62);
+      ctx.font = `22px ${FONT}`; ctx.fillStyle = '#ffd34d'; ctx.fillText(side === 0 ? 'JOGADOR 1' : (this.m.fighters[1].isHuman ? 'JOGADOR 2' : 'CPU'), x, -34);
+      ctx.restore();
+    }
+    drawSub(ctx, bh) {
+      const s = this.sub, a = Math.min(1, s.t / 8) * Math.min(1, (150 - s.t) / 15);
+      if (a <= 0) return;
+      const n = Math.min(s.text.length, Math.floor(s.t * 1.6));   // texto aparece como máquina de escrever
+      ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+      const y = SC.H - Math.max(bh, 40) - 22;
+      ctx.font = '600 30px system-ui, sans-serif';
+      const txt = '“' + s.text.slice(0, n) + (n < s.text.length ? '' : '”');
+      const w = ctx.measureText('“' + s.text + '”').width + 40;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(SC.W / 2 - w / 2, y - 62, w, 82);
+      ctx.font = `24px ${FONT}`; ctx.fillStyle = s.color; ctx.fillText(s.who.toUpperCase(), SC.W / 2, y - 34);
+      ctx.font = '600 30px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(txt, SC.W / 2, y + 2);
+      ctx.restore();
+    }
+    drawVS(ctx) {
+      const v = this.vs, t = v.t, [a, b] = this.m.fighters, W = SC.W, H = SC.H;
+      ctx.save();
+      if (v.style === 'split') {   // faixas laterais com as cores dos lutadores
+        const k = ease(Math.min(1, t / 14));
+        ctx.globalAlpha = 0.35; ctx.fillStyle = a.def.colors.ui; ctx.fillRect(0, 0, W * 0.5 * k, H);
+        ctx.fillStyle = b.def.colors.ui; ctx.fillRect(W - W * 0.5 * k, 0, W * 0.5 * k, H); ctx.globalAlpha = 1;
+      }
+      const s = 1 + Math.max(0, 1 - t / 10) * 1.5, al = Math.min(1, t / 6) * Math.min(1, (88 - t) / 10);
+      ctx.globalAlpha = Math.max(0, al); ctx.translate(W / 2, H * 0.42); ctx.scale(s, s);
+      ctx.textAlign = 'center'; ctx.font = `150px ${FONT}`; ctx.lineWidth = 12; ctx.strokeStyle = '#000';
+      ctx.strokeText('VS', 0, 50); const g = ctx.createLinearGradient(0, -60, 0, 50); g.addColorStop(0, '#fff3a0'); g.addColorStop(1, '#ff8a00');
+      ctx.fillStyle = g; ctx.fillText('VS', 0, 50);
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = Math.max(0, al); ctx.font = `46px ${FONT}`; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+      ctx.textAlign = 'left'; ctx.strokeText(this.name(a).toUpperCase(), 60, H - 96); ctx.fillStyle = a.def.colors.accent; ctx.fillText(this.name(a).toUpperCase(), 60, H - 96);
+      ctx.textAlign = 'right'; ctx.strokeText(this.name(b).toUpperCase(), W - 60, H - 96); ctx.fillStyle = b.boss ? '#e7a6ff' : b.def.colors.accent; ctx.fillText(this.name(b).toUpperCase(), W - 60, H - 96);
+      ctx.restore();
+    }
+
+    // pula a apresentação: lutadores em seus lugares, câmera de combate
+    skip() {
+      const m = this.m;
+      for (const f of m.fighters) { f.offstage = false; f.x = this.spots[f.side]; f.y = SC.GROUND; f.facing = f.side ? -1 : 1; f.trail = 0; f.history.length = 0; f.cinePose = {}; this.ready(f); }
+      m.spriteFx = []; m.fx.clear();
+      const T = m.combatCam(); Object.assign(m.cam, { x: T.x, y: T.y, zoom: T.z, rot: 0 });
+      this.i = this.shots.length;
+    }
+  }
+  SC.Presentation = Presentation;
+  SC.PresentationFX = FX;
+})(window.SC);

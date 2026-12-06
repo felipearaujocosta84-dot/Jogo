@@ -219,3 +219,7 @@ table.moves tr.sec td { background: rgba(255, 211, 77, .12); color: #ffd34d; fon
 @media (max-height: 420px) { .btn { padding: 1vh 2vw; } }
 
 body.paused #touch, body.paused #pauseBtn { display: none !important; }
+
+/* apresentação cinematográfica: esconde controles e pausa, mostra PULAR */
+#skipCine { position: fixed; right: max(2vw, env(safe-area-inset-right)); bottom: 3vh; z-index: 31; opacity: .85; }
+body.cine #touch, body.cine #pauseBtn { display: none !important; }
