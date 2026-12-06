@@ -223,3 +223,8 @@ body.paused #touch, body.paused #pauseBtn { display: none !important; }
 /* apresentação cinematográfica: esconde controles e pausa, mostra PULAR */
 #skipCine { position: fixed; right: max(2vw, env(safe-area-inset-right)); bottom: 3vh; z-index: 31; opacity: .85; }
 body.cine #touch, body.cine #pauseBtn { display: none !important; }
+
+/* vídeo de fundo do menu (atrás da interface, por cima do cenário) */
+#menuVideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; background: #000;
+  filter: brightness(.62) saturate(1.05); pointer-events: none; }
+#menuVideo.hidden { display: none; }

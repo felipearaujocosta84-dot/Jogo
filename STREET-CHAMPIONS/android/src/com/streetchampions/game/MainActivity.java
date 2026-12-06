@@ -15,7 +15,11 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 /* Abre o jogo (assets/www) num WebView em tela cheia e na horizontal.
    Os arquivos são servidos por uma origem https local, para que localStorage
@@ -54,7 +58,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                return serve(req.getUrl());
+                return serve(req.getUrl(), req.getRequestHeaders());
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -67,17 +71,47 @@ public class MainActivity extends Activity {
         else web.loadUrl("https://" + HOST + "/index.html");
     }
 
-    private WebResourceResponse serve(Uri uri) {
+    private WebResourceResponse serve(Uri uri, Map<String, String> headers) {
         if (!HOST.equals(uri.getHost())) return null;
         String path = uri.getPath();
         if (path == null || path.equals("/")) path = "/index.html";
         try {
             AssetManager am = getAssets();
+            if (path.endsWith(".mp4")) return serveMedia(am, path, headers);
             InputStream in = am.open("www" + path);
             return new WebResourceResponse(mime(path), mime(path).startsWith("text") || path.endsWith(".js") || path.endsWith(".json") ? "UTF-8" : null, in);
         } catch (Exception e) {
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
         }
+    }
+
+    /* Vídeo: o player do WebView pede pedaços do arquivo (Range) para tocar, repetir e pular; responde com 206. */
+    private WebResourceResponse serveMedia(AssetManager am, String path, Map<String, String> headers) throws IOException {
+        long total = am.openFd("www" + path).getLength();   // mp4 fica sem compressão no APK (aapt -0 mp4)
+        long start = 0, end = total - 1;
+        String range = null;
+        if (headers != null) for (Map.Entry<String, String> e : headers.entrySet()) if ("range".equalsIgnoreCase(e.getKey())) range = e.getValue();
+        if (range != null && range.startsWith("bytes=")) {
+            String[] r = range.substring(6).split("-", -1);
+            try {
+                if (r[0].length() > 0) start = Long.parseLong(r[0].trim());
+                if (r.length > 1 && r[1].trim().length() > 0) end = Math.min(total - 1, Long.parseLong(r[1].trim()));
+            } catch (NumberFormatException ignored) { start = 0; end = total - 1; }
+        }
+        InputStream in = am.open("www" + path);
+        long skip = start; while (skip > 0) { long k = in.skip(skip); if (k <= 0) break; skip -= k; }
+        final long len = end - start + 1;
+        InputStream body = new FilterInputStream(in) {
+            long left = len;
+            @Override public int read() throws IOException { if (left <= 0) return -1; int b = super.read(); if (b >= 0) left--; return b; }
+            @Override public int read(byte[] b, int off, int n) throws IOException {
+                if (left <= 0) return -1; int k = super.read(b, off, (int) Math.min(n, left)); if (k > 0) left -= k; return k; }
+        };
+        Map<String, String> h = new HashMap<>();
+        h.put("Accept-Ranges", "bytes");
+        h.put("Content-Length", String.valueOf(len));
+        if (range != null) h.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
+        return new WebResourceResponse("video/mp4", null, range != null ? 206 : 200, range != null ? "Partial Content" : "OK", h, body);
     }
 
     private static String mime(String p) {
@@ -92,6 +126,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".mp3")) return "audio/mpeg";
         if (p.endsWith(".ogg")) return "audio/ogg";
         if (p.endsWith(".wav")) return "audio/wav";
+        if (p.endsWith(".mp4")) return "video/mp4";
         return "application/octet-stream";
     }
 

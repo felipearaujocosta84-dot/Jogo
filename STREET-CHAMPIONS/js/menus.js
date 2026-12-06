@@ -178,6 +178,44 @@
     ctx.restore();
   }
 
+  // ================= VÍDEO DE FUNDO DO MENU =================
+  // assets/interface/menu.mp4 toca em loop atrás da tela de título e do menu principal. O som do vídeo substitui a
+  // música do menu (volume = "Música" nas configurações); antes do primeiro toque o navegador só deixa tocar sem som.
+  const MV = SC.MenuVideo = {
+    v: null, on: false, failed: false, src: 'assets/interface/menu.mp4',
+    enabled() { return SC.Save.settings.menuVideo !== false && !this.failed; },
+    make() {
+      if (this.v) return this.v;
+      const v = this.v = document.createElement('video');
+      v.id = 'menuVideo'; v.src = this.src; v.loop = true; v.preload = 'auto'; v.muted = true;
+      v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disablePictureInPicture = true;
+      v.addEventListener('error', () => { this.failed = true; this.hide(); });
+      $('#stage').insertBefore(v, $('#ui'));
+      return v;
+    },
+    volume() { if (this.v) { const m = SC.Save.settings.music; this.v.volume = SC.clamp(m, 0, 1); this.v.muted = !SC.Audio.unlocked || m <= 0; } },
+    audible() { return this.on && this.v && !this.v.muted; },
+    show() {
+      if (!this.enabled()) { this.hide(); return; }
+      const v = this.make(); this.on = true; v.classList.remove('hidden'); this.volume();
+      // o som do vídeo substitui a música do menu
+      if (this.audible() && !SC.Audio.videoMusic) { SC.Audio.stopMusic(); SC.Audio.musicName = 'menu'; SC.Audio.videoMusic = true; }
+      const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); });
+    },
+    hide() {
+      if (this.v) { this.v.pause(); this.v.classList.add('hidden'); }
+      const was = this.on; this.on = false;
+      // o vídeo estava no lugar da música do menu: volta a música normal (a próxima tela pode trocar)
+      if (was && SC.Audio.videoMusic) { SC.Audio.videoMusic = false; SC.Audio.musicName = null; SC.Audio.playMusic('menu'); }
+    },
+    // primeiro toque / mudança de volume: liga o som do vídeo e cala a música do menu
+    refresh() {
+      if (!this.on) return;
+      this.volume();
+      if (SC.Audio.musicName === 'menu' || SC.Audio.videoMusic) { SC.Audio.musicName = null; SC.Audio.playMusic('menu'); }
+    },
+  };
+
   // ================= MENUS =================
   const M = SC.Menus = {
     preview: null, stack: [],
@@ -186,6 +224,7 @@
       this.preview = null;
       const ui = $('#ui'); ui.innerHTML = ''; ui.className = '';
       const s = el('div', 'screen ' + cls, html); ui.appendChild(s);
+      if (cls === 'title' || cls === 'main') MV.show(); else MV.hide();
       requestAnimationFrame(() => { const b = s.querySelector('.menu-list button, button.primary'); if (b && !SC.Input.isTouchDevice()) b.focus(); });
       return s;
     },
@@ -207,7 +246,7 @@
       const ta = s.querySelector('.title-art');
       SC.FIGHTERS.forEach((d, i) => { const a = art(d, i < 3); a.style.setProperty('--i', i); ta.appendChild(a); });
       s.onclick = () => {
-        SC.Audio.unlock(); SC.Audio.sfx('select');
+        SC.Audio.unlock(); SC.Audio.sfx('select'); MV.volume();
         M.goFullscreen();
         if (!SC.Save.progress.introSeen) {
           SC.Save.progress.introSeen = true; SC.Save.save();
@@ -631,12 +670,13 @@
         opts.forEach(([val, n]) => { const b = el('button', 'segb' + (S[key] === val ? ' on' : ''), n); b.onclick = () => { S[key] = val; seg.querySelectorAll('.segb').forEach((x) => x.classList.toggle('on', x === b)); SC.Audio.sfx('menuMove'); if (after) after(); SC.Save.save(); }; seg.appendChild(b); });
         row.appendChild(seg); g.appendChild(row);
       };
-      range('music', 'Música', 0, 1, 0.05, () => SC.Audio.applyVolumes());
+      range('music', 'Música', 0, 1, 0.05, () => { SC.Audio.applyVolumes(); MV.volume(); });
       range('sfx', 'Efeitos sonoros', 0, 1, 0.05, () => { SC.Audio.applyVolumes(); SC.Audio.sfx('punch'); });
       range('voice', 'Vozes e narrador', 0, 1, 0.05, () => SC.Audio.applyVolumes());
       choice('announcer', 'Narrador', [[true, 'Ligado'], [false, 'Desligado']]);
       choice('charVoices', 'Falas dos lutadores', [[true, 'Voz + legenda'], [false, 'Só legenda']]);
       if (!inGame) {
+        choice('menuVideo', 'Vídeo no menu', [[true, 'Ligado'], [false, 'Desligado']]);
         choice('presentations', 'Apresentação dos lutadores', [['full', 'Completa'], ['short', 'Curta'], ['off', 'Desligada']]);
         choice('difficulty', 'Dificuldade da CPU', Object.entries(DIFF));
         choice('roundTime', 'Tempo do round', [[60, '60s'], [99, '99s'], [150, '150s']]);

@@ -23,7 +23,7 @@ javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -classpath "$JAR" -d "$O
   src/com/streetchampions/game/*.java "$OUT"/gen/com/streetchampions/game/R.java
 dalvik-exchange --dex --min-sdk-version=23 --output="$OUT/classes.dex" "$OUT/classes"
 # 4) empacota
-"$BT/aapt" package -f -M AndroidManifest.xml -S res -A "$OUT/assets" -I "$JAR" -F "$OUT/unsigned.apk" -0 png -0 jpg
+"$BT/aapt" package -f -M AndroidManifest.xml -S res -A "$OUT/assets" -I "$JAR" -F "$OUT/unsigned.apk" -0 png -0 jpg -0 mp4
 (cd "$OUT" && "$BT/aapt" add unsigned.apk classes.dex >/dev/null)
 "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 # 5) assina (mesma chave sempre, para permitir atualizar o app instalado)

@@ -131,6 +131,14 @@ caixa de colisão do corpo baseada na largura real do personagem (sem atravessar
 punho/pé/espada desenhado**, buffer de comandos (~8 quadros, inclusive durante o congelamento do impacto) para combos,
 contador de golpes com multiplicador de dano.
 
+## Vídeo do menu
+
+`assets/interface/menu.mp4` (H.264 + AAC, 40 s, sem a tela final do TikTok) toca em loop atrás da tela de título e do menu
+principal. O som do vídeo substitui a música do menu e segue o volume de "Música"; antes do primeiro toque ele toca mudo
+(regra dos navegadores). Pode ser desligado em Configurações → "Vídeo no menu". Para trocar, substitua o arquivo. No APK o
+vídeo fica sem compressão e é servido com suporte a `Range` (necessário para o player do WebView repetir o vídeo).
+O vídeo usa cenas de filmes de terceiros: serve para uso pessoal; para publicar o jogo, troque por um vídeo próprio.
+
 ## Áudio
 Todos os sons e músicas são sintetizados em tempo real (não há arquivos de áudio no projeto). Para usar arquivos reais, preencha
 `SC.AUDIO_FILES` em `js/audio.js` (ex.: `punch: 'assets/sounds/punch.mp3'`, `'music:city': 'assets/music/city.mp3'`).

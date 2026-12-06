@@ -217,6 +217,9 @@
       if (this.musicName === name) return;
       this.stopMusic();
       this.musicName = name;
+      // no menu com vídeo de fundo, o som do vídeo faz o papel da música
+      this.videoMusic = name === 'menu' && !!(SC.MenuVideo && SC.MenuVideo.audible());
+      if (this.videoMusic) return;
       if (!this.ctx) return;
       if (this.buffers['music:' + name]) {
         const s = this.ctx.createBufferSource(); s.buffer = this.buffers['music:' + name]; s.loop = true;
