@@ -1,0 +1,319 @@
+{
+ "fonte": "moves_sheet.png",
+ "painel": [
+  1024,
+  0
+ ],
+ "ampliacao": 2,
+ "nota": "poses = referência (traço/resolução diferentes dos quadros do jogo); fx = efeitos usados no jogo",
+ "categorias": {
+  "combate": [
+   {
+    "nome": "guarda1",
+    "tipo": "pose",
+    "caixa": [
+     4,
+     210,
+     75,
+     306
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda2",
+    "tipo": "pose",
+    "caixa": [
+     75,
+     212,
+     137,
+     306
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "postura",
+    "tipo": "pose",
+    "caixa": [
+     324,
+     72,
+     381,
+     166
+    ],
+    "uso": "referência"
+   }
+  ],
+  "combate_celula": [
+   140,
+   188
+  ],
+  "socos": [
+   {
+    "nome": "soco_fogo",
+    "tipo": "pose",
+    "caixa": [
+     139,
+     208,
+     194,
+     306
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "cruzado",
+    "tipo": "pose",
+    "caixa": [
+     193,
+     208,
+     260,
+     306
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "direto1",
+    "tipo": "pose",
+    "caixa": [
+     2,
+     306,
+     81,
+     404
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "direto2",
+    "tipo": "pose",
+    "caixa": [
+     80,
+     306,
+     159,
+     404
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "gancho",
+    "tipo": "pose",
+    "caixa": [
+     380,
+     68,
+     441,
+     166
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "soco_explosao",
+    "tipo": "pose",
+    "caixa": [
+     283,
+     306,
+     331,
+     406
+    ],
+    "uso": "referência"
+   }
+  ],
+  "socos_celula": [
+   160,
+   204
+  ],
+  "chutes": [
+   {
+    "nome": "chute_alto",
+    "tipo": "pose",
+    "caixa": [
+     261,
+     204,
+     326,
+     306
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chute_frontal",
+    "tipo": "pose",
+    "caixa": [
+     164,
+     306,
+     223,
+     404
+    ],
+    "uso": "referência"
+   }
+  ],
+  "chutes_celula": [
+   132,
+   202
+  ],
+  "aereos": [
+   {
+    "nome": "voadora",
+    "tipo": "pose",
+    "caixa": [
+     326,
+     204,
+     384,
+     302
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chute_saltando",
+    "tipo": "pose",
+    "caixa": [
+     439,
+     48,
+     509,
+     126
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "giro_aereo",
+    "tipo": "pose",
+    "caixa": [
+     439,
+     166,
+     505,
+     226
+    ],
+    "uso": "referência"
+   }
+  ],
+  "aereos_celula": [
+   142,
+   190
+  ],
+  "defesa": [],
+  "esquivas": [
+   {
+    "nome": "rolamento",
+    "tipo": "pose",
+    "caixa": [
+     451,
+     126,
+     501,
+     166
+    ],
+    "uso": "referência"
+   }
+  ],
+  "esquivas_celula": [
+   96,
+   76
+  ],
+  "especiais": [
+   {
+    "nome": "roda_fogo",
+    "tipo": "pose",
+    "caixa": [
+     395,
+     302,
+     507,
+     389
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "aura_fogo",
+    "tipo": "pose",
+    "caixa": [
+     415,
+     389,
+     507,
+     505
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "fireWall",
+    "tipo": "fx",
+    "caixa": [
+     287,
+     411,
+     415,
+     503
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "especiais_celula": [
+   264,
+   232
+  ],
+  "projeteis": [
+   {
+    "nome": "fireArc",
+    "tipo": "fx",
+    "caixa": [
+     392,
+     195,
+     430,
+     283
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "fireArc2",
+    "tipo": "fx",
+    "caixa": [
+     232,
+     310,
+     274,
+     389
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "projeteis_celula": [
+   92,
+   182
+  ],
+  "impactos": [
+   {
+    "nome": "aterrissagem",
+    "tipo": "pose",
+    "caixa": [
+     431,
+     221,
+     505,
+     302
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "fireBlast",
+    "tipo": "fx",
+    "caixa": [
+     330,
+     310,
+     383,
+     405
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "impactos_celula": [
+   146,
+   188
+  ],
+  "finalizacoes": [
+   {
+    "nome": "fireEruption",
+    "tipo": "fx",
+    "caixa": [
+     5,
+     406,
+     168,
+     506
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "finalizacoes_celula": [
+   332,
+   204
+  ]
+ }
+}

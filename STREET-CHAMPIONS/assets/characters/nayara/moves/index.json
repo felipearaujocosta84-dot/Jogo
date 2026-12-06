@@ -1,0 +1,286 @@
+{
+ "fonte": "moves_sheet.png",
+ "painel": [
+  512,
+  0
+ ],
+ "ampliacao": 2,
+ "nota": "poses = referência (traço/resolução diferentes dos quadros do jogo); fx = efeitos usados no jogo",
+ "categorias": {
+  "combate": [
+   {
+    "nome": "guarda1",
+    "tipo": "pose",
+    "caixa": [
+     320,
+     100,
+     389,
+     214
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda2",
+    "tipo": "pose",
+    "caixa": [
+     4,
+     216,
+     86,
+     309
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda3",
+    "tipo": "pose",
+    "caixa": [
+     428,
+     216,
+     507,
+     309
+    ],
+    "uso": "referência"
+   }
+  ],
+  "combate_celula": [
+   170,
+   224
+  ],
+  "socos": [
+   {
+    "nome": "soco_gelo",
+    "tipo": "pose",
+    "caixa": [
+     388,
+     98,
+     446,
+     214
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "direto1",
+    "tipo": "pose",
+    "caixa": [
+     216,
+     216,
+     281,
+     309
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "direto2",
+    "tipo": "pose",
+    "caixa": [
+     280,
+     216,
+     346,
+     309
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "soco_baixo",
+    "tipo": "pose",
+    "caixa": [
+     8,
+     314,
+     98,
+     406
+    ],
+    "uso": "referência"
+   }
+  ],
+  "socos_celula": [
+   188,
+   232
+  ],
+  "chutes": [
+   {
+    "nome": "chute_gelo",
+    "tipo": "pose",
+    "caixa": [
+     344,
+     214,
+     433,
+     309
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "avanco_chute",
+    "tipo": "pose",
+    "caixa": [
+     84,
+     216,
+     151,
+     309
+    ],
+    "uso": "referência"
+   }
+  ],
+  "chutes_celula": [
+   182,
+   186
+  ],
+  "aereos": [
+   {
+    "nome": "salto",
+    "tipo": "pose",
+    "caixa": [
+     445,
+     118,
+     509,
+     214
+    ],
+    "uso": "referência"
+   }
+  ],
+  "aereos_celula": [
+   130,
+   196
+  ],
+  "defesa": [],
+  "esquivas": [
+   {
+    "nome": "passo_lateral",
+    "tipo": "pose",
+    "caixa": [
+     150,
+     216,
+     215,
+     309
+    ],
+    "uso": "referência"
+   }
+  ],
+  "esquivas_celula": [
+   130,
+   178
+  ],
+  "especiais": [
+   {
+    "nome": "lanca_gelo",
+    "tipo": "pose",
+    "caixa": [
+     96,
+     312,
+     186,
+     406
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "corte_gelo",
+    "tipo": "pose",
+    "caixa": [
+     194,
+     310,
+     273,
+     406
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "iceCrystals",
+    "tipo": "fx",
+    "caixa": [
+     12,
+     405,
+     145,
+     504
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "especiais_celula": [
+   274,
+   204
+  ],
+  "projeteis": [
+   {
+    "nome": "iceComet",
+    "tipo": "fx",
+    "caixa": [
+     390,
+     37,
+     500,
+     108
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "iceCrescent",
+    "tipo": "fx",
+    "caixa": [
+     265,
+     312,
+     340,
+     402
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "projeteis_celula": [
+   228,
+   188
+  ],
+  "impactos": [
+   {
+    "nome": "snowflake",
+    "tipo": "fx",
+    "caixa": [
+     312,
+     409,
+     353,
+     455
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "iceSpikes",
+    "tipo": "fx",
+    "caixa": [
+     258,
+     456,
+     366,
+     505
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "impactos_celula": [
+   224,
+   100
+  ],
+  "finalizacoes": [
+   {
+    "nome": "iceBlock",
+    "tipo": "fx",
+    "caixa": [
+     365,
+     305,
+     505,
+     405
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "iceDragon",
+    "tipo": "fx",
+    "caixa": [
+     374,
+     408,
+     501,
+     505
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "finalizacoes_celula": [
+   288,
+   206
+  ]
+ }
+}

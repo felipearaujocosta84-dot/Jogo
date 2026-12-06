@@ -1,0 +1,297 @@
+{
+ "fonte": "moves_sheet.png",
+ "painel": [
+  512,
+  512
+ ],
+ "ampliacao": 2,
+ "nota": "poses = referência (traço/resolução diferentes dos quadros do jogo); fx = efeitos usados no jogo",
+ "categorias": {
+  "combate": [
+   {
+    "nome": "guarda1",
+    "tipo": "pose",
+    "caixa": [
+     5,
+     244,
+     66,
+     341
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "postura1",
+    "tipo": "pose",
+    "caixa": [
+     187,
+     432,
+     251,
+     506
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "postura2",
+    "tipo": "pose",
+    "caixa": [
+     249,
+     432,
+     309,
+     506
+    ],
+    "uso": "referência"
+   }
+  ],
+  "combate_celula": [
+   132,
+   192
+  ],
+  "socos": [
+   {
+    "nome": "corte_baixo",
+    "tipo": "pose",
+    "caixa": [
+     65,
+     244,
+     135,
+     341
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "corte1",
+    "tipo": "pose",
+    "caixa": [
+     134,
+     249,
+     216,
+     343
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "corte2",
+    "tipo": "pose",
+    "caixa": [
+     215,
+     249,
+     283,
+     343
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "corte_largo",
+    "tipo": "pose",
+    "caixa": [
+     4,
+     339,
+     113,
+     427
+    ],
+    "uso": "referência"
+   }
+  ],
+  "socos_celula": [
+   218,
+   184
+  ],
+  "chutes": [
+   {
+    "nome": "golpe_giro",
+    "tipo": "pose",
+    "caixa": [
+     124,
+     341,
+     201,
+     429
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "golpe_alto",
+    "tipo": "pose",
+    "caixa": [
+     199,
+     341,
+     257,
+     429
+    ],
+    "uso": "referência"
+   }
+  ],
+  "chutes_celula": [
+   162,
+   172
+  ],
+  "aereos": [
+   {
+    "nome": "salto_corte",
+    "tipo": "pose",
+    "caixa": [
+     421,
+     26,
+     509,
+     121
+    ],
+    "uso": "referência"
+   }
+  ],
+  "aereos_celula": [
+   180,
+   194
+  ],
+  "defesa": [],
+  "esquivas": [
+   {
+    "nome": "investida",
+    "tipo": "pose",
+    "caixa": [
+     9,
+     429,
+     76,
+     504
+    ],
+    "uso": "referência"
+   }
+  ],
+  "esquivas_celula": [
+   142,
+   144
+  ],
+  "especiais": [
+   {
+    "nome": "ataque_espada",
+    "tipo": "pose",
+    "caixa": [
+     336,
+     53,
+     396,
+     149
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chama_jade",
+    "tipo": "pose",
+    "caixa": [
+     429,
+     146,
+     509,
+     239
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "aura_jade",
+    "tipo": "pose",
+    "caixa": [
+     269,
+     342,
+     384,
+     431
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "jadeStream",
+    "tipo": "fx",
+    "caixa": [
+     355,
+     147,
+     430,
+     195
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "especiais_celula": [
+   236,
+   192
+  ],
+  "projeteis": [
+   {
+    "nome": "jadeCrescent",
+    "tipo": "fx",
+    "caixa": [
+     272,
+     250,
+     357,
+     340
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "jadeWave",
+    "tipo": "fx",
+    "caixa": [
+     75,
+     430,
+     185,
+     504
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "projeteis_celula": [
+   224,
+   176
+  ],
+  "impactos": [
+   {
+    "nome": "steelSlash",
+    "tipo": "fx",
+    "caixa": [
+     353,
+     13,
+     410,
+     58
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "jadeSpike",
+    "tipo": "fx",
+    "caixa": [
+     321,
+     433,
+     372,
+     506
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "impactos_celula": [
+   110,
+   152
+  ],
+  "finalizacoes": [
+   {
+    "nome": "fera_sombria",
+    "tipo": "pose",
+    "caixa": [
+     406,
+     424,
+     506,
+     506
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "jadeDragon",
+    "tipo": "fx",
+    "caixa": [
+     372,
+     240,
+     507,
+     330
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "finalizacoes_celula": [
+   278,
+   186
+  ]
+ }
+}

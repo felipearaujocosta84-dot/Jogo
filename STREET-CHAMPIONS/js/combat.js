@@ -158,7 +158,8 @@
         case 'projectile':
           if (t === s) {
             const p = sp.proj;
-            m.projectiles.push({ owner: f, x: f.x + f.facing * 70, y: handY, vx: f.facing * p.speed, vy: 0, r: p.r, style: p.style, color: p.color, sprite: p.sprite, rig: f.rig,
+            const ms = !p.sprite && SC.MoveFX ? SC.MoveFX.projSprite(f) : null;   // projétil desenhado da folha de movimentos
+            m.projectiles.push({ owner: f, x: f.x + f.facing * 70, y: handY, vx: f.facing * p.speed, vy: 0, r: p.r, style: ms ? 'sprite' : p.style, color: p.color, sprite: p.sprite || ms, spriteScale: ms ? 0.42 : null, rig: f.rig,
               move: sp, hits: p.hits || 1, hitCount: 0, lastHit: -99, life: 220, bounce: p.bounce, freeze: p.freeze, t: 0 });
             SC.Audio.sfx(sp.sfx || 'energy'); m.fx.energyBurst(f.x + f.facing * 70, handY, p.color, 10, 6);
           }
@@ -325,6 +326,7 @@
       if (mv.hitSprite) Combat.spriteFx(m, att, mv.hitSprite, vic.x, SC.GROUND + 4, { life: 30, anchor: 'bottom', scale: 0.8 });
       const power = mv.special ? 2 : mv.heavy ? 1.5 : 0.9;
       m.fx.hitSpark(px, py, dir, power, mv.color || (mv.kind === 'kick' ? '#fff0a0' : '#ffe27a'));
+      if (SC.MoveFX) SC.MoveFX.onHit(att, vic, mv, m, px, py, !!launch || air, ko);
       m.fx.addShake(mv.special ? 9 : mv.heavy ? 6 : 2.5);
       if (ko) { m.fx.screenFlash('#fff', 0.9); }
       SC.Audio.sfx(mv.special || mv.grab ? 'heavy' : mv.heavy ? 'heavy' : mv.kind === 'kick' ? 'kick' : 'punch', { pitch: 0.9 + Math.random() * 0.2 });
@@ -357,6 +359,7 @@
       Combat.updateProjectiles(m);
       Combat.updateHazards(m);
       Combat.updateSpriteFx(m);
+      if (SC.MoveFX) SC.MoveFX.update(m);
       // atordoamento depois do hitstun
       for (const f of m.fighters) {
         if (f.pendingDizzy && f.state !== 'hit' && f.state !== 'airHit') {
@@ -477,7 +480,7 @@
         ctx.fillStyle = g;
         if (p.style === 'sprite' && p.rig && p.rig.data.effects[p.sprite]) {
           ctx.restore(); ctx.save(); ctx.translate(p.x, p.y);
-          p.rig.drawEffect(ctx, p.sprite, 0, 0, p.sprite === 'wave' ? 0.9 : 1, Math.sign(p.vx) || 1, 1, p.sprite === 'rock' ? t * 0.15 * Math.sign(p.vx) : 0);
+          p.rig.drawEffect(ctx, p.sprite, 0, 0, p.spriteScale || (p.sprite === 'wave' ? 0.9 : 1), Math.sign(p.vx) || 1, 1, p.sprite === 'rock' ? t * 0.15 * Math.sign(p.vx) : 0);
         } else if (p.style === 'shadow') {
           ctx.globalCompositeOperation = 'source-over';
           for (let i = 0; i < 6; i++) { const a = t * 0.3 + i; ctx.globalAlpha = 0.5; ctx.fillStyle = i % 2 ? '#2a0b4d' : p.color; ctx.beginPath(); ctx.arc(Math.cos(a) * p.r * 0.5 - Math.sign(p.vx) * i * 6, Math.sin(a) * p.r * 0.4, p.r * (0.9 - i * 0.1), 0, Math.PI * 2); ctx.fill(); }

@@ -1,0 +1,308 @@
+{
+ "fonte": "moves_sheet.png",
+ "painel": [
+  0,
+  0
+ ],
+ "ampliacao": 2,
+ "nota": "poses = referência (traço/resolução diferentes dos quadros do jogo); fx = efeitos usados no jogo",
+ "categorias": {
+  "combate": [
+   {
+    "nome": "guarda1",
+    "tipo": "pose",
+    "caixa": [
+     12,
+     212,
+     78,
+     303
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda2",
+    "tipo": "pose",
+    "caixa": [
+     84,
+     214,
+     153,
+     303
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda3",
+    "tipo": "pose",
+    "caixa": [
+     440,
+     216,
+     506,
+     303
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda4",
+    "tipo": "pose",
+    "caixa": [
+     12,
+     305,
+     79,
+     396
+    ],
+    "uso": "referência"
+   }
+  ],
+  "combate_celula": [
+   146,
+   184
+  ],
+  "socos": [
+   {
+    "nome": "soco_preparo",
+    "tipo": "pose",
+    "caixa": [
+     170,
+     215,
+     229,
+     303
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "jab",
+    "tipo": "pose",
+    "caixa": [
+     229,
+     215,
+     283,
+     303
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "direto",
+    "tipo": "pose",
+    "caixa": [
+     284,
+     213,
+     346,
+     303
+    ],
+    "uso": "referência"
+   }
+  ],
+  "socos_celula": [
+   130,
+   188
+  ],
+  "chutes": [
+   {
+    "nome": "chute_alto",
+    "tipo": "pose",
+    "caixa": [
+     347,
+     216,
+     443,
+     301
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chute_frontal",
+    "tipo": "pose",
+    "caixa": [
+     237,
+     305,
+     320,
+     401
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chute_lateral",
+    "tipo": "pose",
+    "caixa": [
+     319,
+     306,
+     413,
+     399
+    ],
+    "uso": "referência"
+   }
+  ],
+  "chutes_celula": [
+   200,
+   192
+  ],
+  "aereos": [],
+  "defesa": [
+   {
+    "nome": "guarda_fechada",
+    "tipo": "pose",
+    "caixa": [
+     84,
+     312,
+     151,
+     398
+    ],
+    "uso": "referência"
+   }
+  ],
+  "defesa_celula": [
+   142,
+   166
+  ],
+  "esquivas": [
+   {
+    "nome": "avanco_sombrio",
+    "tipo": "pose",
+    "caixa": [
+     428,
+     145,
+     506,
+     208
+    ],
+    "uso": "referência"
+   }
+  ],
+  "esquivas_celula": [
+   158,
+   128
+  ],
+  "especiais": [
+   {
+    "nome": "forma_sombria1",
+    "tipo": "pose",
+    "caixa": [
+     306,
+     20,
+     372,
+     150
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "forma_sombria2",
+    "tipo": "pose",
+    "caixa": [
+     380,
+     22,
+     444,
+     143
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "forma_sombria3",
+    "tipo": "pose",
+    "caixa": [
+     449,
+     38,
+     507,
+     146
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "shadowClone",
+    "tipo": "fx",
+    "caixa": [
+     380,
+     25,
+     442,
+     142
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "especiais_celula": [
+   140,
+   268
+  ],
+  "projeteis": [
+   {
+    "nome": "shadowSlash",
+    "tipo": "fx",
+    "caixa": [
+     152,
+     310,
+     230,
+     393
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "shadowCrescent",
+    "tipo": "fx",
+    "caixa": [
+     412,
+     307,
+     512,
+     400
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "projeteis_celula": [
+   202,
+   188
+  ],
+  "impactos": [
+   {
+    "nome": "shadowRing",
+    "tipo": "fx",
+    "caixa": [
+     162,
+     407,
+     301,
+     474
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "shadowDebris",
+    "tipo": "fx",
+    "caixa": [
+     163,
+     470,
+     277,
+     506
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "impactos_celula": [
+   284,
+   140
+  ],
+  "finalizacoes": [
+   {
+    "nome": "shadowVortex",
+    "tipo": "fx",
+    "caixa": [
+     6,
+     402,
+     151,
+     505
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "shadowBurst",
+    "tipo": "fx",
+    "caixa": [
+     287,
+     402,
+     507,
+     506
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "finalizacoes_celula": [
+   446,
+   210
+  ]
+ }
+}

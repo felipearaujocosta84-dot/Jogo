@@ -25,7 +25,7 @@
         act: { f: ['jab0', 'jab1', 'jab0', 'jab1', 'guard', 'jab1'], fps: 9 }, sig: { f: ['kick', 'guard'], fps: 2.2 } },
       quote: 'Você nem viu de onde veio o golpe.',
       specials: {
-        neutral: { name: 'Onda Sombria', desc: 'Dispara uma esfera de energia sombria.', cost: 25, type: 'projectile', anim: 'cast',
+        neutral: { name: 'Onda Sombria', desc: 'Dispara uma onda crescente de energia sombria.', cost: 25, type: 'projectile', anim: 'cast',
           startup: 12, active: 2, recovery: 22, dmg: 62, proj: { style: 'shadow', speed: 10, r: 24, color: '#9b6bff', y: 0.62 }, sfx: 'energy' },
         forward: { name: 'Punho das Sombras', desc: 'Avança com uma sequência rápida de socos envoltos em sombra.', cost: 30, type: 'dash', anim: 'dash',
           startup: 8, active: 26, recovery: 18, dmg: 30, speed: 8, hits: 5, hitEvery: 5, launch: { vx: 8, vy: -8 }, color: '#9b6bff', sfx: 'whooshHeavy' },
@@ -255,6 +255,8 @@
   };
 
   const GRAV = 0.82;
+  const SOFT = new Set(['idle', 'walk', 'run', 'crouch', 'block', 'crouchBlock', 'land', 'getup', 'victory', 'defeat_kneel', 'intro_idle', 'jump']);
+  const XF = 6;
   const AIR_STATES = ['jump', 'airHit'];
 
   class Fighter {
@@ -416,8 +418,15 @@
       if (this.history.length > 5 || (this.trail <= 0 && this.history.length && this.frame % 2 === 0)) this.history.pop();
 
       // pose
+      const prevFr = this.pose.fr, prevSt = this._drawSt;
+      const old = prevFr ? Object.assign({}, this.pose) : null;
       const tgt = SC.Anim.targetPose(this);
       SC.Anim.blend(this.pose, tgt, SC.Anim.rateFor(this.state));
+      // transição entre animações: ao trocar de estado (ex.: golpe → guarda, pouso → parado), o quadro anterior
+      // some em ~6 quadros por cima do novo, em vez de um corte seco. Golpes, dano e quedas continuam instantâneos.
+      if (this.xfade > 0) this.xfade--;
+      if (old && prevSt && prevSt !== this.state && this.pose.fr !== prevFr && SOFT.has(this.state)) { this.xfadePose = old; this.xfade = XF; }
+      this._drawSt = this.state;
     }
 
     neutral(m, opp, slow) {
@@ -517,6 +526,7 @@
         ctx.restore();
       }
       const P = this.pose;
+      if (this.xfade > 0 && this.xfadePose) this.rig.draw(ctx, this.x, this.y, this.facing, this.xfadePose, this.layer, 0.6 * this.xfade / XF);
       this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer);
       if (this.frozen > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, 'energy', 0.35);
       if (this.flash > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, this.flashLayer, Math.min(1, this.flash));

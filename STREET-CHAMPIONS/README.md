@@ -131,6 +131,29 @@ caixa de colisão do corpo baseada na largura real do personagem (sem atravessar
 punho/pé/espada desenhado**, buffer de comandos (~8 quadros, inclusive durante o congelamento do impacto) para combos,
 contador de golpes com multiplicador de dano.
 
+## Conjuntos de movimentos (folha de movimentos)
+
+A folha `tools/source/moves_sheet.png` (6 painéis: Kairo, Nayara, Ragnar, Vex, Akuma, Golem) foi separada por personagem e
+categoria — **combate, socos, chutes, ataques aéreos, defesa, esquivas, especiais, projéteis, impactos e finalizações**.
+Recortes em `tools/moves_config.json`.
+
+- **Efeitos → no jogo.** 37 efeitos (cortes de sombra, gelo, fogo, raios, ondas de jade, rochas e magma) entram no
+  `effects.png` de cada lutador (guardados em 2x e ampliados no desenho, para economizar memória no Android) e são
+  sincronizados pelos golpes em `js/movefx.js`: rastro no quadro ativo dos golpes fortes, efeito no ponto do acerto,
+  efeito no chão quando o rival é lançado, aura ao iniciar especial, saída do projétil, imagem residual nas investidas,
+  e efeitos de abertura e de golpe final nas finalizações. O Kairo, que não tinha projétil desenhado, ganhou a onda crescente.
+- **Poses → referência.** As poses dessa folha têm ~90 px de altura (os quadros do jogo têm 160–460 px) e o traço é
+  diferente (rosto, cabelo, roupa e, no Golem, o corpo inteiro): usá-las como quadros trocaria a aparência dos lutadores.
+  Ficam separadas e alinhadas pelos pés em `assets/characters/<id>/moves/<categoria>.png` + `index.json`
+  (`python3 tools/build_moves.py`), como guia para desenhar os quadros que faltam. Não vão para o APK.
+- **Vagas de quadros.** Cada animação tem uma quantidade ideal de quadros; o que falta vira uma vaga com nome fixo
+  `<animação>@<n>` (ex.: `HK@2` = 3º quadro do chute forte, `dodge@0` = 1º quadro da esquiva). Cadastre o recorte com esse
+  nome em `tools/sprites_config.json`, rode `python3 tools/build_sprites.py`, e o jogo passa a usá-lo naquela posição, sem
+  mexer no código. A lista completa do que existe e do que falta está em **`docs/MOVIMENTOS.md`**
+  (`node tools/moves_report.cjs` com o jogo servido em `localhost:8765`).
+- **Transições.** Ao trocar de animação (golpe → guarda, pouso → parado, levantar → guarda etc.) o quadro anterior some em
+  6 quadros por cima do novo, em vez de um corte seco; golpes, dano e quedas continuam instantâneos.
+
 ## Vídeo do menu
 
 `assets/interface/menu.mp4` (H.264, 40 s, sem a tela final do TikTok) toca em loop, **sem som**, atrás da tela de título e

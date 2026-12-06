@@ -146,9 +146,28 @@ for cid, c in CFG.items():
                 eimgs[n] = resize(e, k)
             else:
                 eimgs[n] = resize(crop(a, r, keep=0.02), k)
+    # efeitos da folha de movimentos (tools/moves_config.json): guardados em 2x do tamanho da folha e ampliados no
+    # desenho ('u'), para o atlas continuar leve na memória do Android
+    MC = json.load(open(os.path.join(ROOT, 'tools/moves_config.json')))
+    up, cats = {}, {}
+    if cid in MC['chars']:
+        if not c.get('effects'): eimgs = {}
+        ms = np.array(Image.open(os.path.join(ROOT, 'tools/source', MC['sheet'])).convert('RGBA'))
+        ch = MC['chars'][cid]; px, py = MC['panels'][cid]
+        for n, (cat, b) in ch['fx'].items():
+            e = ms[b[1] + py:b[3] + py, b[0] + px:b[2] + px].astype(float)
+            al = np.clip((e[..., 3] - 70) * 255 / 185, 0, 255); m = al > 30
+            lab, nl = ndimage.label(ndimage.binary_dilation(m, iterations=2))
+            if nl > 1:
+                sz = ndimage.sum(m, lab, range(1, nl + 1)); al[~np.isin(lab, 1 + np.where(sz >= sz.max() * 0.06)[0])] = 0
+            e[..., 3] = al; ys, xs = np.where(al > 20); e = e[ys.min():ys.max() + 1, xs.min():xs.max() + 1].astype(np.uint8)
+            eimgs[n] = resize(e, 2)
+            up[n] = round(c['height'] * STORE / ch['ref'] / 2, 3)   # quanto ampliar para ficar na escala do lutador
+            cats[n] = cat
+    if c.get('effects') or up:
         eat, epos = pack(eimgs)
         save_png(eat, os.path.join(d, 'effects.png'))
-        info['effects'] = {n: {'x': epos[n][0], 'y': epos[n][1], 'w': eimgs[n].width, 'h': eimgs[n].height} for n in eimgs}
+        info['effects'] = {n: dict({'x': epos[n][0], 'y': epos[n][1], 'w': eimgs[n].width, 'h': eimgs[n].height}, **({'u': up[n], 'c': cats[n]} if n in up else {})) for n in eimgs}
     # retrato e arte
     P = c['portrait']
     if 'rect' in P:

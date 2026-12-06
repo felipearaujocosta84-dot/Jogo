@@ -140,6 +140,8 @@
         case 'finisher':
           a.animateOnly(); b.animateOnly();
           if (this.director.fn(++this.director.t, this.director.w, this.director.l, this, this.director)) this.endMatch(true);
+          else if (SC.MoveFX) SC.MoveFX.finisher(this.director.t, this.director.w, this.director.l, this);
+          SC.Combat.updateSpriteFx(this);   // efeitos desenhados também envelhecem durante a finalização
           this.slow = this.director.slow || 1;
           break;
         case 'roundEnd': case 'matchEnd':

@@ -46,6 +46,7 @@
       this.portraitImg = SC.Loader.images['portrait:' + def.id] || null;
       this.S = 1 / this.data.store;                       // px do atlas -> px da arena
       this.drawH = def.rig.height;
+      if (SC.applyFrameSlots) SC.applyFrameSlots(def);   // quadros "<anim>@<n>" preenchem as vagas
       const idle = this.frame(this.anim('idle').f[0]);
       this.bodyW = idle.w * this.S * 0.42;                // largura do tronco aproximada (caixas de colisão)
       this.widthPx = idle.w * this.S;
@@ -170,7 +171,7 @@
     drawEffect(ctx, name, x, y, scale = 1, flip = 1, alpha = 1, rot = 0, anchor = 'center') {
       const e = this.data.effects && this.data.effects[name];
       if (!e || !this.fx) return false;
-      const k = this.S * scale, w = e.w * k, h = e.h * k;
+      const k = this.S * scale * (e.u || 1), w = e.w * k, h = e.h * k;   // u: efeito guardado menor e ampliado no desenho
       ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip, 1);
       ctx.drawImage(this.fx, e.x, e.y, e.w, e.h, -w / 2, anchor === 'bottom' ? -h : -h / 2, w, h);
       ctx.restore();

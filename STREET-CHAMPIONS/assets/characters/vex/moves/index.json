@@ -1,0 +1,313 @@
+{
+ "fonte": "moves_sheet.png",
+ "painel": [
+  0,
+  512
+ ],
+ "ampliacao": 2,
+ "nota": "poses = referência (traço/resolução diferentes dos quadros do jogo); fx = efeitos usados no jogo",
+ "categorias": {
+  "combate": [
+   {
+    "nome": "guarda1",
+    "tipo": "pose",
+    "caixa": [
+     8,
+     256,
+     74,
+     341
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda2",
+    "tipo": "pose",
+    "caixa": [
+     354,
+     8,
+     431,
+     137
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda3",
+    "tipo": "pose",
+    "caixa": [
+     430,
+     8,
+     506,
+     137
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "postura",
+    "tipo": "pose",
+    "caixa": [
+     72,
+     257,
+     121,
+     341
+    ],
+    "uso": "referência"
+   }
+  ],
+  "combate_celula": [
+   154,
+   260
+  ],
+  "socos": [
+   {
+    "nome": "direto1",
+    "tipo": "pose",
+    "caixa": [
+     121,
+     257,
+     189,
+     341
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "direto2",
+    "tipo": "pose",
+    "caixa": [
+     189,
+     255,
+     254,
+     341
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "soco_raio",
+    "tipo": "pose",
+    "caixa": [
+     258,
+     338,
+     331,
+     424
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "soco_alto",
+    "tipo": "pose",
+    "caixa": [
+     304,
+     146,
+     369,
+     241
+    ],
+    "uso": "referência"
+   }
+  ],
+  "socos_celula": [
+   150,
+   192
+  ],
+  "chutes": [
+   {
+    "nome": "chute_baixo",
+    "tipo": "pose",
+    "caixa": [
+     3,
+     339,
+     89,
+     417
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "avanco_chute",
+    "tipo": "pose",
+    "caixa": [
+     327,
+     336,
+     425,
+     426
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chute_longo",
+    "tipo": "pose",
+    "caixa": [
+     253,
+     249,
+     340,
+     338
+    ],
+    "uso": "referência"
+   }
+  ],
+  "chutes_celula": [
+   194,
+   180
+  ],
+  "aereos": [
+   {
+    "nome": "salto",
+    "tipo": "pose",
+    "caixa": [
+     265,
+     12,
+     355,
+     142
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "chute_aereo",
+    "tipo": "pose",
+    "caixa": [
+     405,
+     143,
+     472,
+     236
+    ],
+    "uso": "referência"
+   }
+  ],
+  "aereos_celula": [
+   176,
+   256
+  ],
+  "defesa": [
+   {
+    "nome": "recuo",
+    "tipo": "pose",
+    "caixa": [
+     190,
+     344,
+     260,
+     423
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda_baixa",
+    "tipo": "pose",
+    "caixa": [
+     358,
+     253,
+     421,
+     337
+    ],
+    "uso": "referência"
+   }
+  ],
+  "defesa_celula": [
+   142,
+   174
+  ],
+  "esquivas": [
+   {
+    "nome": "investida",
+    "tipo": "pose",
+    "caixa": [
+     92,
+     333,
+     187,
+     424
+    ],
+    "uso": "referência"
+   }
+  ],
+  "esquivas_celula": [
+   188,
+   178
+  ],
+  "especiais": [
+   {
+    "nome": "aura_raio",
+    "tipo": "pose",
+    "caixa": [
+     433,
+     324,
+     507,
+     430
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "tempestade",
+    "tipo": "pose",
+    "caixa": [
+     6,
+     419,
+     130,
+     507
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "boltRing",
+    "tipo": "fx",
+    "caixa": [
+     137,
+     436,
+     227,
+     505
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "especiais_celula": [
+   250,
+   210
+  ],
+  "projeteis": [
+   {
+    "nome": "boltSwirl",
+    "tipo": "fx",
+    "caixa": [
+     400,
+     220,
+     505,
+     320
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "projeteis_celula": [
+   196,
+   172
+  ],
+  "impactos": [
+   {
+    "nome": "boltBurst",
+    "tipo": "fx",
+    "caixa": [
+     235,
+     424,
+     351,
+     506
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "impactos_celula": [
+   240,
+   168
+  ],
+  "finalizacoes": [
+   {
+    "nome": "boltRush",
+    "tipo": "fx",
+    "caixa": [
+     358,
+     430,
+     505,
+     505
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "finalizacoes_celula": [
+   298,
+   152
+  ]
+ }
+}

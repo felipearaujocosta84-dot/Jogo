@@ -1,0 +1,291 @@
+{
+ "fonte": "moves_sheet.png",
+ "painel": [
+  1024,
+  512
+ ],
+ "ampliacao": 2,
+ "nota": "poses = referência (traço/resolução diferentes dos quadros do jogo); fx = efeitos usados no jogo",
+ "categorias": {
+  "combate": [
+   {
+    "nome": "guarda1",
+    "tipo": "pose",
+    "caixa": [
+     9,
+     241,
+     94,
+     331
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "guarda2",
+    "tipo": "pose",
+    "caixa": [
+     101,
+     241,
+     194,
+     331
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "postura_forca",
+    "tipo": "pose",
+    "caixa": [
+     282,
+     111,
+     414,
+     241
+    ],
+    "uso": "referência"
+   }
+  ],
+  "combate_celula": [
+   260,
+   256
+  ],
+  "socos": [
+   {
+    "nome": "soco_investida",
+    "tipo": "pose",
+    "caixa": [
+     388,
+     12,
+     502,
+     108
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "soco_chao",
+    "tipo": "pose",
+    "caixa": [
+     299,
+     349,
+     358,
+     421
+    ],
+    "uso": "referência"
+   }
+  ],
+  "socos_celula": [
+   226,
+   188
+  ],
+  "chutes": [
+   {
+    "nome": "pisao",
+    "tipo": "pose",
+    "caixa": [
+     199,
+     241,
+     303,
+     331
+    ],
+    "uso": "referência"
+   }
+  ],
+  "chutes_celula": [
+   208,
+   176
+  ],
+  "aereos": [
+   {
+    "nome": "salto",
+    "tipo": "pose",
+    "caixa": [
+     190,
+     13,
+     312,
+     128
+    ],
+    "uso": "referência"
+   }
+  ],
+  "aereos_celula": [
+   240,
+   232
+  ],
+  "defesa": [
+   {
+    "nome": "bola_rocha",
+    "tipo": "pose",
+    "caixa": [
+     419,
+     109,
+     508,
+     196
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "agachado",
+    "tipo": "pose",
+    "caixa": [
+     317,
+     12,
+     390,
+     100
+    ],
+    "uso": "referência"
+   }
+  ],
+  "defesa_celula": [
+   174,
+   172
+  ],
+  "esquivas": [
+   {
+    "nome": "avanco",
+    "tipo": "pose",
+    "caixa": [
+     3,
+     333,
+     90,
+     410
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "avanco2",
+    "tipo": "pose",
+    "caixa": [
+     88,
+     333,
+     199,
+     410
+    ],
+    "uso": "referência"
+   }
+  ],
+  "esquivas_celula": [
+   230,
+   160
+  ],
+  "especiais": [
+   {
+    "nome": "rockPillar",
+    "tipo": "fx",
+    "caixa": [
+     316,
+     246,
+     412,
+     348
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "rockSpikes",
+    "tipo": "fx",
+    "caixa": [
+     415,
+     255,
+     506,
+     345
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "especiais_celula": [
+   198,
+   204
+  ],
+  "projeteis": [
+   {
+    "nome": "boulder",
+    "tipo": "fx",
+    "caixa": [
+     198,
+     335,
+     290,
+     408
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "rockShard",
+    "tipo": "fx",
+    "caixa": [
+     155,
+     332,
+     194,
+     382
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "projeteis_celula": [
+   186,
+   146
+  ],
+  "impactos": [
+   {
+    "nome": "caido",
+    "tipo": "pose",
+    "caixa": [
+     407,
+     201,
+     506,
+     242
+    ],
+    "uso": "referência"
+   },
+   {
+    "nome": "magmaRock",
+    "tipo": "fx",
+    "caixa": [
+     235,
+     424,
+     307,
+     467
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "magmaBurst",
+    "tipo": "fx",
+    "caixa": [
+     305,
+     425,
+     506,
+     504
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "impactos_celula": [
+   402,
+   166
+  ],
+  "finalizacoes": [
+   {
+    "nome": "magmaPile",
+    "tipo": "fx",
+    "caixa": [
+     357,
+     340,
+     506,
+     420
+    ],
+    "uso": "efeito no jogo"
+   },
+   {
+    "nome": "rockField",
+    "tipo": "fx",
+    "caixa": [
+     10,
+     410,
+     300,
+     504
+    ],
+    "uso": "efeito no jogo"
+   }
+  ],
+  "finalizacoes_celula": [
+   588,
+   196
+  ]
+ }
+}
