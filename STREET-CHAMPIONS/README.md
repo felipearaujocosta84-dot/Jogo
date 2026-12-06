@@ -101,6 +101,11 @@ LUTEM! Há tarjas de cinema, cortes, zoom, panorâmicas, leve inclinação e tre
 
 Os olhos de cada retrato são enquadrados por `EYES`, em `js/intro.js`.
 
+**Retratos que piscam:** o rosto pisca no quadro de rosto e nas caixas de fala das cutscenes. Na faixa dos olhos, os olhos
+acendem na cor da energia do lutador, com um clarão. Os quadros extras (`portrait_half.png`, `portrait_closed.png` e
+`portrait_glow.png`) são edições do próprio retrato, geradas por `tools/make_blink.py` (`python3 tools/make_blink.py`).
+Akuma, Golem e Rosa só têm o olho brilhando. Se algum desses arquivos faltar, o jogo usa o retrato normal.
+
 | Lutador | Entrada | Movimento de personalidade | Pose característica | Fala |
 |---|---|---|---|---|
 | Kairo | corrida rápida com rastro e fumaça de sombra | sequência de socos com sombra nos punhos | chute → guarda | “Você não vai conseguir acompanhar meus movimentos.” |

@@ -506,7 +506,7 @@
       ctx.fillStyle = ac.color; ctx.fillRect(bx, by, bw, 4);
       // retrato de quem fala (versão sombra para o Rei Sombra)
       const ps = 118, px = left ? bx + 12 : bx + bw - ps - 12, py = by + 11;
-      const por = ac.rig.portrait(ps);
+      const por = SC.portraitVar(ac.rig, SC.blinkKind(this.t, ac.t), ps);   // o retrato pisca de vez em quando
       ctx.save(); if (!left) { ctx.translate(px + ps, py); ctx.scale(-1, 1); ctx.drawImage(por, 0, 0); } else ctx.drawImage(por, px, py); ctx.restore();
       if (ac.boss || ac.layer === 'shadow') { ctx.fillStyle = 'rgba(40,0,70,0.75)'; ctx.fillRect(px, py, ps, ps); }
       ctx.strokeStyle = ac.color; ctx.lineWidth = 3; ctx.strokeRect(px, py, ps, ps);

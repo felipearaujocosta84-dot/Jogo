@@ -5,6 +5,20 @@
    tempo são descartados (a imagem é solta e os canvases tingidos em cache são apagados). */
 'use strict';
 (function (SC) {
+  // variações do retrato geradas a partir do original por tools/make_blink.py (piscar e olhos brilhando)
+  const PORTRAIT_VARS = { kairo: ['half', 'closed', 'glow'], nayara: ['half', 'closed', 'glow'], ragnar: ['half', 'closed', 'glow'],
+    vex: ['half', 'closed', 'glow'], caua: ['half', 'closed', 'glow'], akuma: ['glow'], golem: ['glow'], rosa: ['glow'] };
+  // retrato na variação pedida ('half' | 'closed' | 'glow'), no tamanho pedido; cai no retrato normal se não existir
+  SC.portraitVar = (rig, kind, size) => {
+    if (!kind) return rig.portrait(size);
+    const img = SC.Loader.images[`por:${rig.def.id}:${kind}`];
+    if (!img) return kind === 'half' || kind === 'closed' ? rig.portrait(size) : null;
+    const key = kind + size; rig.porVars = rig.porVars || {};
+    if (!rig.porVars[key]) { const c = SC.makeCanvas(size, size), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, size, size); rig.porVars[key] = c; }
+    return rig.porVars[key];
+  };
+  // piscar: aberto → meio → fechado → meio → aberto em 8 quadros, a cada ~3 s (fase própria por personagem)
+  SC.blinkKind = (t, phase = 0) => { const k = (t + phase) % 190; return k < 2 ? 'half' : k < 5 ? 'closed' : k < 7 ? 'half' : null; };
   const A = SC.Assets = {
     LIMIT: 4,
     loaded: {},      // id -> instante do último uso
@@ -18,6 +32,7 @@
       const base = `assets/characters/${id}/`, d = SC.SPRITES[id];
       const jobs = [SC.Loader.loadImage('sheet:' + id, base + 'sprites.png')];
       if (d && d.effects && Object.keys(d.effects).length) jobs.push(SC.Loader.loadImage('fx:' + id, base + 'effects.png'));
+      for (const k of PORTRAIT_VARS[id] || []) jobs.push(SC.Loader.loadImage(`por:${id}:${k}`, `${base}portrait_${k}.png`).catch(() => null));
       this.pending[id] = Promise.all(jobs).then(() => {
         const r = SC.rigs[id];
         if (r) { r.img = SC.Loader.images['sheet:' + id] || null; r.fx = SC.Loader.images['fx:' + id] || null; r.layers = {}; }

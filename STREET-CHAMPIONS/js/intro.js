@@ -29,14 +29,16 @@
     ctx.fill(); ctx.restore();
   }
   // retrato para o quadro de anime (tingido de sombra para o Rei Sombra e cópias)
-  function cutinPortrait(f) {
-    const base = f.rig.portrait(256);
+  // retrato para o quadro de anime: piscando / olhos brilhando (tools/make_blink.py); tingido de sombra para o Rei Sombra e cópias
+  function cutinPortrait(f, kind) {
+    const base = SC.portraitVar(f.rig, kind, 256) || f.rig.portrait(256);
     if (!(f.boss || f.layer === 'shadow')) return base;
-    if (f.rig._shadowPor) return f.rig._shadowPor;
+    const cache = f.rig._shadowPor = f.rig._shadowPor || {}, key = kind || 'open';
+    if (cache[key]) return cache[key];
     const c = SC.makeCanvas(256, 256), x = c.getContext('2d'); x.drawImage(base, 0, 0);
     x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(40,0,70,0.72)'; x.fillRect(0, 0, 256, 256);
     x.fillStyle = 'rgba(255,40,210,0.18)'; x.fillRect(0, 0, 256, 256);
-    return (f.rig._shadowPor = c);
+    return (cache[key] = c);
   }
 
   // efeitos de cada estilo (chamados pelo diretor nos momentos da apresentação)
@@ -400,7 +402,11 @@
     // quadro de anime: retrato do próprio lutador ampliado em pixels nítidos, primeiro o rosto e depois os olhos
     drawCutin(ctx) {
       const c = this.cutin, f = c.f, t = c.t, W = SC.W, H = SC.H, col = f.boss || f.layer === 'shadow' ? '#b04aff' : f.def.colors.energy;
-      const por = cutinPortrait(f), E = EYES[f.def.id] || [0.58, 0.37], dir = f.side ? -1 : 1;
+      const eyesNow = t >= 26, glowing = eyesNow && t >= 42 && !!SC.portraitVar(f.rig, 'glow', 256);
+      // o lutador pisca no rosto e nos olhos; no fim, os olhos acendem com a energia dele
+      const kind = glowing ? 'glow' : eyesNow ? SC.blinkKind(t, 160) : SC.blinkKind(t, 176);
+      if (glowing && !c.lit) { c.lit = true; this.m.fx.screenFlash(col, 0.5); SC.Audio.sfx('ring', { pitch: 1.3 }); SC.Audio.sfx('charge', { pitch: 1.6 }); }
+      const por = cutinPortrait(f, kind), E = EYES[f.def.id] || [0.58, 0.37], dir = f.side ? -1 : 1;
       const out = Math.min(1, (c.dur - t) / 6);
       if (out <= 0) return;
       ctx.save(); ctx.globalAlpha = out;

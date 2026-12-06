@@ -24,6 +24,20 @@ Levantamento feito no código (`def.anims` de cada lutador em `js/fighters.js` e
 | Expressões de rosto para as cutscenes (raiva, surpresa, alegria, tristeza) | 1 por expressão (busto) | os quadros de corpo inteiro mais parecidos (apresentação, vitória, derrota, dano) |
 | Falando (boca aberta/fechada, busto) | 2 | o corpo balança levemente a cada sílaba |
 
+### Retratos de rosto (close-ups)
+
+Os quadros de piscar e de olhos brilhando (`assets/characters/<id>/portrait_half.png`, `portrait_closed.png` e
+`portrait_glow.png`) foram **derivados do retrato original** com `tools/make_blink.py`: a pálpebra é feita copiando a pele
+do próprio retrato e o brilho pinta só a área do olho. Não são desenhos novos. Funcionam, mas um artista faria melhor:
+
+| Lutador | Hoje | Seria melhor |
+|---|---|---|
+| Kairo, Ragnar, Cauã | piscar + brilho derivados | olho semicerrado e fechado desenhados à mão |
+| Nayara, Vex | piscar + brilho derivados (o olho fechado fica um pouco “oval” de perto) | olho fechado desenhado à mão |
+| Akuma (máscara), Golem (olhos de pedra), Rosa (óculos) | só brilho | não piscam; pode ficar assim |
+
+Se um desenho à mão for colocado com o mesmo nome e o mesmo tamanho do `portrait.png`, o jogo usa ele no lugar.
+
 ## 2. Lacunas de cada lutador
 
 | Lutador | Sem desenho próprio | Ações com só 1 quadro (pedem 3–5 quadros) |
