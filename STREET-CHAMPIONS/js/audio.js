@@ -3,7 +3,10 @@
 'use strict';
 (function (SC) {
   // Para usar arquivos próprios, preencha aqui. Ex.: punch: 'assets/sounds/punch.mp3', 'music:city': 'assets/music/city.mp3'
-  SC.AUDIO_FILES = {};
+  // Trilha do jogo: um único tema em loop em todas as telas (menu, seleção, história e lutas).
+  // Sem o arquivo, volta às músicas procedurais de TRACKS.
+  SC.AUDIO_FILES = { 'music:tema': 'assets/music/tema.mp3' };
+  const THEME = 'music:tema';
 
   const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -67,6 +70,8 @@
           const res = await fetch(url);
           const arr = await res.arrayBuffer();
           this.buffers[name] = await this.ctx.decodeAudioData(arr);
+          // o tema terminou de carregar com a música procedural já tocando: troca por ele
+          if (name === THEME && this.musicName && !this.fileMusic) { const n = this.musicName; this.stopMusic(); this.playMusic(n); }
         } catch (e) { console.warn('Áudio não carregado:', url); }
       }
     },
@@ -214,12 +219,17 @@
 
     // ---------- música procedural ----------
     playMusic(name) {
+      if (this.buffers[THEME] && this.ctx) {
+        // tema único: troca de tela não reinicia a música
+        if (this.fileMusic && this.fileKey === THEME) { this.musicName = name; return; }
+        this.stopMusic(); this.musicName = name;
+        const s = this.ctx.createBufferSource(); s.buffer = this.buffers[THEME]; s.loop = true;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0, this.ctx.currentTime); g.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.8);
+        s.connect(g); g.connect(this.musicBus); s.start(); this.fileMusic = s; this.fileKey = THEME; return;
+      }
       if (this.musicName === name) return;
       this.stopMusic();
       this.musicName = name;
-      // no menu com vídeo de fundo, o som do vídeo faz o papel da música
-      this.videoMusic = name === 'menu' && !!(SC.MenuVideo && SC.MenuVideo.audible());
-      if (this.videoMusic) return;
       if (!this.ctx) return;
       if (this.buffers['music:' + name]) {
         const s = this.ctx.createBufferSource(); s.buffer = this.buffers['music:' + name]; s.loop = true;
@@ -232,7 +242,7 @@
     stopMusic() {
       if (this.timer) clearInterval(this.timer);
       this.timer = null; this.track = null; this.musicName = null;
-      if (this.fileMusic) { try { this.fileMusic.stop(); } catch (e) { /* */ } this.fileMusic = null; }
+      if (this.fileMusic) { try { this.fileMusic.stop(); } catch (e) { /* */ } this.fileMusic = null; this.fileKey = null; }
     },
     schedule() {
       if (!this.track || !this.ctx || this.ctx.state !== 'running') return;

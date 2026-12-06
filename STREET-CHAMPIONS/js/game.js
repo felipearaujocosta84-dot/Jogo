@@ -547,6 +547,7 @@
     setMenuStage(i) { this.menuStage = SC.getStage(i, 'low'); },
 
     startMatch(cfg) {
+      if (SC.MenuVideo) SC.MenuVideo.hide();   // vídeo do menu não roda durante a luta
       SC.Input.twoPlayers = cfg.mode === 'versus2p';
       this.match = new SC.Match(cfg);
       this.scene = 'fight'; this.paused = false;

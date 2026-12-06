@@ -133,11 +133,16 @@ contador de golpes com multiplicador de dano.
 
 ## Vídeo do menu
 
-`assets/interface/menu.mp4` (H.264 + AAC, 40 s, sem a tela final do TikTok) toca em loop atrás da tela de título e do menu
-principal. O som do vídeo substitui a música do menu e segue o volume de "Música"; antes do primeiro toque ele toca mudo
-(regra dos navegadores). Pode ser desligado em Configurações → "Vídeo no menu". Para trocar, substitua o arquivo. No APK o
-vídeo fica sem compressão e é servido com suporte a `Range` (necessário para o player do WebView repetir o vídeo).
+`assets/interface/menu.mp4` (H.264, 40 s, sem a tela final do TikTok) toca em loop, **sem som**, atrás da tela de título e
+do menu principal, que agora usa uma coluna lateral translúcida para deixar o vídeo à mostra. Pode ser desligado em
+Configurações → "Vídeo no menu". Para trocar, substitua o arquivo. No APK o vídeo fica sem compressão e é servido com
+suporte a `Range` (necessário para o player do WebView repetir o vídeo).
 O vídeo usa cenas de filmes de terceiros: serve para uso pessoal; para publicar o jogo, troque por um vídeo próprio.
+
+## Trilha sonora
+
+`assets/music/tema.mp3` (69 s, volume normalizado) é a música do jogo inteiro: menu, seleção, história e lutas. Ela toca em
+loop e não reinicia ao trocar de tela. Sem esse arquivo, o jogo volta às músicas procedurais (`TRACKS` em `js/audio.js`).
 
 ## Áudio
 Todos os sons e músicas são sintetizados em tempo real (não há arquivos de áudio no projeto). Para usar arquivos reais, preencha

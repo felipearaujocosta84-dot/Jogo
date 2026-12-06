@@ -179,41 +179,26 @@
   }
 
   // ================= VÍDEO DE FUNDO DO MENU =================
-  // assets/interface/menu.mp4 toca em loop atrás da tela de título e do menu principal. O som do vídeo substitui a
-  // música do menu (volume = "Música" nas configurações); antes do primeiro toque o navegador só deixa tocar sem som.
+  // assets/interface/menu.mp4 toca em loop, sem som, atrás da tela de título e do menu principal
+  // (a trilha do jogo continua tocando por cima). Pode ser desligado em Configurações.
   const MV = SC.MenuVideo = {
     v: null, on: false, failed: false, src: 'assets/interface/menu.mp4',
     enabled() { return SC.Save.settings.menuVideo !== false && !this.failed; },
     make() {
       if (this.v) return this.v;
       const v = this.v = document.createElement('video');
-      v.id = 'menuVideo'; v.src = this.src; v.loop = true; v.preload = 'auto'; v.muted = true;
-      v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disablePictureInPicture = true;
+      v.id = 'menuVideo'; v.src = this.src; v.loop = true; v.preload = 'auto'; v.muted = true; v.defaultMuted = true;
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.disablePictureInPicture = true;
       v.addEventListener('error', () => { this.failed = true; this.hide(); });
       $('#stage').insertBefore(v, $('#ui'));
       return v;
     },
-    volume() { if (this.v) { const m = SC.Save.settings.music; this.v.volume = SC.clamp(m, 0, 1); this.v.muted = !SC.Audio.unlocked || m <= 0; } },
-    audible() { return this.on && this.v && !this.v.muted; },
     show() {
       if (!this.enabled()) { this.hide(); return; }
-      const v = this.make(); this.on = true; v.classList.remove('hidden'); this.volume();
-      // o som do vídeo substitui a música do menu
-      if (this.audible() && !SC.Audio.videoMusic) { SC.Audio.stopMusic(); SC.Audio.musicName = 'menu'; SC.Audio.videoMusic = true; }
-      const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); });
+      const v = this.make(); this.on = true; v.classList.remove('hidden');
+      const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
     },
-    hide() {
-      if (this.v) { this.v.pause(); this.v.classList.add('hidden'); }
-      const was = this.on; this.on = false;
-      // o vídeo estava no lugar da música do menu: volta a música normal (a próxima tela pode trocar)
-      if (was && SC.Audio.videoMusic) { SC.Audio.videoMusic = false; SC.Audio.musicName = null; SC.Audio.playMusic('menu'); }
-    },
-    // primeiro toque / mudança de volume: liga o som do vídeo e cala a música do menu
-    refresh() {
-      if (!this.on) return;
-      this.volume();
-      if (SC.Audio.musicName === 'menu' || SC.Audio.videoMusic) { SC.Audio.musicName = null; SC.Audio.playMusic('menu'); }
-    },
+    hide() { if (this.v) { this.v.pause(); this.v.classList.add('hidden'); } this.on = false; },
   };
 
   // ================= MENUS =================
@@ -246,7 +231,7 @@
       const ta = s.querySelector('.title-art');
       SC.FIGHTERS.forEach((d, i) => { const a = art(d, i < 3); a.style.setProperty('--i', i); ta.appendChild(a); });
       s.onclick = () => {
-        SC.Audio.unlock(); SC.Audio.sfx('select'); MV.volume();
+        SC.Audio.unlock(); SC.Audio.sfx('select');
         M.goFullscreen();
         if (!SC.Save.progress.introSeen) {
           SC.Save.progress.introSeen = true; SC.Save.save();
@@ -267,25 +252,25 @@
     main() {
       SC.Game.scene = 'menu'; SC.Audio.playMusic('menu');
       if (!SC.Game.menuStage) SC.Game.setMenuStage(0);
-      const s = this.screen('main', `<div class="logo small"><span class="l1">STREET</span><span class="l2">CHAMPIONS</span></div>
-        <div class="menu-wrap"><div class="menu-list"></div><div class="menu-side"></div></div>`);
-      const L = s.querySelector('.menu-list');
+      // coluna estreita à esquerda (o resto da tela fica livre para o vídeo de fundo)
+      const s = this.screen('main', `<div class="main-col">
+          <div class="logo small"><span class="l1">STREET</span><span class="l2">CHAMPIONS</span></div>
+          <div class="menu-list"></div><div class="menu-sep"></div><div class="menu-list sub"></div>
+        </div><div class="record"></div>`);
+      const L = s.querySelector('.menu-list'), L2 = s.querySelector('.menu-list.sub');
       const sess = SC.Save.data.session;
       if (sess) this.btn(L, '▶ CONTINUAR ' + ({ arcade: 'ARCADE', tournament: 'TORNEIO', story: 'HISTÓRIA' }[sess.mode] || ''), () => M.resume(sess), 'gold');
-      this.btn(L, 'JOGAR', () => M.quickPlay());
+      this.btn(L, 'JOGAR', () => M.quickPlay(), 'hero');
       this.btn(L, 'MODO HISTÓRIA', () => M.storySelect());
       this.btn(L, 'ARCADE', () => M.arcadeSelect());
       this.btn(L, 'VERSUS', () => M.versusSelect());
       this.btn(L, 'TORNEIO', () => M.tournamentSelect());
       this.btn(L, 'TREINAMENTO', () => M.trainingSelect());
-      this.btn(L, 'PERSONAGENS', () => M.roster());
-      this.btn(L, 'CONFIGURAÇÕES', () => M.settings(() => M.main()));
-      const side = s.querySelector('.menu-side');
-      const d = SC.pick(SC.FIGHTERS);
-      side.appendChild(art(d, false, false, 'art big'));
+      this.btn(L2, 'PERSONAGENS', () => M.roster());
+      this.btn(L2, 'CONFIGURAÇÕES', () => M.settings(() => M.main()));
       const p = SC.Save.progress;
-      side.appendChild(el('div', 'record', `Vitórias: <b>${p.wins}</b> · Derrotas: <b>${p.losses}</b> · Finalizações: <b>${p.finishers}</b><br>
-        Histórias concluídas: <b>${Object.values(p.story).filter((x) => x.completed).length}/6</b> · Torneios: <b>${p.tournamentsWon}</b>`));
+      s.querySelector('.record').innerHTML = `Vitórias <b>${p.wins}</b> · Derrotas <b>${p.losses}</b> · Finalizações <b>${p.finishers}</b> · ` +
+        `Histórias <b>${Object.values(p.story).filter((x) => x.completed).length}/${SC.FIGHTERS.length}</b> · Torneios <b>${p.tournamentsWon}</b>`;
     },
     resume(sess) {
       if (sess.mode === 'arcade') M.arcadeNext();
@@ -670,7 +655,7 @@
         opts.forEach(([val, n]) => { const b = el('button', 'segb' + (S[key] === val ? ' on' : ''), n); b.onclick = () => { S[key] = val; seg.querySelectorAll('.segb').forEach((x) => x.classList.toggle('on', x === b)); SC.Audio.sfx('menuMove'); if (after) after(); SC.Save.save(); }; seg.appendChild(b); });
         row.appendChild(seg); g.appendChild(row);
       };
-      range('music', 'Música', 0, 1, 0.05, () => { SC.Audio.applyVolumes(); MV.volume(); });
+      range('music', 'Música', 0, 1, 0.05, () => SC.Audio.applyVolumes());
       range('sfx', 'Efeitos sonoros', 0, 1, 0.05, () => { SC.Audio.applyVolumes(); SC.Audio.sfx('punch'); });
       range('voice', 'Vozes e narrador', 0, 1, 0.05, () => SC.Audio.applyVolumes());
       choice('announcer', 'Narrador', [[true, 'Ligado'], [false, 'Desligado']]);

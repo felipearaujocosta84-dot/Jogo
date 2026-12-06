@@ -226,5 +226,32 @@ body.cine #touch, body.cine #pauseBtn { display: none !important; }
 
 /* vídeo de fundo do menu (atrás da interface, por cima do cenário) */
 #menuVideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 5; background: #000;
-  filter: brightness(.62) saturate(1.05); pointer-events: none; }
+  filter: brightness(.82) saturate(1.05); pointer-events: none; }
 #menuVideo.hidden { display: none; }
+
+/* ---------- menu principal: coluna lateral translúcida, vídeo livre ---------- */
+.screen.main { align-items: flex-start; justify-content: flex-start; padding: 0; gap: 0; }
+.main-col { position: relative; height: 100%; width: max(270px, 29vw); display: flex; flex-direction: column; justify-content: center; gap: 1.1vh;
+  padding: 3vh max(2.2vw, env(safe-area-inset-left)); box-sizing: border-box;
+  background: linear-gradient(90deg, rgba(6, 3, 12, .8) 0%, rgba(6, 3, 12, .55) 72%, rgba(6, 3, 12, 0) 100%); animation: slideIn .35s ease; }
+.main-col .logo { align-items: flex-start; margin-bottom: 1.6vh; }
+.main-col .logo .l1 { font-size: min(8vh, 4.6vw); -webkit-text-stroke: 1px #000; filter: drop-shadow(2px 2px 0 #000); }
+.main-col .logo .l2 { font-size: min(5vh, 2.9vw); -webkit-text-stroke: .6px #000; filter: drop-shadow(2px 2px 0 #000); }
+.main .menu-list { display: flex; flex-direction: column; gap: 1vh; min-width: 0; }
+.main .menu-list .btn { position: relative; display: flex; white-space: nowrap; overflow: hidden; min-width: 0; align-items: center; text-align: left; height: 7.4vh; min-height: 0; padding: 0 1.2vw 0 1.6vw;
+  font-size: min(3.3vh, 1.9vw); background: linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02)); border: 1px solid rgba(255, 255, 255, .1);
+  border-left: 3px solid rgba(255, 79, 200, .6); border-radius: 3px 10px 10px 3px; letter-spacing: .08em; text-shadow: 1px 1px 0 #000;
+  transition: transform .12s, background .12s, border-color .12s, padding .12s; }
+.main .menu-list .btn:hover, .main .menu-list .btn:focus, .main .menu-list .btn:active { transform: none; padding-left: 2.2vw; border-color: rgba(255, 211, 77, .5);
+  border-left-color: #ffd34d; background: linear-gradient(90deg, rgba(255, 211, 77, .3), rgba(255, 79, 200, .06)); }
+.main .menu-list .btn.hero { height: 9.6vh; font-size: min(4.4vh, 2.5vw); border-left: 4px solid #ffd34d;
+  background: linear-gradient(90deg, rgba(232, 50, 42, .8), rgba(138, 20, 16, .2)); border-color: rgba(255, 211, 77, .45); }
+.main .menu-list .btn.gold { color: #000; background: linear-gradient(90deg, #ffd34d, rgba(192, 122, 0, .45)); border-left-color: #fff; text-shadow: none; font-size: min(2.6vh, 1.35vw); }
+.main .menu-list.sub { flex-direction: row; }
+.main .menu-list.sub .btn { flex: 1 1 0; justify-content: center; height: 6.4vh; padding: 0 .4vw; font-size: min(2.4vh, 1.15vw); letter-spacing: .05em;
+  border-left: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; }
+.main .menu-list.sub .btn:hover, .main .menu-list.sub .btn:focus { padding-left: .6vw; }
+.menu-sep { height: 1px; margin: .4vh 0; background: linear-gradient(90deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0)); }
+.main .record { position: absolute; right: max(2vw, env(safe-area-inset-right)); bottom: max(2vh, env(safe-area-inset-bottom)); font-size: min(2.3vh, 1.25vw);
+  background: rgba(0, 0, 0, .45); padding: .7vh 1.2vw; border-radius: 20px; color: #ccc; }
+@keyframes slideIn { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
