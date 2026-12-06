@@ -8,7 +8,7 @@
       { text: 'Há mil anos, os mundos viviam separados por muralhas invisíveis. Ninjas das sombras, guerreiras do gelo, lutadores de fogo, samurais e titãs de pedra jamais se cruzavam.', scene: 'stars' },
       { text: 'Até que um ser feito de sombras — o REI SOMBRA — aprendeu a rasgar essas muralhas... e a copiar a forma de qualquer guerreiro que derrota.', scene: 'shadow' },
       { text: 'Para colecionar os mais fortes, ele convocou o maior torneio de todos os tempos: STREET CHAMPIONS.', scene: 'title' },
-      { text: 'Seis guerreiros de mundos diferentes responderam ao chamado. Cada um com seu motivo. Cada um com sua fúria.', scene: 'lineup' },
+      { text: 'Guerreiros de mundos diferentes responderam ao chamado. Cada um com seu motivo. Cada um com sua fúria.', scene: 'lineup' },
       { text: 'O prêmio: um desejo sem limites. O preço da derrota: virar sombra para sempre.', scene: 'shadow2' },
       { text: 'Que comecem as lutas!', scene: 'title' },
     ],
@@ -96,6 +96,18 @@
           { opp: 'boss', stage: 2, pre: [['b', 'O comandante sem tropa. Seus soldados estão aqui dentro, sabia?'], ['p', 'Então vim buscar cada um deles.'], ['b', 'Eu me torno aquilo que derroto.'], ['p', 'Tropa... ATENÇÃO! PUNHO DO COMANDANTE!']] },
         ],
         ending: 'Quando o Rei Sombra caiu, os recrutas do Comandante Rosa saíram da escuridão em fila, batendo continência. Ele usou o desejo para que nenhum soldado jamais fosse esquecido — e transformou o velho quartel numa academia aberta, onde Kairo aparece toda semana para "treinar disciplina".',
+      },
+      caua: {
+        prologue: 'Na roda da praça, o berimbau do Mestre Cauã tocava todo fim de tarde. Até o dia em que ele silenciou sozinho, e os capoeiristas da roda começaram a sumir um por um. Preso na cabaça do berimbau, um bilhete: STREET CHAMPIONS. Cauã apertou a corda verde e amarela. "A roda não para."',
+        rival: 'nayara',
+        chapters: [
+          { opp: 'kairo', stage: 0, pre: [['o', 'Você dança enquanto luta?'], ['p', 'Ginga não é dança, irmão. É a arte de não estar onde o golpe chega.'], ['o', 'Então vamos ver se você some mais rápido que uma sombra.']] },
+          { opp: 'golem', stage: 1, pre: [['o', 'PEQUENO. PULA. DEMAIS.'], ['p', 'Quanto maior, mais bonita é a rasteira, grandão!']] },
+          { opp: 'nayara', stage: 3, rival: true, pre: [['o', 'Seus pés descalços não aguentam o meu gelo.'], ['p', 'Na roda, já joguei na chuva, no sol e na areia. Gelo é só mais um chão.'], ['o', 'Então tente não escorregar.'], ['p', 'Iê! Volta do mundo!']] },
+          { opp: 'vex', stage: 4, challenge: { type: 'time', time: 50, text: 'DESAFIO: vença em 50 segundos!' }, pre: [['o', 'Rápido, hein? Eu sou o raio.'], ['p', 'E eu sou o vento que o raio não acerta.']] },
+          { opp: 'boss', stage: 2, pre: [['b', 'Seus amigos da roda estão dentro de mim, capoeirista.'], ['p', 'Então hoje a roda vai ser aqui.'], ['b', 'Ninguém escapa da minha sombra.'], ['p', 'Quem ginga não fica parado pra sombra pegar. AÚ MARTELO!']] },
+        ],
+        ending: 'Com o Rei Sombra no chão, o berimbau voltou a tocar sozinho — e de cada nota saiu um capoeirista da roda. Cauã usou o desejo para que a roda da praça nunca mais silenciasse. Dizem que, aos sábados, até o Golem bate palma no ritmo.',
       },
     },
   };

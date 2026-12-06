@@ -119,6 +119,8 @@
 
       // projétil vindo
       if (proj && Math.random() < 0.85) {
+        const au = f.moves.sp_forward;
+        if (au && au.projInvuln && f.energy >= au.cost && r < 0.25 + P.special) { this.pressMove('SP_F'); return this.apply(want); }
         if (r < P.block) { this.hold = { block: true }; this.wait = 14; }
         else if (r < P.block + P.jump + 0.15) { this.press({ up: true, [fwd]: true }, 4); }
         else if (f.energy >= (f.moves.sp_neutral.cost) && f.moves.sp_neutral.type === 'projectile') this.pressMove('SP_N');

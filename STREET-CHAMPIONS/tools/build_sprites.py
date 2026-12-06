@@ -15,6 +15,8 @@ STORE = 1.25          # resolução guardada em relação ao tamanho desenhado n
 sheets = {}
 
 def sheet(name, mode):
+    mode, _, tol = mode.partition(':')    # 'white:14' = fundo claro com tolerância 14 (roupa branca perto da cor do fundo)
+    tol = int(tol or 26)
     if name not in sheets:
         a = np.array(Image.open(os.path.join(ROOT, 'tools/source', name)).convert('RGBA'))
         if mode == 'black':   # fundo preto: silhueta = pixels não-pretos fechados + buracos preenchidos
@@ -33,7 +35,7 @@ def sheet(name, mode):
             rgb = a[..., :3].astype(int)
             bgc = np.median(rgb[2:30, 2:30].reshape(-1, 3), 0)
             d = np.abs(rgb - bgc).max(2)
-            near = d <= 26
+            near = d <= tol
             lab, n = ndimage.label(near)
             border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
             bg = np.isin(lab, list(border))
@@ -50,7 +52,7 @@ def sheet(name, mode):
         sheets[name] = a
     return sheets[name]
 
-def crop(a, r, clear=None, keep=0.12, red=None):
+def crop(a, r, clear=None, keep=0.12, red=None, grow=2):
     x0, y0, x1, y1 = r
     c = a[y0:y1, x0:x1].copy()
     for rx0, ry0, rx1, ry1 in (red or []):   # remove traços vermelhos do letreiro sobre o cabelo
@@ -61,7 +63,7 @@ def crop(a, r, clear=None, keep=0.12, red=None):
         for cx0, cy0, cx1, cy1 in ([clear] if isinstance(clear[0], int) else clear):
             c[max(0, cy0 - y0):max(0, cy1 - y0), max(0, cx0 - x0):max(0, cx1 - x0), 3] = 0
     m = c[..., 3] > 24
-    lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=2))
+    lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=grow) if grow else m)
     if n > 1:
         sz = ndimage.sum(m, lab, range(1, n + 1))
         ok = np.isin(lab, 1 + np.where(sz >= sz.max() * keep)[0])
@@ -97,7 +99,12 @@ for cid, c in CFG.items():
     raw = {k: crop(a, r) for k, r in c['frames'].items()}
     for ex in c.get('extraSheets', []):   # folhas adicionais do mesmo personagem (mesma escala de desenho)
         a2 = sheet(ex['sheet'], ex['mode'])
-        raw.update({k: crop(a2, r) for k, r in ex['frames'].items()})
+        rs = ex.get('rescale', 1)   # folha desenhada em outro tamanho: iguala à escala da folha principal
+        kp = ex.get('keep', 0.12)   # fração mínima de um pedaço para ficar (sobe para descartar pés/mãos de poses vizinhas)
+        cl = ex.get('clear', {})   # áreas a apagar por quadro (pedaços de poses vizinhas grudados)
+        solo = ex.get('solo', [])   # só a maior peça contínua (sem juntar pedaços próximos)
+        def cr(k, r): return crop(a2, r, cl.get(k), keep=0.5 if k in solo else kp, grow=0 if k in solo else 2)
+        raw.update({k: cr(k, r) if rs == 1 else np.array(resize(cr(k, r), rs)) for k, r in ex['frames'].items()})
         for k in ex.get('flip', []):    # poses desenhadas olhando para a esquerda: espelha para olhar à direita
             raw[k] = raw[k][:, ::-1].copy()
     idle_key = 'idle' if 'idle' in raw else 'idle0' if 'idle0' in raw else sorted(raw)[0]

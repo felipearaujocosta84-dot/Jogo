@@ -31,6 +31,8 @@
       for (const [k, v] of Object.entries(NORMALS)) {
         moves[k] = Object.assign({ name: k, level: 'mid', hitstop: v.heavy ? 8 : 4 }, v,
           { hx: [v.hx[0] * reach, v.hx[1] * (0.85 + reach * 0.15)] });
+        // ajustes por lutador (ex.: deslocamento extra de quem golpeia andando, como a ginga da capoeira)
+        if (def.normals && def.normals[k]) Object.assign(moves[k], def.normals[k]);
       }
       for (const [key, sp] of Object.entries(def.specials)) {
         moves['sp_' + key] = Object.assign({ key, special: true, heavy: true, hitstop: 9, hitstun: 24, blockstun: 16, push: 12, stun: 16, level: 'mid', kind: 'special' }, sp,
@@ -97,7 +99,7 @@
       if (mv.special) {
         const s = mv.startup, a = mv.active;
         switch (mv.type) {
-          case 'dash': if (t < s || t >= s + a) return null; hx = [-10, 95]; hy = mv.anim === 'spinball' ? [0, 0.5] : [0.25, 0.85]; break;
+          case 'dash': if (t < s || t >= s + a) return null; hx = [-10, 95]; hy = mv.anim === 'spinball' || mv.level === 'low' ? [0, 0.5] : [0.25, 0.85]; break;
           case 'rising': if (t < s || t >= s + a) return null; hx = [-55, 75]; hy = [0.1, 1.15]; break;
           case 'stomp': if (f.grounded || f.vy <= 0 || f.stateTime < s + 4) return null; hx = [-70, 70]; hy = [-0.2, 0.3]; break;
           case 'teleport': if (t < s + a || t >= s + a + 6) return null; hx = [10, 118]; hy = [0.35, 0.85]; break;
@@ -410,7 +412,9 @@
           }
         }
         const v = m.other(p.owner), hu = v.hurtbox();
-        if (!dead && hu && p.t - p.lastHit > 8) {
+        // golpes que passam por cima de projéteis (ex.: aú da capoeira) do início até o fim da parte ativa
+        const over = v.state === 'special' && v.move && v.move.projInvuln && v.stateTime < v.move.startup + v.move.active;
+        if (!dead && hu && !over && p.t - p.lastHit > 8) {
           const cx = SC.clamp(p.x, hu.x, hu.x + hu.w), cy = SC.clamp(p.y, hu.y, hu.y + hu.h);
           if ((cx - p.x) ** 2 + (cy - p.y) ** 2 < p.r * p.r) {
             const res = Combat.applyHit(p.owner, v, Object.assign({}, p.move, { hits: p.hits }), m, { x: p.x, y: p.y });

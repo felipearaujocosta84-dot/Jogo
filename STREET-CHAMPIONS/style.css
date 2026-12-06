@@ -55,7 +55,7 @@ h3, h4 { margin: .3em 0; font-family: Impact, 'Arial Black', sans-serif; letter-
 .title .logo { margin-top: 2vh; animation: pulse 2.4s infinite; }
 @keyframes pulse { 50% { transform: skewX(-6deg) scale(1.04); } }
 .title-art { position: absolute; inset: 22vh 0 9vh 0; display: flex; justify-content: center; align-items: flex-end; gap: 0; pointer-events: none; }
-.title-art .art { height: 60vh; margin: 0 -2.2vw; filter: drop-shadow(0 0 14px rgba(0,0,0,.9)); animation: rise .7s backwards; animation-delay: calc(var(--i) * .1s); }
+.title-art .art { height: var(--h, 60vh); margin: 0 -2.2vw; filter: drop-shadow(0 0 14px rgba(0,0,0,.9)); animation: rise .7s backwards; animation-delay: calc(var(--i) * .1s); }
 @keyframes rise { from { transform: translateY(30vh); opacity: 0; } }
 .title .press { z-index: 2; font-family: Impact, sans-serif; font-size: min(5vh, 3vw); color: #fff; text-shadow: 3px 3px 0 #000; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: .25; } }

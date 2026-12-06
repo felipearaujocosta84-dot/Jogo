@@ -245,6 +245,44 @@
         sp_neutral: A(['r14', 'r15'], { hit: 1 }), sp_forward: A(['r11', 'r07', 'r08', 'r06'], { rapid: true }), sp_down: A(['r14', 'r15'], { hit: 1 }),
       },
     },
+    {
+      id: 'caua', name: 'CAUÃ', title: 'O Mestre da Ginga',
+      img: 'assets/characters/caua/art.png',
+      bio: 'Capoeirista criado nas rodas de rua, de abadá branco e corda verde e amarela. Nunca para de gingar: ' +
+        'esquiva rente ao chão, gira em aús e responde com armadas, bênçãos e rasteiras que derrubam qualquer um.',
+      stats: { speed: 5, strength: 3, defense: 3, reach: 4 },
+      rig: { height: 340, bodyH: 310, bodyW: 100, nat: 1 },
+      colors: { energy: '#3ddc6a', accent: '#ffd23a', ui: '#1f9e4a' },
+      voicePitch: 1.05, victoryStyle: 'salute', introStyle: 'dash', stage: 3,
+      cine: { fx: 'jade', enter: 'walk', line: 'Na roda da capoeira, quem não ginga... cai!',
+        enterF: { f: ['x0', 'x1', 'x2', 'x3'], fps: 6, land: ['b0'] }, present: ['b0'],
+        act: { f: ['a1', 'a2', 'a3', 'a4', 'a5'], fps: 4 }, sig: { f: ['m2', 'm3', 'm4'], fps: 2 } },
+      quote: 'Capoeira não se aprende: se joga.',
+      specials: {
+        neutral: { name: 'Armada', desc: 'Gira o corpo de costas e solta um chute circular com o calcanhar.', cost: 25, type: 'dash', anim: 'dash',
+          startup: 10, active: 12, recovery: 18, dmg: 78, speed: 3, hits: 1, launch: { vx: 8, vy: -8 }, color: '#3ddc6a', sfx: 'whooshHeavy' },
+        forward: { name: 'Aú Martelo', desc: 'Avança girando em estrelas (aús), passa por cima de projéteis e acerta com os pés por cima.', cost: 30, type: 'dash', anim: 'dash',
+          startup: 8, active: 24, recovery: 18, dmg: 36, speed: 9, hits: 2, hitEvery: 12, projInvuln: true, launch: { vx: 9, vy: -9 }, color: '#ffd23a', sfx: 'spin' },
+        down: { name: 'Rasteira', desc: 'Desce rente ao chão e varre as pernas do rival (defenda agachado).', cost: 30, type: 'dash', anim: 'dash',
+          startup: 9, active: 10, recovery: 22, dmg: 92, speed: 9, hits: 1, level: 'low', knockdown: true, color: '#3ddc6a', sfx: 'whooshHeavy' },
+      },
+      // a ginga leva o corpo para a frente junto com o golpe: mais deslocamento nos golpes de pé (o desenho do punho fica perto do corpo)
+      normals: { LP: { lunge: 30 }, HP: { lunge: 30, label: 'Galopante' }, HK: { lunge: 40 }, LK: { lunge: 22 }, cLP: { lunge: 18 }, cHP: { lunge: 26 } },
+      finisher: { name: 'Martelo do Berimbau', type: 'starUppercut', desc: 'Uma sequência de giros que termina num martelo que lança o rival ao céu.' },
+      taunts: ['Ginga, camará!', 'Iê! Volta do mundo!', 'Na roda, quem manda é o berimbau.'],
+      anims: {
+        // folhas: b = bênção, a = aú, r = rasteira / meia-lua, g = ginga, k = cocorinha, m = armada, x = grade de movimentos
+        idle: A(['b0', 'b5'], { fps: 2 }), walk: A(['x0', 'x1', 'x2', 'x3'], { fps: 6 }), run: A(['x9', 'x2']),
+        crouch: A('r1'), block: A('g5'), blockstun: A('g5'), jump: A(['x9', 'x16']), dodge: A('x6'),
+        LP: A(['g1', 'g2'], { hit: 1 }), HP: A(['g0', 'x13', 'g2'], { hit: 1 }),   // galopante: golpe girando com a mão aberta (pose x13, de maior alcance)
+        LK: A(['b1', 'b2', 'b3', 'b4'], { hit: 2 }), HK: A(['m1', 'm2', 'm3', 'm4', 'm5'], { hit: 3 }),
+        cLP: A(['r1', 'r2'], { hit: 1 }), cLK: A(['r1', 'r3'], { hit: 1 }), cHP: A(['r2', 'r4'], { hit: 1 }), cHK: A(['r2', 'r3', 'r1'], { hit: 1 }),
+        jLP: A('x10'), jHP: A('x11'), jLK: A('x10'), jHK: A(['x14', 'x15'], { hit: 1 }),
+        grab: A(['g2', 'g1'], { hit: 1 }), hit: A('x16'), airHit: A('x19'), getup: A(['x17', 'x20']),
+        victory: A(['a3', 'a4'], { fps: 1.5 }), defeat: A('k1'), intro: A('g4'),
+        sp_neutral: A(['m1', 'm2', 'm3', 'm4'], { hit: 2 }), sp_forward: A(['a1', 'a2', 'a3', 'a4', 'x14'], { rapid: true }), sp_down: A(['r1', 'r2', 'r3', 'r4'], { hit: 2 }),
+      },
+    },
   ];  SC.fighterById = (id) => SC.FIGHTERS.find((f) => f.id === id);
   SC.rigs = {};
   SC.buildRigs = () => {

@@ -27,7 +27,7 @@ js/story.js                    roteiro do Modo História (prólogo, 5 capítulos
 js/game.js                     partida (rounds, câmera, HUD, KO, finalizações) e laço a 60 FPS
 js/menus.js                    menus, seleção, VS, resultados, pausa, história, arcade, torneio, treino
 js/main.js                     inicialização e carregamento
-assets/characters/<id>/        kairo, nayara, ragnar, vex, akuma, golem, rosa — cada um com:
+assets/characters/<id>/        kairo, nayara, ragnar, vex, akuma, golem, rosa, caua — cada um com:
     sprites.png                  atlas com TODOS os quadros de combate recortados da folha (fundo transparente)
     effects.png                  efeitos desenhados na folha (gelo, fogo, raio, dragão, rochas...) quando existem
     portrait.png                 retrato 256×256 (HUD e seleção)
@@ -48,6 +48,7 @@ assets/backgrounds|effects|sounds|music|interface/
 | AKUMA — O Samurai Perdido | 3/4/3/5 | Onda Esmeralda · **Dragão Esmeralda** (corte com energia verde) · Corte Ascendente | Mil Cortes do Dragão |
 | GOLEM — O Destruidor | 1/5/5/3 | Arremesso de Rocha · Investida Rochosa · **Terremoto** (impacto no chão) | Sepultura de Pedra |
 | ROSA — O Comandante | 4/4/3/4 | Soco Estelar · **Furacão do Comandante** (giro com chutes) · **Punho do Comandante** (soco carregado com explosão) | Explosão do Comandante |
+| CAUÃ — O Mestre da Ginga (capoeira) | 5/3/3/4 | Armada · **Aú Martelo** (estrelas que passam por cima de projéteis) · **Rasteira** (baixa: defenda agachado) | Martelo do Berimbau |
 
 Força multiplica o dano, Resistência reduz o dano recebido, Velocidade muda andar/correr/pulo e Alcance aumenta o raio da caixa
 de acerto. A largura do corpo (empurrão/colisão) e a altura vêm do tamanho real de cada arte (Golem é o maior).
@@ -67,6 +68,7 @@ nos impactos. A ordem rosto/detalhes, a direção dos movimentos, a inclinação
 | Vex | cai como um raio, vórtice elétrico | palma elétrica com descargas | chute ágil → guarda, raio | “Você nem vai me enxergar.” |
 | Akuma | caminha com a katana, névoa verde | ergue a espada e corta (corte de energia verde) | aura de jade, espiral verde no chão | “Minha lâmina decidirá seu destino.” |
 | Rosa | entra girando com rastros cor-de-rosa | prepara e solta o soco com explosão de estrelas | chute alto → braços erguidos | “Atenção, recruta: a aula de combate vai começar!” |
+| Cauã | entra gingando | aú (estrela) | armada | “Na roda da capoeira, quem não ginga... cai!” |
 | Golem | passos pesados: cada pisada treme a tela e racha o chão; a câmera começa nos pés e abre para mostrar o tamanho | soco no chão com estacas de pedra | erupção de lava | “Você será esmagado!” |
 
 - **Pular:** botão PULAR ▶▶, ou ESPECIAL/pausa de um jogador humano.
@@ -117,6 +119,16 @@ Animações que **ainda precisam de assets próprios** (hoje usam a pose mais pr
   passo para trás) · levando golpe s14 · arremessada no ar s11 · levantando s15→s13 · derrota s15 · vitória r16↔s16.
   Ainda faltam: deitada no chão (o nocaute gira a pose de dano), corrida própria, pulo próprio (usa r04/r06), s06 e s09
   (chute alto alternativo e recuo) estão catalogadas mas sem uso. A marca "Dola AI" das imagens não é usada.
+- **Cauã** (capoeira; 7 folhas de fundo branco, `tools/source/caua_1..7.png`): b = bênção (b0–b5), a = aú (a0–a5), r = rasteira /
+  meia-lua (r0–r5), g = ginga (g0–g6), k = cocorinha (k0–k5), m = armada (m0–m5), x = grade de movimentos (x0–x20; a grade
+  vinha em escala menor e foi ampliada 2,85× para ficar do mesmo tamanho; pedaços de poses vizinhas foram limpos com `clear`/`solo`).
+  Uso: guarda b0↔b5 · andar x0–x3 (ginga) · soco fraco g1→g2 · galopante (soco forte) g0→x13 · bênção (chute fraco) b1–b4 ·
+  armada (chute forte e especial) m1–m5 · golpes agachados r1–r4 (cocorinha, meia-lua, rasteira) · esquiva x6 (negativa) ·
+  defesa g5 · pulo x9/x16 · golpes aéreos x10, x11, x14→x15 · levando golpe x16 · lançado x19 · levantando x17→x20 ·
+  derrota k1 (cocorinha) · vitória a3↔a4 (parada de mão) · aú martelo a1–a4→x14.
+  Ainda faltam: deitado no chão (o nocaute gira a pose de dano), corrida própria (usa x9/x2), projétil e efeitos próprios
+  (não há desenhos de energia nas folhas; o Cauã não tem projétil). Como as poses de soco ficam com a mão perto do corpo,
+  os golpes do Cauã têm mais deslocamento para a frente (`normals` em `js/fighters.js`), como na ginga.
 - **Todos:** quadros intermediários (antecipação, impacto, recuperação) de cada golpe; animação de andar com ciclo completo.
 
 **Como adicionar quadros novos:** coloque a folha em `tools/source/`, cadastre o retângulo de cada quadro em
@@ -165,7 +177,7 @@ O vídeo usa cenas de filmes de terceiros: serve para uso pessoal; para publicar
 ## Trilha sonora
 
 `assets/music/tema.mp3` (69 s, volume normalizado) é a música do jogo inteiro: menu, seleção, história e lutas. Ela toca em
-loop e não reinicia ao trocar de tela. Sem esse arquivo, o jogo volta às músicas procedurais (`TRACKS` em `js/audio.js`).
+loop e não reinicia ao trocar de tela. A música enviada junto com o Cauã é o mesmo arquivo (mesmo conteúdo, byte a byte) que já é este tema. Sem esse arquivo, o jogo volta às músicas procedurais (`TRACKS` em `js/audio.js`).
 
 ## Áudio
 Todos os sons e músicas são sintetizados em tempo real (não há arquivos de áudio no projeto). Para usar arquivos reais, preencha

@@ -230,6 +230,12 @@
         <div class="foot">Jogo de luta 2D · Canvas · v1.0</div>`);
       const ta = s.querySelector('.title-art');
       SC.FIGHTERS.forEach((d, i) => { const a = art(d, i < 3); a.style.setProperty('--i', i); ta.appendChild(a); });
+      // com mais lutadores a fila pode passar da largura da tela: reduz a altura até caber
+      const fit = () => { if (!ta.isConnected) return removeEventListener('resize', fit);
+        let h = 60; ta.style.setProperty('--h', h + 'vh');
+        for (let k = 0; k < 3; k++) { const w = ta.scrollWidth, W = innerWidth * 0.98; if (w <= W) break; h *= W / w; ta.style.setProperty('--h', h.toFixed(1) + 'vh'); } };
+      ta.querySelectorAll('img').forEach((im) => im.complete || im.addEventListener('load', fit));
+      addEventListener('resize', fit); fit();
       s.onclick = () => {
         SC.Audio.unlock(); SC.Audio.sfx('select');
         M.goFullscreen();

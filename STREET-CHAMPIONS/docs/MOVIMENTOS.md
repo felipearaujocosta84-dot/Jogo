@@ -127,3 +127,20 @@ Quadros: **42 de 82** (51%).
 
 Quadros: **54 de 82** (66%).
 
+## CAUÃ — O Mestre da Ginga
+
+| Categoria | Animações (desenhados/ideal) | Vagas para quadros novos | Efeitos no jogo | Referências |
+|---|---|---|---|---|
+| Combate (postura, andar, correr, pular) | idle 2/4, walk 4/6, run 2/6, crouch 1/1, jump 2/3, intro 1/2, victory 2/2, defeat 1/1 | idle@2 idle@3 walk@4 walk@5 run@2 run@3 run@4 run@5 jump@2 intro@1 | — | — |
+| Socos | LP 2/3, HP 3/3, cLP 2/3, cHP 2/3, grab 2/2 | LP@2 cLP@2 cHP@2 | — | — |
+| Chutes | LK 4/3, HK 5/3, cLK 2/3, cHK 3/3 | cLK@2 | — | — |
+| Ataques aéreos | jLP 1/2, jHP 1/2, jLK 1/2, jHK 2/2 | jLP@1 jHP@1 jLK@1 | — | — |
+| Defesa | block 1/1, blockstun 1/1 | — | — | — |
+| Esquivas | dodge 1/2, backdash 0/2 | dodge@1 backdash@0 backdash@1 | — | — |
+| Especiais | sp_neutral 4/3, sp_forward 5/3, sp_down 4/3 | — | — | — |
+| Projéteis | — | — | — | — |
+| Impactos (levar golpe, cair, levantar) | hit 1/2, airHit 1/2, knockdown 0/1, getup 2/3 | hit@1 airHit@1 knockdown@0 getup@2 | — | — |
+| Finalizações | — | — | — | — |
+
+Quadros: **58 de 82** (71%).
+
