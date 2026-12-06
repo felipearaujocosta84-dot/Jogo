@@ -1,0 +1,54 @@
+{
+ "cell": [
+  387,
+  431
+ ],
+ "anchor": [
+  213,
+  427
+ ],
+ "categories": {
+  "postura_inicial": [
+   "r01"
+  ],
+  "socos": [
+   "r05",
+   "r09",
+   "r10"
+  ],
+  "chutes_frontais": [
+   "r02",
+   "r06"
+  ],
+  "chutes_altos": [
+   "r04",
+   "r03"
+  ],
+  "chutes_giratorios": [
+   "r08",
+   "r07",
+   "r11"
+  ],
+  "ataques_avancando": [
+   "r10",
+   "r06",
+   "r11"
+  ],
+  "esquiva": [
+   "r12",
+   "r07"
+  ],
+  "defesa": [
+   "r13"
+  ],
+  "preparo_especial": [
+   "r14"
+  ],
+  "ataque_especial": [
+   "r15"
+  ],
+  "vitoria": [
+   "r16"
+  ]
+ }
+}

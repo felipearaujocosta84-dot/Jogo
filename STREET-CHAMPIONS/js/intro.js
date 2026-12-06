@@ -92,6 +92,20 @@
       ambient(f, m, t) { if (t % 6 === 0) m.fx.spawn({ type: 'fire', x: f.x + SC.rand(-80, 80), y: f.y - SC.rand(60, 300), vy: -SC.rand(0.5, 1.2), life: 26, size: SC.rand(2, 4), color: '#ffae3a', additive: true }); },
       sig(f, m) { m.fx.addShake(18); m.fx.shockwave(f.x, SC.GROUND, '#ffae3a', 2); SC.Audio.sfx('stomp'); },
     },
+    star: {
+      color: '#ff4fc8',
+      enter(f, m, t) {
+        if (t < 30 && t % 2 === 0) m.fx.spawn({ type: 'streak', x: f.x - f.facing * SC.rand(20, 80), y: f.y - SC.rand(60, 300), vx: -f.facing * SC.rand(6, 10), life: 14, color: '#ff7ad6', width: 3 });
+      },
+      beat(f, m, fr) {
+        const tp = f.rig.tip(f.x, f.y, f.facing, f.pose);
+        if (fr === 'r14') { m.fx.charge(tp[0], tp[1], '#ffd34d'); SC.Audio.sfx('charge', { pitch: 1.1 }); }
+        if (fr === 'r15') { SC.Combat.spriteFx(m, f, 'burst', tp[0] + f.facing * 20, tp[1], { life: 26, scale: 0.9 }); SC.Combat.spriteFx(m, f, 'burst2', f.x - f.facing * 70, tp[1] - 10, { life: 26, scale: 0.8, flip: -f.facing }); m.fx.addShake(10); SC.Audio.sfx('heavy'); }
+        if (fr === 'r03') { m.fx.swipe(f.x, f.y - 120, tp[0], tp[1], 16, '#ff7ad6'); SC.Audio.sfx('whooshHeavy'); }
+      },
+      ambient(f, m, t) { if (t % 6 === 0) m.fx.spawn({ type: 'star', x: f.x + SC.rand(-110, 110), y: f.y - SC.rand(40, 320), vy: -SC.rand(0.3, 1), vr: 0.08, life: 36, size: SC.rand(5, 9), color: t % 12 ? '#ffd34d' : '#ff7ad6' }); },
+      sig(f, m) { m.fx.sparkles(f.x, f.y - 300, '#ffd34d', 16, 120); m.fx.shockwave(f.x, f.y - 150, '#ff4fc8', 1.3); SC.Audio.sfx('twinkle'); },
+    },
   };
 
   class Presentation {

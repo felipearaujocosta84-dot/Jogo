@@ -15,6 +15,7 @@ for d in characters backgrounds effects sounds music interface; do
   mkdir -p "$OUT/assets/www/assets/$d"; cp -r ../assets/$d/. "$OUT/assets/www/assets/$d/" 2>/dev/null || true
 done
 rm -rf "$OUT/assets/www/assets/characters/reference"   # originais não são usados no jogo
+rm -rf "$OUT"/assets/www/assets/characters/*/poses       # tiras de produção (o jogo usa sprites.png)
 # 2) recursos + R.java
 "$BT/aapt" package -f -m -J "$OUT/gen" -M AndroidManifest.xml -S res -I "$JAR"
 # 3) compila Java e converte para DEX

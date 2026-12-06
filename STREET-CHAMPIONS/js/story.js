@@ -85,6 +85,18 @@
         ],
         ending: 'O último golpe do Golem rachou o chão do castelo e engoliu o Rei Sombra. A voz na cabeça de pedra se calou. Pela primeira vez, o Golem escolheu sozinho: usou o desejo para voltar para a montanha sagrada. Dizem que, hoje, flores crescem nas rachaduras dos seus ombros.',
       },
+      rosa: {
+        prologue: 'O Comandante Rosa comandava a tropa mais disciplinada da cidade. Numa noite, metade dos recrutas sumiu, deixando apenas sombras no chão do quartel. No mural, um convite: STREET CHAMPIONS. Ele ajeitou o boné do "M". "Tropa, ninguém fica para trás."',
+        rival: 'kairo',
+        chapters: [
+          { opp: 'ragnar', stage: 4, pre: [['o', 'Um comandante de boné rosa? Isso aqui é um ringue, não um desfile.'], ['p', 'Disciplina vence força bruta, grandão.'], ['o', 'Então vamos ver quanto tempo dura a sua disciplina!']] },
+          { opp: 'nayara', stage: 3, pre: [['o', 'Você luta com calor demais, comandante.'], ['p', 'E você com frio demais. Vamos achar o equilíbrio no soco.']] },
+          { opp: 'kairo', stage: 0, rival: true, pre: [['o', 'Seus recrutas sumiram? Os meus também. O clã inteiro.'], ['p', 'Então somos iguais, ninja. Mas só um passa desta rodada.'], ['o', 'Não preciso de tropa para vencer.'], ['p', 'E eu não preciso de sombra. FURACÃO DO COMANDANTE!']] },
+          { opp: 'golem', stage: 1, challenge: { type: 'hp', hpMul: 1.5, text: 'DESAFIO: o rival tem 50% a mais de vida!' }, pre: [['o', 'PEQUENO. ROSA. BARULHENTO.'], ['p', 'Recruta, ninguém fala assim com o comandante!']] },
+          { opp: 'boss', stage: 2, pre: [['b', 'O comandante sem tropa. Seus soldados estão aqui dentro, sabia?'], ['p', 'Então vim buscar cada um deles.'], ['b', 'Eu me torno aquilo que derroto.'], ['p', 'Tropa... ATENÇÃO! PUNHO DO COMANDANTE!']] },
+        ],
+        ending: 'Quando o Rei Sombra caiu, os recrutas do Comandante Rosa saíram da escuridão em fila, batendo continência. Ele usou o desejo para que nenhum soldado jamais fosse esquecido — e transformou o velho quartel numa academia aberta, onde Kairo aparece toda semana para "treinar disciplina".',
+      },
     },
   };
 })(window.SC);

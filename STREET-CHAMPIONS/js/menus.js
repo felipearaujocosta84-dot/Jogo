@@ -453,8 +453,9 @@
     // ---------- TORNEIO ----------
     tournamentSelect() {
       this.select({ title: 'TORNEIO', showDiff: true, done: (id, _, o) => {
-        const others = SC.FIGHTERS.filter((f) => f.id !== id).map((f) => ({ id: f.id }));
-        const shadows = shuffle(SC.FIGHTERS.map((f) => f.id)).slice(0, 2).map((x) => ({ id: x, boss: true }));
+        // chave de 8: você + até 7 rivais; vagas que sobrarem viram guerreiros-sombra
+        const others = shuffle(SC.FIGHTERS.filter((f) => f.id !== id).map((f) => ({ id: f.id }))).slice(0, 7);
+        const shadows = shuffle(SC.FIGHTERS.map((f) => f.id)).slice(0, Math.max(0, 7 - others.length)).map((x) => ({ id: x, boss: true }));
         const ents = shuffle([{ id, you: true }].concat(others, shadows));
         SC.Save.data.session = { mode: 'tournament', char: id, diff: o.diff, rounds: [ents], round: 0 };
         SC.Save.save(); M.tournamentBracket();

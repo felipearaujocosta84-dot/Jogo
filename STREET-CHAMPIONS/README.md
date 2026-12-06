@@ -1,6 +1,6 @@
 # STREET CHAMPIONS
 
-Jogo de luta 2D (HTML5 + JavaScript + Canvas 2D) para navegadores Android, com 6 lutadores feitos a partir das artes enviadas.
+Jogo de luta 2D (HTML5 + JavaScript + Canvas 2D) para navegadores Android, com 7 lutadores feitos a partir das artes enviadas.
 Não usa 3D, WebGL, Babylon.js ou Three.js. Não precisa de build: são arquivos estáticos.
 
 ## Como rodar
@@ -27,7 +27,7 @@ js/story.js                    roteiro do Modo História (prólogo, 5 capítulos
 js/game.js                     partida (rounds, câmera, HUD, KO, finalizações) e laço a 60 FPS
 js/menus.js                    menus, seleção, VS, resultados, pausa, história, arcade, torneio, treino
 js/main.js                     inicialização e carregamento
-assets/characters/<id>/        kairo, nayara, ragnar, vex, akuma, golem — cada um com:
+assets/characters/<id>/        kairo, nayara, ragnar, vex, akuma, golem, rosa — cada um com:
     sprites.png                  atlas com TODOS os quadros de combate recortados da folha (fundo transparente)
     effects.png                  efeitos desenhados na folha (gelo, fogo, raio, dragão, rochas...) quando existem
     portrait.png                 retrato 256×256 (HUD e seleção)
@@ -47,6 +47,7 @@ assets/backgrounds|effects|sounds|music|interface/
 | VEX — A Tempestade | 5/3/3/4 | Orbe Elétrico · **Ruptura Elétrica** (sequência de golpes elétricos) · Raio da Tempestade | Sobrecarga |
 | AKUMA — O Samurai Perdido | 3/4/3/5 | Onda Esmeralda · **Dragão Esmeralda** (corte com energia verde) · Corte Ascendente | Mil Cortes do Dragão |
 | GOLEM — O Destruidor | 1/5/5/3 | Arremesso de Rocha · Investida Rochosa · **Terremoto** (impacto no chão) | Sepultura de Pedra |
+| ROSA — O Comandante | 4/4/3/4 | Soco Estelar · **Furacão do Comandante** (giro com chutes) · **Punho do Comandante** (soco carregado com explosão) | Explosão do Comandante |
 
 Força multiplica o dano, Resistência reduz o dano recebido, Velocidade muda andar/correr/pulo e Alcance aumenta o raio da caixa
 de acerto. A largura do corpo (empurrão/colisão) e a altura vêm do tamanho real de cada arte (Golem é o maior).
@@ -65,6 +66,7 @@ nos impactos. A ordem rosto/detalhes, a direção dos movimentos, a inclinação
 | Ragnar | caminha entre chamas | fecha os punhos, carrega e solta um soco com erupção de fogo | flexão com anel de fogo | “Vou acabar com essa luta!” |
 | Vex | cai como um raio, vórtice elétrico | palma elétrica com descargas | chute ágil → guarda, raio | “Você nem vai me enxergar.” |
 | Akuma | caminha com a katana, névoa verde | ergue a espada e corta (corte de energia verde) | aura de jade, espiral verde no chão | “Minha lâmina decidirá seu destino.” |
+| Rosa | entra girando com rastros cor-de-rosa | prepara e solta o soco com explosão de estrelas | chute alto → braços erguidos | “Atenção, recruta: a aula de combate vai começar!” |
 | Golem | passos pesados: cada pisada treme a tela e racha o chão; a câmera começa nos pés e abre para mostrar o tamanho | soco no chão com estacas de pedra | erupção de lava | “Você será esmagado!” |
 
 - **Pular:** botão PULAR ▶▶, ou ESPECIAL/pausa de um jogador humano.
@@ -104,6 +106,13 @@ Animações que **ainda precisam de assets próprios** (hoje usam a pose mais pr
 - **Akuma:** levando golpe, caindo/no chão, chutes (a folha só tem golpes de espada), derrota.
 - **Golem:** caindo/no chão, chutes, levando golpe (usa a defesa), derrota. Algumas poses (g5, g8, g13) encostam em outras poses
   na folha e ficaram com a borda cortada.
+- **Rosa** (folha de 16 poses, fundo branco removido; poses r01–r16 lidas da esquerda para a direita, de cima para baixo):
+  guarda r01 · socos r05, r09→r10 (avanço) · chute frontal r02 · chute alto r03 (é um chute para trás; usado no chute
+  giratório) · chute voador r06 · giro r07, r08, r11 · esquiva r12 · defesa/agachado r13 · preparo do especial r14 ·
+  especial r15 (explosões amarelas viraram os efeitos `burst`/`burst2`) · vitória r16. Tiras por categoria em
+  `assets/characters/rosa/poses/` (geradas por `tools/export_pose_strips.py`; não entram no APK). Faltam: andar (usa guarda ↔
+  esquiva), corrida própria, levando golpe (usa a esquiva r12), caindo/no chão, levantando (usa r13), derrota (usa r13),
+  pulo próprio (usa joelho r04 e chute voador r06), golpes agachados próprios. A marca "Dola AI" da imagem não é usada.
 - **Todos:** quadros intermediários (antecipação, impacto, recuperação) de cada golpe; animação de andar com ciclo completo.
 
 **Como adicionar quadros novos:** coloque a folha em `tools/source/`, cadastre o retângulo de cada quadro em

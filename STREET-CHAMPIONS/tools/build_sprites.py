@@ -29,6 +29,24 @@ def sheet(name, mode):
             alpha = np.where(m, 255, 0).astype(np.uint8)
             # brilho dos efeitos (verde/laranja) mantém transparência proporcional
             a[..., 3] = alpha
+        if mode == 'white':   # fundo branco: remove o branco ligado à borda + vãos brancos fechados (entre braço e corpo)
+            rgb = a[..., :3].astype(int)
+            bgc = np.median(rgb[2:30, 2:30].reshape(-1, 3), 0)
+            d = np.abs(rgb - bgc).max(2)
+            near = d <= 26
+            lab, n = ndimage.label(near)
+            border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+            bg = np.isin(lab, list(border))
+            # vãos fechados de fundo: grandes e quase brancos puros (luvas/tênis têm sombreado e contorno)
+            sz = ndimage.sum(near, lab, range(1, n + 1))
+            strict = d <= 8
+            frac = ndimage.mean(strict, lab, range(1, n + 1))
+            enclosed = [i + 1 for i in range(n) if (i + 1) not in border and sz[i] > 900 and frac[i] > 0.93]
+            bg |= np.isin(lab, enclosed)
+            # halo claro de 1 px junto ao fundo
+            edge = ndimage.binary_dilation(bg) & ~bg & (d < 70)
+            bg |= edge
+            a[..., 3] = np.where(bg, 0, 255).astype(np.uint8)
         sheets[name] = a
     return sheets[name]
 
@@ -82,6 +100,7 @@ for cid, c in CFG.items():
     if cid == 'vex': idle_key = 'f30'
     if cid == 'akuma': idle_key = 'a1'
     if cid == 'golem': idle_key = 'g1'
+    if 'idleKey' in c: idle_key = c['idleKey']
     k = c['height'] * STORE / raw[idle_key].shape[0]    # escala única para todos os quadros do personagem
     frames, imgs = {}, {}
     for name, fr in raw.items():
@@ -114,6 +133,11 @@ for cid, c in CFG.items():
                 rgb = np.clip(g * 255 / np.maximum(al, 1)[..., None], 0, 255)
                 e = np.dstack([rgb, al]).astype(np.uint8)
                 ys, xs = np.where(al > 24); e = e[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+                eimgs[n] = resize(e, k)
+            elif c.get('effectsYellow'):   # só os traços amarelos/laranja (sem pedaços do corpo vizinhos)
+                e = a[r[1]:r[3], r[0]:r[2]].copy(); R, G, B = (e[..., i].astype(int) for i in range(3))
+                e[~((R > 170) & (G > 90) & (B < 130) & (R - B > 90)), 3] = 0
+                ys, xs = np.where(e[..., 3] > 0); e = e[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
                 eimgs[n] = resize(e, k)
             else:
                 eimgs[n] = resize(crop(a, r, keep=0.02), k)

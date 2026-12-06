@@ -210,8 +210,41 @@
         sp_neutral: A(['g4', 'g7'], { hit: 1 }), sp_forward: A(['g6', 'g11'], { hit: 1 }), sp_down: A(['g4', 'g13']),
       },
     },
-  ];
-  SC.fighterById = (id) => SC.FIGHTERS.find((f) => f.id === id);
+    {
+      id: 'rosa', name: 'ROSA', title: 'O Comandante',
+      img: 'assets/characters/rosa/art.png',
+      bio: 'Comandante de uma tropa de elite que treina nos telhados da cidade. Boné rosa com o "M" da tropa, luvas brancas e ' +
+        'tênis de corrida: luta com chutes altos, giros e socos carregados que explodem como estrelas.',
+      stats: { speed: 4, strength: 4, defense: 3, reach: 4 },
+      rig: { height: 335, bodyH: 305, bodyW: 104, nat: 1 },
+      colors: { energy: '#ff4fc8', accent: '#ffd34d', ui: '#d6248f' },
+      voicePitch: 0.92, victoryStyle: 'flex', introStyle: 'dash', stage: 2,
+      cine: { fx: 'star', enter: 'dash', line: 'Atenção, recruta: a aula de combate vai começar!',
+        enterF: { f: ['r11', 'r07', 'r08', 'r06'], fps: 12, land: ['r13', 'r01'] }, present: ['r01'],
+        act: { f: ['r09', 'r14', 'r15', 'r15'], fps: 3.4 }, sig: { f: ['r03', 'r16'], fps: 1.8 } },
+      quote: 'Missão cumprida. Próximo!',
+      specials: {
+        neutral: { name: 'Soco Estelar', desc: 'Um soco carregado que dispara uma explosão de energia em linha reta.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 13, active: 2, recovery: 22, dmg: 66, proj: { style: 'sprite', sprite: 'burst2', speed: 9.5, r: 28, color: '#ffd34d', y: 0.6 }, sfx: 'energy' },
+        forward: { name: 'Furacão do Comandante', desc: 'Avança girando numa sequência de chutes.', cost: 30, type: 'dash', anim: 'dash',
+          startup: 8, active: 26, recovery: 18, dmg: 34, speed: 9, hits: 3, hitEvery: 8, launch: { vx: 9, vy: -9 }, color: '#ff4fc8', sfx: 'spin' },
+        down: { name: 'Punho do Comandante', desc: 'Carrega o punho e avança com um soco que explode em estrelas.', cost: 35, type: 'dash', anim: 'dash',
+          startup: 16, active: 10, recovery: 22, dmg: 120, speed: 12, hits: 1, launch: { vx: 10, vy: -9 }, hitSprite: 'burst', color: '#ffd34d', sfx: 'heavy' },
+      },
+      finisher: { name: 'Explosão do Comandante', type: 'starUppercut', desc: 'Um uppercut carregado que lança o rival até sumir entre estrelas.' },
+      taunts: ['Postura, recruta!', 'Isso foi um aquecimento.', 'Tropa, anotem esse golpe.'],
+      anims: {
+        idle: A('r01'), walk: A(['r01', 'r12', 'r01', 'r09'], { fps: 6 }), run: A(['r10', 'r11']), crouch: A('r13'), block: A('r13'),
+        jump: A(['r04', 'r06']),
+        LP: A(['r01', 'r05'], { hit: 1 }), HP: A(['r09', 'r10'], { hit: 1 }), LK: A(['r04', 'r02'], { hit: 1 }), HK: A(['r04', 'r06'], { hit: 1 }),
+        cLP: A(['r13', 'r05'], { hit: 1 }), cLK: A(['r13', 'r02'], { hit: 1 }), cHP: A(['r13', 'r10'], { hit: 1 }), cHK: A(['r08', 'r07', 'r03'], { hit: 2 }),
+        jLP: A('r05'), jHP: A('r10'), jLK: A(['r04', 'r06'], { hit: 1 }), jHK: A(['r04', 'r06'], { hit: 1 }),
+        grab: A(['r01', 'r05'], { hit: 1 }), hit: A('r12'), getup: A(['r13', 'r01']),
+        victory: A('r16'), defeat: A('r13'), intro: A('r16'),
+        sp_neutral: A(['r14', 'r15'], { hit: 1 }), sp_forward: A(['r11', 'r07', 'r08', 'r06'], { rapid: true }), sp_down: A(['r14', 'r15'], { hit: 1 }),
+      },
+    },
+  ];  SC.fighterById = (id) => SC.FIGHTERS.find((f) => f.id === id);
   SC.rigs = {};
   SC.buildRigs = () => {
     for (const d of SC.FIGHTERS) {
