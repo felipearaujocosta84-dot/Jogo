@@ -107,7 +107,9 @@
           return an.f[f.walkDir < 0 ? (n - 1 - i) : i];
         }
         case 'crouch': case 'crouchBlock': case 'jumpSquat': case 'land': return A('crouch').f[0];
-        case 'jump': case 'dodge': case 'backdash': { const an = A('jump'); return f.vy < 0 || st !== 'jump' ? an.f[0] : an.f[an.f.length - 1]; }
+        case 'jump': case 'dodge': case 'backdash': {
+          if (st !== 'jump' && this.has('dodge')) return A('dodge').f[0];   // pose de esquiva desenhada
+          const an = A('jump'); return f.vy < 0 || st !== 'jump' ? an.f[0] : an.f[an.f.length - 1]; }
         case 'block': return f.crouching ? A('crouch').f[0] : A('block').f[0];
         case 'blockstun': return f.crouching ? A('crouch').f[0] : (this.has('blockstun') ? A('blockstun') : A('block')).f[0];
         case 'attack': case 'special': {
@@ -119,7 +121,9 @@
           return this.seq(an, f.stateTime, m.startup, m.active, m.recovery);
         }
         case 'throw': { const an = A('grab'); return an.f[an.f.length - 1]; }
-        case 'hit': case 'grabbed': case 'dizzy': case 'airHit': return f.crouching && st === 'hit' ? A('crouch').f[0] : A('hit').f[0];
+        case 'airHit': if (this.has('airHit')) return A('airHit').f[0];   // queda desenhada (pose no ar)
+        // falls through
+        case 'hit': case 'grabbed': case 'dizzy': return f.crouching && st === 'hit' ? A('crouch').f[0] : A('hit').f[0];
         case 'knockdown': case 'defeat_ko': return this.has('knockdown') ? A('knockdown').f[0] : A('hit').f[0];
         case 'getup': {
           if (!this.has('getup')) return A('crouch').f[0];
@@ -373,6 +377,9 @@
       const lyingFrame = rig.has('knockdown') && rig.anim('knockdown').lying;
       if (lyingFrame && (st === 'knockdown' || st === 'defeat_ko')) { p.rot = 0; p.oy = 0; }
       if (lyingFrame && st === 'getup') { p.rot = 0; p.oy = 0; }
+      // quadros desenhados de esquiva/queda já trazem o movimento: sem o giro genérico do corpo
+      if (st === 'dodge' && rig.has('dodge')) p.rot = 0;
+      if (st === 'airHit' && rig.has('airHit')) p.rot = f.spinHit ? p.rot + 0.5 : 0;
     }
     return p;
   }

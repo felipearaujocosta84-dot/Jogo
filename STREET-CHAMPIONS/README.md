@@ -110,9 +110,13 @@ Animações que **ainda precisam de assets próprios** (hoje usam a pose mais pr
   guarda r01 · socos r05, r09→r10 (avanço) · chute frontal r02 · chute alto r03 (é um chute para trás; usado no chute
   giratório) · chute voador r06 · giro r07, r08, r11 · esquiva r12 · defesa/agachado r13 · preparo do especial r14 ·
   especial r15 (explosões amarelas viraram os efeitos `burst`/`burst2`) · vitória r16. Tiras por categoria em
-  `assets/characters/rosa/poses/` (geradas por `tools/export_pose_strips.py`; não entram no APK). Faltam: andar (usa guarda ↔
-  esquiva), corrida própria, levando golpe (usa a esquiva r12), caindo/no chão, levantando (usa r13), derrota (usa r13),
-  pulo próprio (usa joelho r04 e chute voador r06), golpes agachados próprios. A marca "Dola AI" da imagem não é usada.
+  `assets/characters/rosa/poses/` (geradas por `tools/export_pose_strips.py`; não entram no APK).
+  **Segunda folha** (`rosa_sheet2.png`, poses s01–s16; s01, s02, s03, s07, s10, s14 e s15 estavam desenhadas olhando para a
+  esquerda e foram espelhadas pela opção `flip` do `extraSheets`): guarda/respiração s08 · andar r01→s12→s08→s04 ·
+  agachado s05 (base dos golpes agachados) · defesa s07 · chute alto s03→s02 · joelhada no ar s01 · esquiva s10 (rolamento e
+  passo para trás) · levando golpe s14 · arremessada no ar s11 · levantando s15→s13 · derrota s15 · vitória r16↔s16.
+  Ainda faltam: deitada no chão (o nocaute gira a pose de dano), corrida própria, pulo próprio (usa r04/r06), s06 e s09
+  (chute alto alternativo e recuo) estão catalogadas mas sem uso. A marca "Dola AI" das imagens não é usada.
 - **Todos:** quadros intermediários (antecipação, impacto, recuperação) de cada golpe; animação de andar com ciclo completo.
 
 **Como adicionar quadros novos:** coloque a folha em `tools/source/`, cadastre o retângulo de cada quadro em

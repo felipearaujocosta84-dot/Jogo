@@ -12,17 +12,22 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CATS = {
     'rosa': {
-        'postura_inicial': ['r01'],
+        'postura_inicial': ['r01', 's08', 's12', 's04'],
         'socos': ['r05', 'r09', 'r10'],
         'chutes_frontais': ['r02', 'r06'],
-        'chutes_altos': ['r04', 'r03'],
-        'chutes_giratorios': ['r08', 'r07', 'r11'],
+        'chutes_altos': ['r04', 'r03', 's03', 's02', 's06'],
+        'chutes_giratorios': ['r08', 'r07', 'r11', 's01'],
         'ataques_avancando': ['r10', 'r06', 'r11'],
-        'esquiva': ['r12', 'r07'],
-        'defesa': ['r13'],
+        'esquiva': ['s10', 'r12', 'r07'],
+        'defesa': ['s07', 's13', 'r13'],
+        'agachado': ['s05'],
+        'dano': ['s09', 's14'],
+        'queda': ['s11'],
+        'levantar': ['s15', 's13'],
+        'derrota': ['s15'],
         'preparo_especial': ['r14'],
         'ataque_especial': ['r15'],
-        'vitoria': ['r16'],
+        'vitoria': ['r16', 's16'],
     },
 }
 

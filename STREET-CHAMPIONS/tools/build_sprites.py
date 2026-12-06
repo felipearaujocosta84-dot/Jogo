@@ -95,6 +95,11 @@ for cid, c in CFG.items():
     a = sheet(c['sheet'], c['mode'])
     d = os.path.join(ROOT, 'assets/characters', cid); os.makedirs(d, exist_ok=True)
     raw = {k: crop(a, r) for k, r in c['frames'].items()}
+    for ex in c.get('extraSheets', []):   # folhas adicionais do mesmo personagem (mesma escala de desenho)
+        a2 = sheet(ex['sheet'], ex['mode'])
+        raw.update({k: crop(a2, r) for k, r in ex['frames'].items()})
+        for k in ex.get('flip', []):    # poses desenhadas olhando para a esquerda: espelha para olhar à direita
+            raw[k] = raw[k][:, ::-1].copy()
     idle_key = 'idle' if 'idle' in raw else 'idle0' if 'idle0' in raw else sorted(raw)[0]
     if cid == 'ragnar': idle_key = 'f1'
     if cid == 'vex': idle_key = 'f30'
