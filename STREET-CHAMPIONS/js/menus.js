@@ -83,6 +83,7 @@
     next(delay) { if (!this.pending) this.pending = delay; }
     render() {
       const c = this.canvas, ctx = this.ctx, r = this.rig; if (!r) return;
+      if (!r.img) { SC.Assets.load(this.def.id); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); return; }
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
       const s = c.height / (r.drawH * 1.35);
       ctx.setTransform(s, 0, 0, s, c.width / 2, c.height - 18 * s - SC.GROUND * s);
@@ -241,7 +242,7 @@
         M.goFullscreen();
         if (!SC.Save.progress.introSeen) {
           SC.Save.progress.introSeen = true; SC.Save.save();
-          Cinematic.play(SC.STORY.intro, () => M.main());
+          SC.withFighters(SC.FIGHTERS.map((f) => f.id), () => Cinematic.play(SC.STORY.intro, () => M.main()));
         } else M.main();
       };
     },
@@ -385,7 +386,7 @@
     // ---------- iniciar luta ----------
     fight(cfg) {
       // pré-carrega a arena antes de mostrar a luta
-      M.versus(cfg, () => { $('#ui').innerHTML = ''; SC.Game.startMatch(cfg); });
+      SC.withFighters([cfg.p1.id, cfg.p2.id], () => M.versus(cfg, () => { $('#ui').innerHTML = ''; SC.Game.startMatch(cfg); }));
     },
 
     // ---------- resultados ----------
@@ -436,7 +437,7 @@
       this.select({ title: 'TREINAMENTO', pickP2: true, done: (a, b) => {
         const cfg = { mode: 'training', training: true, p1: { id: a }, p2: { id: b, ai: 'normal' }, stage: SC.randi(0, 4), label: 'TREINO' };
         cfg.onEnd = () => M.trainingSelect();
-        $('#ui').innerHTML = ''; SC.Game.startMatch(cfg);
+        SC.withFighters([cfg.p1.id, cfg.p2.id], () => { $('#ui').innerHTML = ''; SC.Game.startMatch(cfg); });
         SC.Game.match.dummy = 'stand';
       } });
     },

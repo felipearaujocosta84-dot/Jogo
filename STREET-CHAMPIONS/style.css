@@ -255,3 +255,6 @@ body.cine #touch, body.cine #pauseBtn { display: none !important; }
 .main .record { position: absolute; right: max(2vw, env(safe-area-inset-right)); bottom: max(2vh, env(safe-area-inset-bottom)); font-size: min(2.3vh, 1.25vw);
   background: rgba(0, 0, 0, .45); padding: .7vh 1.2vw; border-radius: 20px; color: #ccc; }
 @keyframes slideIn { from { transform: translateX(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.asset-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; background: rgba(5,3,10,.75); color: #ffd34d; font: 900 22px Impact, 'Arial Black', sans-serif; letter-spacing: 1px; z-index: 50; }
+.asset-wait .spin { width: 34px; height: 34px; border: 4px solid rgba(255,211,77,.25); border-top-color: #ffd34d; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

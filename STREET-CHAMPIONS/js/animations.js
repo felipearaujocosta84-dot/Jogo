@@ -59,6 +59,7 @@
       return A[name] || (name[0] === 'c' && A[name.slice(1)]) || (name[0] === 'j' && A[name.slice(1)]) || A.idle;
     }
     layer(name) {
+      if (!this.img) return null;
       if (!this.layers[name]) {
         const d = this.def, src = this.img;
         if (name === 'white') this.layers.white = tintCanvas(src, '#ffffff');
@@ -158,7 +159,7 @@
     }
     draw(ctx, x, y, facing, P, layerName = 'img', alpha = 1) {
       const a = alpha * (P.alpha == null ? 1 : P.alpha);
-      if (a <= 0.01) return;
+      if (a <= 0.01 || !this.img) return;
       const fr = this.frame(P.fr);
       const R = this.rootMatrix(x, y, facing, P);
       ctx.save();

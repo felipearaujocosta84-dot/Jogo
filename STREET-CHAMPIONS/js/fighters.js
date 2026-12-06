@@ -288,7 +288,7 @@
   SC.buildRigs = () => {
     for (const d of SC.FIGHTERS) {
       const img = SC.Loader.images['sheet:' + d.id];
-      if (img) SC.rigs[d.id] = new SC.Rig(d, img);
+      SC.rigs[d.id] = new SC.Rig(d, img || null);   // atlas carregado sob demanda (js/assets.js)
     }
   };
 
