@@ -1,0 +1,10 @@
+{
+  "name": "STREET CHAMPIONS",
+  "short_name": "Street Champions",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0610",
+  "theme_color": "#0b0610",
+  "icons": [{ "src": "assets/interface/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

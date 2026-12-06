@@ -1,0 +1,513 @@
+/* STREET CHAMPIONS — partida (rounds, cronômetro, câmera 2D, HUD, KO, finalizações) e gerenciador do jogo
+   (laço a 60 FPS com passo fixo, redimensionamento, pausa automática). */
+'use strict';
+(function (SC) {
+  const FONT = "Impact, 'Arial Black', sans-serif";
+
+  // anima o lutador sem ler entrada (usado nas finalizações)
+  SC.Fighter.prototype.animateOnly = function () {
+    this.animT++; this.stateTime++;
+    if (this.flash > 0) this.flash -= 0.05;
+    if (this.state === 'run') this.walkPhase += 0.32;
+    if (this.trail > 0) { this.trail--; if (this.animT % 2 === 0) this.history.unshift({ x: this.x, y: this.y, facing: this.facing, pose: Object.assign({}, this.pose) }); }
+    if (this.history.length > 5 || (this.trail <= 0 && this.history.length && this.animT % 2 === 0)) this.history.pop();
+    SC.Anim.blend(this.pose, SC.Anim.targetPose(this), SC.Anim.rateFor(this.state));
+  };
+
+  class Match {
+    constructor(cfg) {
+      this.cfg = cfg;
+      const s = SC.Save.settings;
+      this.training = !!cfg.training;
+      this.roundsToWin = cfg.roundsToWin || s.roundsToWin;
+      this.roundTime = this.training ? Infinity : (cfg.timeLimit || s.roundTime);
+      this.quality = SC.Game.quality;
+      this.stage = SC.getStage(cfg.stage, this.quality);
+      this.fx = new SC.Effects(); this.fx.setQuality(this.quality);
+      const a = new SC.Fighter(SC.fighterById(cfg.p1.id), 0, cfg.p1);
+      const b = new SC.Fighter(SC.fighterById(cfg.p2.id), 1, cfg.p2);
+      this.fighters = [a, b];
+      [cfg.p1, cfg.p2].forEach((pc, i) => {
+        const f = this.fighters[i];
+        f.isHuman = !pc.ai; f.label = pc.label || f.def.name;
+        if (pc.ai) f.ai = new SC.AI(f, pc.ai);
+        else f.input = SC.Input.players[pc.pad || 0];
+      });
+      this.projectiles = []; this.hazards = [];
+      this.frame = 0; this.hitstop = 0; this.slow = 1; this.slowAcc = 0;
+      this.round = 1; this.draws = 0;
+      this.cam = { x: SC.STAGE_W / 2, y: SC.GROUND - 290, zoom: 1, shakeX: 0, shakeY: 0 };
+      this.bounds = { l: 60, r: SC.STAGE_W - 60 };
+      this.combo = [null, null];
+      this.dummy = 'stand'; this.infiniteEnergy = this.training;
+      this.stats = { maxCombo: 0, perfect: false };
+      this.director = null;
+      this.startRound(true);
+    }
+    other(f) { return f === this.fighters[0] ? this.fighters[1] : this.fighters[0]; }
+    get humanSide() { return this.fighters[0].isHuman ? 0 : 1; }
+
+    startRound(first) {
+      const [a, b] = this.fighters;
+      a.reset(SC.STAGE_W / 2 - 230); b.reset(SC.STAGE_W / 2 + 230);
+      if (this.training) { a.energy = b.energy = 100; }
+      this.projectiles.length = 0; this.hazards.length = 0; this.fx.clear();
+      this.timer = this.roundTime * 60;
+      this.phase = 'intro'; this.phaseT = 0; this.slow = 1;
+      this.firstIntro = first;
+      this.banner = null;
+      this.cam.x = SC.STAGE_W / 2;
+      if (first) { a.setState('intro'); b.setState('intro'); }
+      this.director = null;
+    }
+
+    setPhase(p) { this.phase = p; this.phaseT = 0; }
+    showBanner(text, sub, color = '#ffd34d', dur = 90, size = 110) { this.banner = { text, sub, color, t: 0, dur, size }; }
+
+    // ---------- atualização ----------
+    update() {
+      this.frame++;
+      this.stage.update();
+      for (const f of this.fighters) if (f.ai) {
+        if (this.training && f.side === 1 && this.dummy !== 'cpu') this.dummyInput(f); else f.ai.update(this);
+      }
+      // pausa pelo botão do controle
+      for (const f of this.fighters) if (f.isHuman && f.input.pressed.pause) { SC.Menus.pause(); return; }
+
+      if (this.hitstop > 0) { this.hitstop--; this.fx.update(); this.updateCamera(); return; }
+      if (this.slow > 1) { this.slowAcc++; if (this.slowAcc % this.slow) { this.fx.update(); this.updateCamera(); return; } }
+      this.phaseT++;
+      const [a, b] = this.fighters;
+
+      switch (this.phase) {
+        case 'intro': {
+          const T = this.firstIntro ? 60 : 0;
+          if (this.firstIntro) { a.animateOnly(); b.animateOnly(); if (this.phaseT === 55) { a.setState('idle'); b.setState('idle'); } }
+          else { a.animateOnly(); b.animateOnly(); }
+          if (this.phaseT === T + 5) {
+            const last = a.roundWins === this.roundsToWin - 1 && b.roundWins === this.roundsToWin - 1;
+            const t = this.training ? 'TREINO' : last ? 'ROUND FINAL' : 'ROUND ' + this.round;
+            this.showBanner(t, null, '#ffd34d', 70); SC.Audio.announce(this.training ? 'Treino' : last ? 'Round final' : 'Round ' + this.round);
+            SC.Audio.sfx('bell');
+          }
+          if (this.phaseT === T + 75) { this.showBanner('LUTEM!', null, '#ff4a3a', 45, 140); SC.Audio.announce('Lutem!'); SC.Audio.sfx('gong'); }
+          if (this.phaseT >= T + 85) this.setPhase('fight');
+          break;
+        }
+        case 'fight': case 'ko': case 'finish':
+          for (const f of this.fighters) f.update(this);
+          SC.Combat.resolve(this);
+          this.clampFighters();
+          if (this.phase === 'fight') this.updateFight();
+          else if (this.phase === 'ko') this.updateKO();
+          else this.updateFinish();
+          break;
+        case 'finisher':
+          a.animateOnly(); b.animateOnly();
+          if (this.director.fn(++this.director.t, this.director.w, this.director.l, this, this.director)) this.endMatch(true);
+          this.slow = this.director.slow || 1;
+          break;
+        case 'roundEnd': case 'matchEnd':
+          for (const f of this.fighters) {
+            if (f.state === 'airHit' || f.state === 'knockdown') f.update(this); else f.animateOnly();
+          }
+          this.clampFighters();
+          if (this.phase === 'roundEnd' && this.phaseT === 150) {
+            this.round++; this.startRound(false);
+          }
+          if (this.phase === 'matchEnd' && this.phaseT === 210) this.finishMatch();
+          break;
+      }
+      // combos
+      for (let i = 0; i < 2; i++) { const c = this.combo[i]; if (c && --c.t <= 0) this.combo[i] = null; }
+      if (this.training) this.trainingTick();
+      this.fx.update();
+      if (this.banner && ++this.banner.t > this.banner.dur) this.banner = null;
+      this.updateCamera();
+      SC.Game.hype = this.phase !== 'fight' || this.combo.some((c) => c && c.hits >= 3);
+    }
+
+    updateFight() {
+      if (this.timer !== Infinity) {
+        this.timer--;
+        if (this.timer <= 0) {
+          this.timer = 0;
+          const [a, b] = this.fighters;
+          const w = a.hp === b.hp ? null : a.hp > b.hp ? a : b;
+          this.showBanner('TEMPO!', null, '#ffffff', 80); SC.Audio.announce('Tempo!');
+          this.roundOver(w, true);
+        }
+      }
+    }
+    onHit(att, vic, dmg, counter, ko) {
+      const i = att.side;
+      const c = this.combo[i] && this.combo[i].victimHits <= vic.comboHits ? this.combo[i] : { hits: 0, dmg: 0 };
+      c.hits = vic.comboHits; c.dmg = vic.comboDmg; c.t = 90; c.victimHits = vic.comboHits;
+      this.combo[i] = c;
+      if (c.hits > this.stats.maxCombo && att.isHuman) this.stats.maxCombo = c.hits;
+      if (c.hits >= 3 && c.hits % 1 === 0) {
+        const words = { 3: 'BOM!', 5: 'ÓTIMO!', 7: 'BRUTAL!', 9: 'INCRÍVEL!' };
+        if (words[c.hits]) SC.Audio.announce(words[c.hits].replace('!', ''));
+      }
+      if (ko && this.phase === 'fight') {
+        this.setPhase('ko'); this.koVictim = vic; this.koWinner = att; this.slow = 3;
+        this.showBanner('K.O.', null, '#ff2a2a', 110, 170); SC.Audio.sfx('ko'); SC.Audio.announce('Nocaute!');
+        this.fx.screenFlash('#ffffff', 1);
+      }
+    }
+    updateKO() {
+      if (this.phaseT === 50) this.slow = 1;
+      const v = this.koVictim, w = this.koWinner;
+      if (this.phaseT > 60 && v.state === 'knockdown') {
+        const decisive = w.roundWins + 1 >= this.roundsToWin;
+        const canFinish = decisive && !this.training && this.cfg.finishers !== false;
+        if (canFinish) {
+          w.roundWins++;
+          v.koed = false; v.hp = 0; v.setState('getup');
+          this.setPhase('finish'); this.finishWinner = w; this.finishLoser = v; v.finishMe = true;
+          this.pendingDizzy = true;
+        } else this.roundOver(w, false);
+      }
+    }
+    updateFinish() {
+      const v = this.finishLoser, w = this.finishWinner;
+      if (this.pendingDizzy && v.state === 'idle') {
+        this.pendingDizzy = false; v.setState('dizzy'); v.dizzyT = 99999; v.invuln = 99999;
+        this.showBanner('FINALIZE-O!', w.isHuman ? 'aperte ESPECIAL' : null, '#ff2a2a', 120, 110); SC.Audio.announce('Finalize-o!');
+        SC.Audio.sfx('gong'); this.finishTimer = 330;
+        SC.Menus.showFinishButton(w.isHuman);
+      }
+      if (this.pendingDizzy) return;
+      v.invuln = 99999; v.vx = 0;
+      if (w.input.pressed.special && ['idle', 'walk', 'run', 'crouch', 'block', 'crouchBlock', 'land'].includes(w.state)) { this.startFinisher(w, v); return; }
+      if (--this.finishTimer <= 0) {
+        SC.Menus.showFinishButton(false);
+        v.setState('defeat_ko'); v.invuln = 0;
+        this.fx.dust(v.x, SC.GROUND, 12); SC.Audio.sfx('land');
+        this.winner = w; this.setPhase('matchEnd'); w.setState('victory');
+        this.showBanner(w.def.name + ' VENCE', null, w.def.colors.accent, 200, 76);
+        SC.Audio.announce(w.def.name.toLowerCase() + ' vence');
+      }
+    }
+    startFinisher(w, v) {
+      SC.Menus.showFinishButton(false);
+      const fin = w.def.finisher;
+      this.director = {
+        fn: SC.Finishers[fin.type], t: 0, w, l: v, slow: 1, orb: null, tornado: null,
+        target: null,
+        zoomOn: (x, y, z) => { this.director.target = { x, y, z }; },
+        follow: (x, y, z) => { this.director.target = { x, y, z, snap: true }; },
+      };
+      v.invuln = 99999; v.finishMe = false; w.setState('idle');
+      this.projectiles.length = 0; this.hazards.length = 0;
+      this.setPhase('finisher');
+      this.showBanner('FINALIZAÇÃO', fin.name.toUpperCase(), '#ff2a2a', 120, 70); this.banner.y = 0.2;
+      SC.Audio.announce('Finalização! ' + fin.name);
+      SC.Audio.sfx('gong');
+      if (w.isHuman) { SC.Save.progress.finishers++; }
+    }
+    endMatch(byFinisher) {
+      const w = this.director.w;
+      this.winner = w; this.setPhase('matchEnd'); this.phaseT = 60;
+      this.director.target = { x: w.x, y: w.y - 180, z: 1.15 };
+      this.showBanner(w.def.name + ' VENCE', byFinisher ? 'FINALIZAÇÃO!' : null, w.def.colors.accent, 160, 76);
+      SC.Audio.announce(w.def.name.toLowerCase() + ' vence');
+    }
+    roundOver(winner, timeUp) {
+      const [a, b] = this.fighters;
+      if (winner) winner.roundWins++;
+      this.lastRoundWinner = winner;
+      for (const f of this.fighters) {
+        if (f === winner) { if (f.state !== 'airHit') f.setState('victory'); f.forcedPose = null; }
+        else if (f.state !== 'knockdown' && f.state !== 'airHit') f.setState(timeUp ? 'defeat_kneel' : 'defeat_ko');
+      }
+      for (const f of this.fighters) if (f.ai) f.ai.onRoundEnd(f === winner);
+      const over = a.roundWins >= this.roundsToWin || b.roundWins >= this.roundsToWin;
+      if (!winner) { this.showBanner('EMPATE', null, '#ffffff', 120); this.draws++; if (this.draws >= 2) { a.roundWins++; } }
+      if (over) { this.winner = winner; this.setPhase('matchEnd'); this.showBanner(winner.def.name + ' VENCE', winner.hp >= winner.maxHp ? 'VITÓRIA PERFEITA!' : null, winner.def.colors.accent, 200, 76); SC.Audio.announce(winner.def.name.toLowerCase() + ' vence'); }
+      else {
+        this.setPhase('roundEnd');
+        if (winner) this.showBanner(winner.def.name + ' VENCE O ROUND', winner.hp >= winner.maxHp ? 'VITÓRIA PERFEITA!' : null, winner.def.colors.accent, 140, 60);
+      }
+      if (winner) this.stats.perfect = winner.hp >= winner.maxHp;
+      if (winner) SC.Audio.voice('win', winner.def.voicePitch);
+    }
+    finishMatch() {
+      const w = this.winner || this.fighters[0];
+      const human = this.fighters[this.humanSide];
+      const res = { winner: w, winnerSide: w.side, humanWon: w === human, stats: this.stats, fighters: this.fighters };
+      if (!this.training && this.cfg.mode !== 'versus2p') {
+        if (res.humanWon) SC.Save.progress.wins++; else SC.Save.progress.losses++;
+        SC.Save.save();
+      }
+      this.done = true;
+      if (this.cfg.onEnd) this.cfg.onEnd(res);
+    }
+
+    clampFighters() {
+      const half = SC.W / 2 / 0.78 - 70;
+      this.bounds.l = Math.max(70, this.cam.x - half); this.bounds.r = Math.min(SC.STAGE_W - 70, this.cam.x + half);
+      const [a, b] = this.fighters;
+      const maxSep = half * 2 - 40;
+      if (Math.abs(a.x - b.x) > maxSep) {
+        const mid = (a.x + b.x) / 2, s = Math.sign(b.x - a.x);
+        a.x = mid - s * maxSep / 2; b.x = mid + s * maxSep / 2;
+      }
+      for (const f of this.fighters) if (f.state !== 'finisherPose') f.x = SC.clamp(f.x, this.bounds.l, this.bounds.r);
+    }
+
+    updateCamera() {
+      const [a, b] = this.fighters, c = this.cam;
+      let tx = (a.x + b.x) / 2, dist = Math.abs(a.x - b.x);
+      let tz = SC.clamp((SC.W - 160) / (dist + 560), 0.78, 1.12);
+      const airY = Math.min(a.y, b.y);
+      let ty = SC.GROUND - 290 / tz - Math.max(0, (SC.GROUND - airY) - 220) * 0.5;
+      let rate = 0.1;
+      if (this.director && this.director.target) {
+        const t = this.director.target; tx = t.x; tz = t.z; ty = t.y; rate = t.snap ? 0.2 : 0.06;
+      } else if (this.phase === 'ko' && this.koVictim) { tz = 1.08; }
+      const halfW = SC.W / 2 / c.zoom;
+      if (!this.director) tx = SC.clamp(tx, halfW, SC.STAGE_W - halfW);
+      c.x += (tx - c.x) * rate; c.zoom += (tz - c.zoom) * rate * 0.8; c.y += (ty - c.y) * rate;
+      if (!this.director) c.y = Math.min(c.y, SC.GROUND - 290 / c.zoom);
+      c.shakeX = this.fx.shakeX; c.shakeY = this.fx.shakeY;
+    }
+
+    // ---------- treino ----------
+    dummyInput(f) {
+      const want = {}, o = this.other(f);
+      if (this.dummy === 'block') want.block = true;
+      if (this.dummy === 'crouch') { want.down = true; want.block = true; }
+      if (this.dummy === 'jump') want.up = this.frame % 70 < 2;
+      if (this.dummy === 'stand' || this.dummy === 'block') { /* parado */ }
+      void o;
+      f.ai.apply(want);
+    }
+    trainingTick() {
+      for (const f of this.fighters) {
+        if (f.comboHits === 0 && f.state === 'idle' && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + 12);
+        f.energy = this.infiniteEnergy ? 100 : f.energy;
+      }
+    }
+
+    // ---------- desenho ----------
+    render(ctx) {
+      const c = this.cam;
+      this.stage.drawBack(ctx, c);
+      ctx.save();
+      ctx.translate(SC.W / 2 + c.shakeX, SC.H / 2 + c.shakeY); ctx.scale(c.zoom, c.zoom); ctx.translate(-c.x, -c.y);
+      this.stage.drawWorld(ctx, c);
+      const [a, b] = this.fighters;
+      const order = (b.state === 'attack' || b.state === 'special' || b.state === 'throw') ? [a, b] : [b, a];
+      const showBoxes = SC.Save.settings.showHitboxes || (this.training && this.showBoxes);
+      for (const f of order) f.draw(ctx, showBoxes);
+      if (this.director) SC.drawFinisherExtras(ctx, this.director, this);
+      else SC.drawFinisherExtras(ctx, {}, this);
+      SC.Combat.drawProjectiles(ctx, this);
+      this.fx.draw(ctx);
+      ctx.restore();
+      this.stage.drawFront(ctx, c);
+      if (this.fx.flash > 0) { ctx.globalAlpha = this.fx.flash; ctx.fillStyle = this.fx.flashColor; ctx.fillRect(0, 0, SC.W, SC.H); ctx.globalAlpha = 1; }
+      if (this.phase === 'finisher') {
+        const k = Math.min(1, this.director.t / 20) * 70;
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SC.W, k); ctx.fillRect(0, SC.H - k, SC.W, k);
+      }
+      if (this.phase !== 'finisher') this.drawHUD(ctx);
+      this.drawBanner(ctx);
+    }
+
+    drawHUD(ctx) {
+      const W = SC.W, barW = Math.min(500, W * 0.36), top = 22;
+      for (let i = 0; i < 2; i++) {
+        const f = this.fighters[i], left = i === 0;
+        const x = left ? 108 : W - 108 - barW;
+        // retrato
+        const px = left ? 16 : W - 16 - 84;
+        ctx.fillStyle = '#000'; ctx.fillRect(px - 3, top - 3, 90, 90);
+        const por = f.rig.portrait(84);
+        ctx.save(); if (!left) { ctx.translate(px + 84, top); ctx.scale(-1, 1); ctx.drawImage(por, 0, 0); } else ctx.drawImage(por, px, top); ctx.restore();
+        if (f.boss) { ctx.fillStyle = 'rgba(60,0,90,0.55)'; ctx.fillRect(px, top, 84, 84); }
+        ctx.strokeStyle = f.def.colors.accent; ctx.lineWidth = 3; ctx.strokeRect(px - 1.5, top - 1.5, 87, 87);
+        // vida
+        const hpK = Math.max(0, f.hp / f.maxHp);
+        f.hpTrail = Math.max(f.hp, f.hpTrail - f.maxHp * 0.004);
+        const trK = f.hpTrail / f.maxHp;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 4, top - 2, barW + 8, 34);
+        ctx.fillStyle = '#5a0a0a'; ctx.fillRect(x, top + 2, barW, 26);
+        const fill = (k, col) => { const w = barW * k; ctx.fillStyle = col; if (left) ctx.fillRect(x + barW - w, top + 2, w, 26); else ctx.fillRect(x, top + 2, w, 26); };
+        fill(trK, '#ff3b2f');
+        const g = ctx.createLinearGradient(0, top, 0, top + 28);
+        g.addColorStop(0, hpK > 0.3 ? '#fff27a' : '#ffb04a'); g.addColorStop(1, hpK > 0.3 ? '#e0b000' : '#e05a00');
+        fill(hpK, g);
+        ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, top + 3, barW, 5);
+        // nome
+        ctx.font = `900 22px ${FONT}`; ctx.textAlign = left ? 'left' : 'right';
+        ctx.lineWidth = 4; ctx.strokeStyle = '#000';
+        const nm = f.boss ? 'REI SOMBRA (' + f.def.name + ')' : f.label;
+        const nx = left ? x : x + barW;
+        ctx.strokeText(nm, nx, top + 56); ctx.fillStyle = f.boss ? '#e7a6ff' : '#fff'; ctx.fillText(nm, nx, top + 56);
+        // vitórias de round
+        for (let r = 0; r < this.roundsToWin; r++) {
+          const cx = left ? x + barW - 12 - r * 26 : x + 12 + r * 26;
+          ctx.beginPath(); ctx.arc(cx, top + 50, 9, 0, 7);
+          ctx.fillStyle = r < f.roundWins ? '#ffd34d' : 'rgba(0,0,0,0.6)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        }
+        // energia (4 segmentos)
+        const ew = barW * 0.62, ex = left ? x + barW - ew : x, ey = top + 68;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(ex - 3, ey - 3, ew + 6, 18);
+        const ek = f.energy / 100;
+        const eg = ctx.createLinearGradient(ex, 0, ex + ew, 0); eg.addColorStop(0, f.def.colors.energy); eg.addColorStop(1, '#ffffff');
+        ctx.fillStyle = eg;
+        if (left) ctx.fillRect(ex + ew * (1 - ek), ey, ew * ek, 12); else ctx.fillRect(ex, ey, ew * ek, 12);
+        ctx.fillStyle = '#000'; for (let s = 1; s < 4; s++) ctx.fillRect(ex + ew * s / 4 - 1, ey, 2, 12);
+        if (f.energy >= 100) { ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(this.frame * 0.2)})`; ctx.lineWidth = 2; ctx.strokeRect(ex - 2, ey - 2, ew + 4, 16); }
+        ctx.font = `900 13px ${FONT}`; ctx.fillStyle = '#cfe8ff'; ctx.textAlign = left ? 'right' : 'left';
+        ctx.fillText('ENERGIA', left ? ex - 8 : ex + ew + 8, ey + 11);
+        // combo
+        const cb = this.combo[i];
+        if (cb && cb.hits >= 2) {
+          const k = Math.min(1, cb.t / 15), cx = left ? 30 : W - 30, cy = SC.H * 0.38;
+          ctx.globalAlpha = k; ctx.textAlign = left ? 'left' : 'right';
+          ctx.font = `900 ${52 + Math.min(cb.hits, 10) * 2}px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#000';
+          ctx.strokeText(cb.hits + ' GOLPES', cx, cy); ctx.fillStyle = '#ffd34d'; ctx.fillText(cb.hits + ' GOLPES', cx, cy);
+          ctx.font = `900 24px ${FONT}`; ctx.strokeText(cb.dmg + ' DE DANO', cx, cy + 32); ctx.fillStyle = '#fff'; ctx.fillText(cb.dmg + ' DE DANO', cx, cy + 32);
+          ctx.globalAlpha = 1;
+        }
+      }
+      // cronômetro
+      const tx = W / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.beginPath(); ctx.moveTo(tx - 52, top - 4); ctx.lineTo(tx + 52, top - 4); ctx.lineTo(tx + 42, top + 62); ctx.lineTo(tx - 42, top + 62); ctx.fill();
+      ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = `900 50px ${FONT}`; ctx.textAlign = 'center';
+      const secs = this.timer === Infinity ? '∞' : Math.ceil(this.timer / 60);
+      ctx.fillStyle = this.timer !== Infinity && this.timer < 600 && this.frame % 30 < 15 ? '#ff4a3a' : '#fff';
+      ctx.fillText(secs, tx, top + 48);
+      if (this.cfg.label) { ctx.font = `900 16px ${FONT}`; ctx.fillStyle = '#ffd34d'; ctx.fillText(this.cfg.label, tx, top + 84); }
+      if (this.training) this.drawTrainingInfo(ctx);
+    }
+    drawTrainingInfo(ctx) {
+      const p = this.fighters[1], h = this.fighters[0];
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(SC.W / 2 - 210, 118, 420, 60);
+      ctx.font = `900 18px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+      const c = this.combo[0];
+      ctx.fillText(`COMBO: ${c ? c.hits : 0} golpes · ${c ? c.dmg : 0} dano · recorde ${this.stats.maxCombo}`, SC.W / 2, 142);
+      ctx.fillStyle = '#9fd8ff';
+      ctx.fillText(`Boneco: ${{ stand: 'parado', block: 'defendendo', crouch: 'agachado defendendo', jump: 'pulando', cpu: 'CPU' }[this.dummy]} · Estado: ${h.state}`, SC.W / 2, 166);
+      void p;
+    }
+    drawBanner(ctx) {
+      const b = this.banner; if (!b) return;
+      const k = b.t / b.dur, inK = Math.min(1, b.t / 8), outK = k > 0.85 ? (1 - k) / 0.15 : 1;
+      const s = b.size * (1 + (1 - inK) * 0.6);
+      ctx.save(); ctx.globalAlpha = Math.max(0, outK); ctx.textAlign = 'center';
+      ctx.font = `900 ${s}px ${FONT}`;
+      const y = SC.H * (b.y || 0.45);
+      ctx.lineWidth = 12; ctx.strokeStyle = '#000'; ctx.strokeText(b.text, SC.W / 2, y);
+      const g = ctx.createLinearGradient(0, y - s, 0, y); g.addColorStop(0, '#fff'); g.addColorStop(0.5, b.color); g.addColorStop(1, '#7a1a00');
+      ctx.fillStyle = g; ctx.fillText(b.text, SC.W / 2, y);
+      if (b.sub) { ctx.font = `900 ${s * 0.38}px ${FONT}`; ctx.lineWidth = 6; ctx.strokeText(b.sub, SC.W / 2, y + s * 0.55); ctx.fillStyle = '#fff'; ctx.fillText(b.sub, SC.W / 2, y + s * 0.55); }
+      ctx.restore();
+    }
+  }
+  SC.Match = Match;
+
+  // ================= GERENCIADOR DO JOGO =================
+  const Game = SC.Game = {
+    canvas: null, ctx: null, scene: 'loading', match: null, paused: false, acc: 0, last: 0,
+    quality: 'high', fps: 60, fpsAcc: 0, fpsN: 0, menuStage: null, menuT: 0, hype: false,
+
+    init() {
+      this.canvas = document.getElementById('game');
+      this.ctx = this.canvas.getContext('2d', { alpha: false });
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+      window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { if (this.scene === 'fight' && !this.paused) SC.Menus.pause(); SC.Audio.suspend(); SC.Input.releaseAll(); SC.Save.save(); }
+        else SC.Audio.resume();
+      });
+      window.addEventListener('pagehide', () => SC.Save.save());
+      this.applyQuality();
+      requestAnimationFrame((t) => this.loop(t));
+    },
+    applyQuality() {
+      const q = SC.Save.settings.quality;
+      if (q === 'auto') {
+        const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+        this.quality = mem <= 2 || cores <= 4 ? 'medium' : 'high';
+      } else this.quality = q;
+      this.resize();
+    },
+    resize() {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const aspect = SC.clamp(vw / vh, 1.25, 2.4);
+      SC.W = Math.round(720 * aspect);
+      const maxDpr = this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const scale = Math.min(vw / SC.W, vh / SC.H);
+      this.canvas.width = Math.round(SC.W * scale * dpr);
+      this.canvas.height = Math.round(SC.H * scale * dpr);
+      this.canvas.style.width = Math.round(SC.W * scale) + 'px';
+      this.canvas.style.height = Math.round(SC.H * scale) + 'px';
+      this.renderScale = scale * dpr;
+      document.body.classList.toggle('portrait', vh > vw);
+    },
+
+    loop(t) {
+      requestAnimationFrame((tt) => this.loop(tt));
+      const dt = Math.min(100, t - (this.last || t)); this.last = t;
+      this.fpsAcc += dt; this.fpsN++;
+      if (this.fpsAcc > 2000) { this.fps = 1000 * this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; this.autoTune(); }
+      if (!this.paused) {
+        this.acc += dt;
+        let steps = 0;
+        while (this.acc >= SC.STEP && steps < 4) { this.step(); this.acc -= SC.STEP; steps++; }
+        if (steps === 4) this.acc = 0;
+      }
+      this.render();
+    },
+    autoTune() {
+      if (SC.Save.settings.quality !== 'auto' || this.scene !== 'fight') return;
+      if (this.fps < 45 && this.quality !== 'low') { this.quality = this.quality === 'high' ? 'medium' : 'low'; this.resize(); if (this.match) this.match.fx.setQuality(this.quality); }
+    },
+    step() {
+      SC.Input.update();
+      if (this.scene === 'fight' && this.match && !this.match.done) this.match.update();
+      else if (this.scene === 'menu' && this.menuStage) { this.menuStage.update(); this.menuT++; }
+      if (this.scene === 'cinematic' && SC.Cinematic.active) SC.Cinematic.update();
+      if (SC.Menus.preview) SC.Menus.preview.update();
+    },
+    render() {
+      const ctx = this.ctx;
+      ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      if (this.scene === 'fight' && this.match) this.match.render(ctx);
+      else if (this.scene === 'cinematic') SC.Cinematic.render(ctx);
+      else this.renderMenuBg(ctx);
+    },
+    renderMenuBg(ctx) {
+      if (!this.menuStage) { ctx.fillStyle = '#0b0610'; ctx.fillRect(0, 0, SC.W, SC.H); return; }
+      const t = this.menuT;
+      const cam = { x: SC.STAGE_W / 2 + Math.sin(t * 0.002) * 300, y: SC.GROUND - 290 / 0.85, zoom: 0.85, shakeX: 0, shakeY: 0 };
+      this.menuStage.drawBack(ctx, cam);
+      ctx.save(); ctx.translate(SC.W / 2, SC.H / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x, -cam.y);
+      this.menuStage.drawWorld(ctx, cam); ctx.restore();
+      this.menuStage.drawFront(ctx, cam);
+      ctx.fillStyle = 'rgba(8,4,14,0.55)'; ctx.fillRect(0, 0, SC.W, SC.H);
+    },
+    setMenuStage(i) { this.menuStage = SC.getStage(i, 'low'); },
+
+    startMatch(cfg) {
+      SC.Input.twoPlayers = cfg.mode === 'versus2p';
+      this.match = new SC.Match(cfg);
+      this.scene = 'fight'; this.paused = false;
+      SC.Menus.showFightUI(true);
+      SC.Audio.playMusic(cfg.music || SC.STAGES[cfg.stage].music);
+      SC.Audio.sfx('crowd');
+    },
+    quitMatch() {
+      this.match = null; this.scene = 'menu'; this.paused = false;
+      SC.Menus.showFightUI(false);
+    },
+  };
+})(window.SC);
