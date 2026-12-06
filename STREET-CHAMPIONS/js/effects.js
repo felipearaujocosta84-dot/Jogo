@@ -89,6 +89,11 @@
     trail(x, y, color, size = 10) {
       this.spawn({ type: 'orb', x: x + SC.rand(-6, 6), y: y + SC.rand(-6, 6), vx: SC.rand(-0.5, 0.5), vy: SC.rand(-0.5, 0.5), life: 16, size, grow: -0.4, color, additive: true, drag: 0.9 });
     }
+    // rastro do golpe (arco de movimento entre a posição anterior e a atual do punho/pé)
+    swipe(x1, y1, x2, y2, width = 18, color = '#fff') {
+      const p = this.spawn({ type: 'swipe', x: x2, y: y2, life: 7, width, color, additive: true, drag: 1, alpha: 0.55 });
+      if (p) { p.x2 = x1; p.y2 = y1; }
+    }
     sparkles(x, y, color = '#fff6a8', n = 6, spread = 60) {
       for (let i = 0; i < n; i++) {
         this.spawn({ type: 'star', x: x + SC.rand(-spread, spread), y: y + SC.rand(-spread, spread), vx: 0, vy: SC.rand(-1.5, -0.3), life: SC.randi(18, 34), size: SC.rand(8, 16), color, additive: true, vr: 0.1 });
@@ -145,6 +150,9 @@
             case 'streak':
               ctx.strokeStyle = p.color; ctx.lineWidth = p.width * k + 0.5;
               ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 2.5, p.y - p.vy * 2.5); ctx.stroke(); break;
+            case 'swipe':
+              ctx.strokeStyle = p.color; ctx.lineCap = 'round'; ctx.lineWidth = p.width * k;
+              ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.lineCap = 'butt'; break;
             case 'flash': {
               const r = p.size * (1.2 - k * 0.4);
               const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);

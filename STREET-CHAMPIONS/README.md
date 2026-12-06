@@ -15,7 +15,8 @@ index.html, style.css, manifest.json
 js/core.js                     constantes, utilitários, salvamento (localStorage), carregador
 js/audio.js                    efeitos e músicas sintetizados (Web Audio), gritos, narrador, volumes
 js/effects.js                  partículas, faíscas, explosões, raios, ondas de choque, tremor de câmera
-js/animations.js               rig 2D por faixas (deforma a arte original) + suporte a spritesheets
+js/animations.js               rig 2D articulado por partes (tronco, braços, pernas) + suporte a spritesheets
+js/parts-data.js               pivôs/pontas das partes de cada personagem (gerado por tools/build_parts.py)
 js/fighters.js                 dados dos 6 personagens e classe Fighter (física e estados)
 js/combat.js                   golpes e frame data, colisões, combos, defesa, agarrões, projéteis, finalizações
 js/controls.js                 teclado (1 ou 2 jogadores), gamepad e touchscreen multitoque
@@ -25,7 +26,8 @@ js/story.js                    roteiro do Modo História
 js/game.js                     partida (rounds, câmera, HUD, KO, finalizações) e laço a 60 FPS
 js/menus.js                    menus, seleção, VS, resultados, pausa, história, arcade, torneio, treino
 js/main.js                     inicialização
-assets/characters/             artes recortadas (fundo removido) + reference/ com os originais
+assets/characters/             artes recortadas (fundo removido), <id>/ com as 5 partes do rig, reference/ com os originais
+tools/build_parts.py           recorta as partes a partir de tools/parts_config.json (Python + Pillow + NumPy + SciPy + OpenCV)
 assets/backgrounds|effects|sounds|music|interface/
 ```
 
@@ -49,15 +51,24 @@ assets/backgrounds|effects|sounds|music|interface/
 
 ## Sobre as animações (leia)
 As imagens enviadas são **estáticas**. Não existem quadros desenhados à mão neste projeto.
-O jogo anima a arte original por **deformação 2D articulada**: a figura é fatiada em faixas e separada em lado da frente/costas
-e pernas; cada pose desloca, inclina, estica ou comprime essas faixas (respiração, caminhada com pernas alternadas, soco com
-o braço da frente avançando, chute com a perna da frente subindo, agachamento, giros, quedas, etc.), sempre com as cores,
-roupas e proporções da arte original. O resultado é fluido, mas não é o mesmo que animação quadro a quadro.
+Cada personagem foi recortado em **5 partes da própria arte** — tronco+cabeça, braço da frente, braço de trás, perna da frente
+e perna de trás — e o tronco foi preenchido por baixo dos membros. As partes **não são esticadas nem fatiadas**: só giram nas
+articulações (ombro e quadril), o tronco inclina na bacia e a pelve desce sozinha para manter o pé de apoio no chão.
+Cada estado tem pose-chave própria com transição suave: parado em guarda (respirando), andar para frente/trás, correr, pular,
+cair, aterrissar, agachar, soco fraco/forte, chute fraco/forte, golpes agachados e aéreos, defesa, agarrão, especiais,
+reação a golpe, arremessado, queda, levantar, vitória e derrota. Como os membros são peças rígidas (sem cotovelo/joelho
+desenhados), o resultado é animação de recorte ("cutout"), **não** animação quadro a quadro.
 
-**Para animação profissional quadro a quadro**, coloque spritesheets e registre-os em `def.sprites` do personagem
-(`js/fighters.js`). Formato previsto: uma tira horizontal por animação (`assets/characters/<id>/<anim>.png`, quadros de mesma
-largura, base dos pés alinhada). A estrutura de desenho (`Rig.drawSheet`) já existe; o vínculo dos quadros ao estado ainda precisa
-ser ligado quando as folhas forem entregues.
+Movimento e combate: andar/correr com aceleração e freio, corpo avança junto com cada golpe, recuo deslizante ao ser atingido,
+caixa de colisão do corpo baseada na largura real do tronco (sem atravessar o rival), **caixa de acerto presa ao punho/pé desenhado**
+(o golpe só acerta se o membro alcança o rival), rastro de movimento no membro, buffer de comandos (~8 quadros, inclusive
+durante o congelamento do impacto) para combos como SOCO → SOCO FORTE → CHUTE FORTE, contador de golpes com multiplicador de dano.
+
+**Spritesheets (prioridade quando existirem):** cadastre em `def.sprites` do personagem (`js/fighters.js`), por exemplo
+`sprites: { idle: { src: 'assets/characters/mario/idle.png', frames: 8, fps: 10 }, HP: { src: '...', frames: 6, fps: 20, loop: false } }`.
+Uma tira horizontal por animação, quadros de mesma largura, pés na base. Os nomes seguem `SC.Anim.animName`
+(idle, walk, run, jump, fall, land, crouch, LP, HP, LK, HK, cLP..., grab, sp_neutral..., block, hit, knockback, knockdown, getup,
+victory, defeat). O carregamento e o desenho (`Rig.sheetFrame` / `Rig.drawSheet`) já estão prontos; animações sem folha continuam no rig.
 
 ## Áudio
 Todos os sons e músicas são sintetizados em tempo real (não há arquivos de áudio no projeto). Para usar arquivos reais, preencha

@@ -49,7 +49,7 @@
 
     startRound(first) {
       const [a, b] = this.fighters;
-      a.reset(SC.STAGE_W / 2 - 230); b.reset(SC.STAGE_W / 2 + 230);
+      a.reset(SC.STAGE_W / 2 - 260); b.reset(SC.STAGE_W / 2 + 260);
       if (this.training) { a.energy = b.energy = 100; }
       this.projectiles.length = 0; this.hazards.length = 0; this.fx.clear();
       this.timer = this.roundTime * 60;
@@ -74,6 +74,7 @@
       // pausa pelo botão do controle
       for (const f of this.fighters) if (f.isHuman && f.input.pressed.pause) { SC.Menus.pause(); return; }
 
+      for (const f of this.fighters) f.recordInput();   // buffer de entrada também durante o congelamento do impacto
       if (this.hitstop > 0) { this.hitstop--; this.fx.update(); this.updateCamera(); return; }
       if (this.slow > 1) { this.slowAcc++; if (this.slowAcc % this.slow) { this.fx.update(); this.updateCamera(); return; } }
       this.phaseT++;
@@ -371,6 +372,10 @@
           ctx.font = `900 ${52 + Math.min(cb.hits, 10) * 2}px ${FONT}`; ctx.lineWidth = 7; ctx.strokeStyle = '#000';
           ctx.strokeText(cb.hits + ' GOLPES', cx, cy); ctx.fillStyle = '#ffd34d'; ctx.fillText(cb.hits + ' GOLPES', cx, cy);
           ctx.font = `900 24px ${FONT}`; ctx.strokeText(cb.dmg + ' DE DANO', cx, cy + 32); ctx.fillStyle = '#fff'; ctx.fillText(cb.dmg + ' DE DANO', cx, cy + 32);
+          // multiplicador de dano do próximo golpe (escala do combo)
+          const mul = Math.max(0.35, 1 - cb.hits * 0.1);
+          ctx.font = `900 20px ${FONT}`; const mt = 'DANO x' + mul.toFixed(1).replace('.', ',');
+          ctx.strokeText(mt, cx, cy + 58); ctx.fillStyle = '#ff9b6b'; ctx.fillText(mt, cx, cy + 58);
           ctx.globalAlpha = 1;
         }
       }

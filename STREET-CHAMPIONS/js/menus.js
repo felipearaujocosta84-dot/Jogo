@@ -45,8 +45,12 @@
       };
       switch (this.anim) {
         case 'jump': case 'fall': d.state = 'jump'; d.vy = this.anim === 'fall' ? 0 : -17.5; d.flip = this.anim === 'jump' ? 1 : 0; d.airT = 0; if (this.anim === 'fall') d.y = SC.GROUND - 190; break;
-        case 'punch': d.state = 'attack'; d.move = mv.HP; break;
-        case 'kick': d.state = 'attack'; d.move = mv.HK; break;
+        case 'punch': case 'HP': d.state = 'attack'; d.move = mv.HP; break;
+        case 'LP': d.state = 'attack'; d.move = mv.LP; break;
+        case 'LK': d.state = 'attack'; d.move = mv.LK; break;
+        case 'kick': case 'HK': d.state = 'attack'; d.move = mv.HK; break;
+        case 'grab': d.state = 'attack'; d.move = mv.grab; break;
+        case 'land': d.state = 'land'; break;
         case 'heavy': d.state = 'attack'; d.move = mv.cHP; break;
         case 'special': { const k = ['neutral', 'forward', 'down'][this.loop % 3]; d.state = 'special'; d.move = mv['sp_' + k]; break; }
         case 'hit': d.state = 'hit'; d.hitstun = d.hitstunMax = 22; d.hitHeavy = true; break;
@@ -69,6 +73,7 @@
         if (d.stateTime >= total + 25) { this.loop++; this.apply(); }
       }
       if (['intro'].includes(d.state) && d.stateTime > 70) { d.state = 'idle'; }
+      if (d.state === 'land' && d.stateTime > 40) d.stateTime = 0;
       if (['knockdown', 'getup', 'defeat_kneel', 'block', 'crouch'].includes(d.state) && d.stateTime > 110) { this.apply(); }
       if (this.pending && --this.pending <= 0) { this.pending = 0; this.apply(); }
       SC.Anim.blend(d.pose, SC.Anim.targetPose(d), SC.Anim.rateFor(d.state));

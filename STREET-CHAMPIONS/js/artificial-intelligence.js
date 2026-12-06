@@ -94,83 +94,111 @@
       if (!free && f.state !== 'jump') return this.apply(want);
 
       const P = this.P;
-      const dist = Math.abs(o.x - f.x) - (o.bw + f.bw) * 0.5;
+      const dx = Math.abs(o.x - f.x);
+      const dist = dx - (o.bw + f.bw) * 0.5;               // espaço livre entre os corpos
       const fwd = f.facing > 0 ? 'right' : 'left', back = f.facing > 0 ? 'left' : 'right';
       const oAtk = (o.state === 'attack' || o.state === 'special') && o.move;
       const oThreat = oAtk && o.stateTime < (o.move.startup + o.move.active + 2);
       const oRecover = oAtk && o.stateTime >= o.move.startup + o.move.active;
       const proj = m.projectiles.find((p) => p.owner === o && Math.sign(f.x - p.x) === Math.sign(p.vx) && Math.abs(f.x - p.x) < 380);
       const r = Math.random();
+      const reach = (n) => { const mv = f.moves[n]; return mv && mv.tipX != null ? mv.tipX + (mv.lunge || 0) * 0.7 + 18 - o.bw * 0.5 : 90; };
+      const inRange = (n) => dx < reach(n) + o.bw * 0.5 - 4 + 0;
+      const wallBehind = f.facing > 0 ? f.x < m.bounds.l + 120 : f.x > m.bounds.r - 120;
+      // pressão: apanhou ou defendeu muito nos últimos segundos
+      this.pressure = (this.pressure || 0) * 0.985 + ((f.state === 'hit' || f.state === 'blockstun') ? 1 : 0);
       this.hold = null;
 
-      // pulando: ataque aéreo ao se aproximar
+      // pulando: golpe aéreo quando chega perto
       if (f.state === 'jump') {
-        if (dist < 120 && f.vy > -4 && Math.random() < 0.5) this.pressMove(SC.pick(['HK', 'HP', 'LK']));
+        if (dist < 150 && f.vy > -6 && Math.random() < 0.6) this.pressMove(SC.pick(['HK', 'HP', 'LK']));
         return this.apply(want);
       }
       // erros de propósito (fácil)
-      if (Math.random() < P.mistake * 0.15) { this.wait = P.react; return this.apply(want); }
+      if (Math.random() < P.mistake * 0.12) { this.wait = Math.round(P.react * 0.6); return this.apply(want); }
 
       // projétil vindo
       if (proj && Math.random() < 0.85) {
-        if (r < P.block) { this.hold = { block: true }; this.wait = 18; }
+        if (r < P.block) { this.hold = { block: true }; this.wait = 14; }
         else if (r < P.block + P.jump + 0.15) { this.press({ up: true, [fwd]: true }, 4); }
         else if (f.energy >= (f.moves.sp_neutral.cost) && f.moves.sp_neutral.type === 'projectile') this.pressMove('SP_N');
         return this.apply(this.hold || want);
       }
-      // rival atacando perto: defender ou trocar golpe
-      if (oThreat && dist < 190) {
+      // rival atacando ao alcance: defender (alto/baixo), recuar ou trocar golpe
+      if (oThreat && dist < 200) {
         if (Math.random() < P.block) {
           const low = o.move.level === 'low';
-          this.hold = Object.assign({ block: true }, low ? { down: true } : {}); this.wait = Math.max(10, P.react);
+          this.hold = Object.assign({ block: true }, low ? { down: true } : {});
+          this.wait = Math.max(6, Math.min(14, o.move.startup + o.move.active - o.stateTime + 3));
+          this.afterBlock = true;
           return this.apply(this.hold);
         }
-        if (Math.random() < 0.25 && dist < 110) { this.pressMove('LP'); return this.apply(want); }
+        if (Math.random() < 0.3 && inRange('LP')) { this.pressMove('LP'); return this.apply(want); }
+        if (Math.random() < 0.3 && !wallBehind) { this.move(back, SC.randi(6, 12)); return this.apply(want); }
       }
       // anti-aéreo
-      if (o.state === 'jump' && dist < 230 && Math.sign(o.vx) === -f.facing) {
+      if (o.state === 'jump' && dist < 240 && (Math.sign(o.vx) === -f.facing || dist < 80)) {
         if (Math.random() < P.antiAir) {
           const rising = f.moves.sp_down.type === 'rising' && f.energy >= f.moves.sp_down.cost;
           if (rising && Math.random() < 0.5) this.pressMove('SP_D'); else this.pressMove('cHP');
           this.wait = 4; return this.apply(want);
         }
-        if (Math.random() < 0.4) { this.hold = { block: true }; this.wait = 16; return this.apply(this.hold); }
+        if (Math.random() < 0.5) { if (wallBehind) this.move(fwd, 14); else this.move(back, 12); return this.apply(want); }
       }
-      // punir erro / rival caído levantando / atordoado
-      if ((oRecover || o.state === 'land' || o.state === 'dizzy' || o.state === 'getup') && dist < 150 && Math.random() < P.punish) {
-        if (o.state === 'getup') { this.hold = { block: true }; this.wait = 8; return this.apply(this.hold); }
-        this.combo(this.pickCombo(f)); return this.apply(want);
+      // punir: golpe do rival errou / aterrissou / atordoado; depois de defender, contra-atacar
+      if ((oRecover || o.state === 'land' || o.state === 'dizzy' || this.afterBlock) && dist < 170 && Math.random() < P.punish + (this.afterBlock ? 0.2 : 0)) {
+        this.afterBlock = false;
+        if (inRange('LP') || inRange('LK')) { this.combo(this.pickCombo(f)); return this.apply(want); }
+        if (inRange('HK')) { this.pressMove(Math.random() < 0.5 ? 'HK' : 'cHK'); return this.apply(want); }
+        this.move(fwd, 6); return this.apply(want);
       }
-      // vida baixa e rival agressivo: recuar
-      if (f.hp < f.maxHp * 0.25 && o.state === 'run' && Math.random() < 0.3) {
-        this.press({ [back]: true }, 2); this.press({}, 2); this.press({ [back]: true }, 2); this.wait = 10; return this.apply(want);
+      this.afterBlock = false;
+      if (o.state === 'getup' || o.state === 'knockdown') {
+        // espera o rival levantar na distância certa (pressão de "okizeme")
+        if (dist > 70) this.move(fwd, SC.randi(6, 12)); else if (Math.random() < 0.4) { this.hold = { block: true }; this.wait = 8; }
+        else this.move(back, 6);
+        return this.apply(this.hold || want);
+      }
+      // sob pressão ou com pouca vida: ganha espaço (recuo rápido / anda para trás / pula para fora do canto)
+      if ((this.pressure > 3.5 || (f.hp < f.maxHp * 0.3 && o.state === 'run')) && dist < 120 && Math.random() < 0.45) {
+        this.pressure *= 0.4;
+        if (wallBehind) this.press({ up: true, [fwd]: true }, 4);
+        else if (Math.random() < 0.6) { this.press({ [back]: true }, 2); this.press({}, 2); this.press({ [back]: true }, 2); }
+        else this.move(back, SC.randi(14, 24));
+        return this.apply(want);
       }
 
-      if (dist > 300) {
+      if (dist > 320) {
+        // longe: aproxima (andando ou correndo), projétil ou pulo
         const sp = f.moves.sp_neutral;
-        if (sp.type === 'projectile' && f.energy >= sp.cost && Math.random() < P.special * 0.6) { this.pressMove('SP_N'); this.wait = 20; }
-        else if (Math.random() < P.jump) this.press({ up: true, [fwd]: true }, 4);
-        else if (Math.random() < 0.45) { this.press({ [fwd]: true }, 2); this.press({}, 2); this.move(fwd, SC.randi(18, 34)); }
-        else this.move(fwd, SC.randi(14, 30));
-      } else if (dist > 110) {
+        if (sp.type === 'projectile' && f.energy >= sp.cost && Math.random() < P.special * 0.5) { this.pressMove('SP_N'); this.wait = 12; }
+        else if (Math.random() < P.jump * 0.6) this.press({ up: true, [fwd]: true }, 4);
+        else if (Math.random() < 0.5) { this.press({ [fwd]: true }, 2); this.press({}, 2); this.move(fwd, SC.randi(18, 30)); }
+        else this.move(fwd, SC.randi(16, 30));
+      } else if (!inRange('HK') && !inRange('HP')) {
+        // meia distância (footsies): entra e sai do alcance do rival, cutuca com chute longo, avança de surpresa
         const roll = Math.random();
-        if (roll < P.aggro * 0.45) this.move(fwd, SC.randi(8, 18));
-        else if (roll < P.aggro * 0.45 + 0.12) this.pressMove(SC.pick(['LK', 'HK', 'cLK']));
-        else if (roll < P.aggro * 0.45 + 0.12 + P.special * 0.35) {
+        if (roll < 0.42 * (0.6 + P.aggro)) this.move(fwd, SC.randi(8, 18));
+        else if (roll < 0.55) this.move(back, SC.randi(6, 12));
+        else if (roll < 0.62 && reach('cHK') + 30 > dist) { this.move(fwd, 6); this.pressMove('cHK'); }
+        else if (roll < 0.62 + P.special * 0.3) {
           const k = SC.pick(['SP_F', 'SP_N', 'SP_D']); const sp = f.moves[{ SP_F: 'sp_forward', SP_N: 'sp_neutral', SP_D: 'sp_down' }[k]];
           if (f.energy >= sp.cost) this.pressMove(k); else this.move(fwd, 12);
-        } else if (roll < 0.85) { this.move(back, SC.randi(6, 14)); }
-        else if (Math.random() < P.jump * 2) this.press({ up: true, [fwd]: true }, 4);
-        else { this.hold = { block: true }; this.wait = 12; }
+        } else if (roll < 0.7 + P.jump) this.press({ up: true, [fwd]: true }, 4);
+        else { this.press({ [fwd]: true }, 2); this.press({}, 2); this.move(fwd, SC.randi(10, 16)); }
       } else {
-        const roll = Math.random();
-        if (roll < P.throw) this.press({ grab: true }, 2);
-        else if (roll < P.throw + P.combo) this.combo(this.pickCombo(f));
-        else if (roll < P.throw + P.combo + 0.25) this.pressMove(SC.pick(['LP', 'LK', 'cLK', 'HP', 'cHK']));
-        else if (roll < 0.9) { this.hold = { block: true }; this.wait = SC.randi(8, 16); }
-        else this.move(back, SC.randi(8, 14));
+        // ao alcance: agarra, faz combo, golpe isolado, ou defende/recua um pouco
+        const roll = Math.random(), close = inRange('LP') && dist < 40;
+        if (close && roll < P.throw * 1.5) this.press({ grab: true }, 2);
+        else if (roll < P.throw * 1.5 + P.combo * P.aggro * 1.1 && (inRange('LP') || inRange('LK'))) this.combo(this.pickCombo(f));
+        else if (roll < 0.72) {
+          const opts = ['LP', 'LK', 'HP', 'HK', 'cLK', 'cHK', 'cLP'].filter((n) => inRange(n));
+          this.pressMove(opts.length ? SC.pick(opts) : 'HK');
+        } else if (roll < 0.86) { this.hold = { block: true, down: Math.random() < 0.3 }; this.wait = SC.randi(6, 12); }
+        else if (!wallBehind) this.move(back, SC.randi(8, 14));
+        else this.move(fwd, 8);
       }
-      this.wait += SC.randi(0, P.react);
+      this.wait += SC.randi(0, Math.round(P.react * 0.5));
       return this.apply(this.hold || want);
     }
     pickCombo(f) {

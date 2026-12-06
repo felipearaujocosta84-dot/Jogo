@@ -168,15 +168,28 @@
       const st = def.stats;
       this.power = (0.82 + st.strength * 0.07) * (opts.dmgMul || 1);
       this.defense = (0.82 + st.defense * 0.06);
-      this.walkSpeed = 2.6 + st.speed * 0.45;
+      this.walkSpeed = 3.3 + st.speed * 0.45;     // px por quadro (60 Hz)
       this.maxHp = Math.round(1000 * (opts.hpMul || 1));
       this.moves = SC.Combat.buildMoves(def);
       this.input = SC.Input.blank();
       this.roundWins = 0;
-      this.reset(side === 0 ? SC.STAGE_W / 2 - 220 : SC.STAGE_W / 2 + 220);
+      this.reset(side === 0 ? SC.STAGE_W / 2 - 260 : SC.STAGE_W / 2 + 260);
+      this.measureReach();
+    }
+    // alcance real de cada golpe: posição da ponta do membro (punho/pé) no quadro de impacto
+    measureReach() {
+      if (!this.rig) return;
+      const fake = { def: this.def, rig: this.rig, animT: 0, walkPhase: 0, walkDir: 0, y: SC.GROUND, vy: 0, flip: 0, airT: 5, airTotal: 43,
+        H: this.H, hitstun: 0, hitstunMax: 1, crouching: false, x: 0 };
+      for (const mv of Object.values(this.moves)) {
+        if (mv.special || mv.grab) continue;
+        fake.state = 'attack'; fake.move = mv; fake.stateTime = mv.startup + 1; fake.y = mv.air ? SC.GROUND - 120 : SC.GROUND;
+        const tp = this.rig.tip(0, fake.y, 1, SC.Anim.targetPose(fake), mv.kind === 'kick' ? 'legF' : 'armF');
+        mv.tipX = tp[0]; mv.tipY = (fake.y - tp[1]) / this.H;
+      }
     }
     reset(x) {
-      this.x = x; this.y = SC.GROUND; this.vx = 0; this.vy = 0; this.pushV = 0;
+      this.x = x; this.y = SC.GROUND; this.vx = 0; this.vy = 0; this.pushV = 0; this.buf = null;
       this.facing = this.side === 0 ? 1 : -1;
       this.hp = this.maxHp; this.hpTrail = this.maxHp;
       this.energy = this.energy == null ? 0 : this.energy;
@@ -190,7 +203,7 @@
     }
     get grounded() { return this.y >= SC.GROUND - 0.5; }
     get H() { return this.def.rig.bodyH; }
-    get bw() { return this.def.rig.bodyW; }
+    get bw() { return this.rig ? this.rig.bodyW + 34 : this.def.rig.bodyW; }   // largura do corpo (tronco da arte)
     setState(s) { this.state = s; this.stateTime = 0; if (s !== 'attack' && s !== 'special') { this.move = null; this.chainCount = 0; } }
 
     // ---- caixas ----
@@ -207,12 +220,19 @@
     }
     pushbox() {
       const h = this.crouching ? this.H * 0.6 : this.H * 0.9;
-      return { x: this.x - this.bw * 0.42, y: this.y - h, w: this.bw * 0.84, h };
+      return { x: this.x - this.bw * 0.62, y: this.y - h, w: this.bw * 1.24, h };
     }
 
     face(opp) {
       if (Math.abs(opp.x - this.x) > 6) this.facing = opp.x > this.x ? 1 : -1;
     }
+    // entrada com buffer: um toque vale por alguns quadros (o golpe sai assim que o lutador puder agir)
+    recordInput() {
+      this.inFrame = (this.inFrame || 0) + 1;
+      const I = this.input;
+      for (const b of ['hp', 'hk', 'lp', 'lk', 'special', 'grab']) if (I.pressed[b]) { this.buf = { b, at: this.inFrame }; break; }
+    }
+    bp(b) { return this.input.pressed[b] || (this.buf && this.buf.b === b && this.inFrame - this.buf.at <= 8); }
     fwdHeld() { return this.facing > 0 ? this.input.held.right : this.input.held.left; }
     backHeld() { return this.facing > 0 ? this.input.held.left : this.input.held.right; }
 
@@ -242,6 +262,7 @@
           if (this.state === 'jump' && this.canAirAttack()) this.tryAttack(m, true);
           break;
         case 'land':
+          this.face(opp); this.vx *= 0.7; this.x += this.vx;
           if (this.stateTime >= 5) this.setState('idle'); break;
         case 'attack': SC.Combat.updateAttack(this, m); break;
         case 'special': SC.Combat.updateSpecial(this, m); break;
@@ -261,7 +282,7 @@
           this.comboHits = 0; this.juggle = 0;
           if (this.stateTime >= this.knockT && !this.koed) { this.setState('getup'); this.invuln = 30; }
           break;
-        case 'getup': if (this.stateTime >= 26) { this.setState('idle'); this.invuln = 6; } break;
+        case 'getup': if (this.stateTime >= 26) { this.face(opp); this.setState('idle'); this.invuln = 6; } break;
         case 'dodge':
           this.x += this.dodgeDir * 7.5;
           if (this.stateTime >= this.dodgeTotal) this.setState('idle');
@@ -278,7 +299,14 @@
         default: break;
       }
       // empurrão residual (pushback de golpes)
-      if (this.pushV) { this.x += this.pushV; this.pushV *= 0.78; if (Math.abs(this.pushV) < 0.2) this.pushV = 0; }
+      if (this.pushV) {
+        this.x += this.pushV; this.pushV *= 0.86; if (Math.abs(this.pushV) < 0.2) this.pushV = 0;
+        if (this.grounded && Math.abs(this.pushV) > 4 && this.frame % 3 === 0) m.fx.dust(this.x - Math.sign(this.pushV) * 20, SC.GROUND, 1, -Math.sign(this.pushV));
+      }
+      // escorregão/desaceleração quando sai da locomoção
+      if (this.grounded && !['idle', 'walk', 'run', 'land', 'jumpSquat'].includes(this.state) && this.state !== 'attack' && this.vx) {
+        this.vx *= 0.75; if (Math.abs(this.vx) < 0.15) this.vx = 0; else this.x += this.vx;
+      }
       this.crouching = ['crouch', 'crouchBlock'].includes(this.state) || (this.state === 'attack' && this.move && this.move.crouch) ||
         (['hit', 'blockstun'].includes(this.state) && this.crouching);
 
@@ -297,9 +325,9 @@
     neutral(m, opp, slow) {
       const I = this.input, H = I.held;
       // agarrão
-      if (I.pressed.grab || (I.pressed.lp && H.lk) || (I.pressed.lk && H.lp)) { this.startMove(this.moves.grab); return; }
+      if (this.bp('grab') || (I.pressed.lp && H.lk) || (I.pressed.lk && H.lp)) { this.startMove(this.moves.grab); return; }
       // especial
-      if (I.pressed.special) {
+      if (this.bp('special')) {
         const key = H.down ? 'down' : this.fwdHeld() ? 'forward' : this.backHeld() ? 'down' : 'neutral';
         if (SC.Combat.trySpecial(this, key, m)) return;
       }
@@ -312,16 +340,18 @@
       const backDbl = this.facing > 0 ? this.dblLeft : this.dblRight;
       const fwdDbl = this.facing > 0 ? this.dblRight : this.dblLeft;
       if (backDbl && !H.block) { this.setState('backdash'); this.invuln = 8; SC.Audio.sfx('whoosh'); return; }
-      if (H.up) { this.jumpDir = this.fwdHeld() ? 1 : this.backHeld() ? -1 : 0; this.setState('jumpSquat'); return; }
-      if (H.block) { this.setState(H.down ? 'crouchBlock' : 'block'); return; }
-      if (H.down) { if (this.state !== 'crouch') this.setState('crouch'); return; }
+      if (H.up) { this.vx *= 0.5; this.jumpDir = this.fwdHeld() ? 1 : this.backHeld() ? -1 : 0; this.setState('jumpSquat'); return; }
+      if (H.block) { this.vx = 0; this.setState(H.down ? 'crouchBlock' : 'block'); return; }
+      if (H.down) { this.vx *= 0.6; this.x += this.vx; if (this.state !== 'crouch') this.setState('crouch'); return; }
       const fwd = this.fwdHeld(), back = this.backHeld();
+      // velocidade com aceleração/desaceleração (sem "teleporte" de posição)
+      const running = fwd && (this.state === 'run' || fwdDbl);
+      const tv = fwd || back ? (fwd ? 1 : -1) * this.facing * (running ? this.walkSpeed * 2.1 : back ? this.walkSpeed * 0.82 : this.walkSpeed) * slow : 0;
+      this.vx = SC.approach(this.vx, tv, tv ? (running ? 0.9 : 1.1) : 1.4);
+      this.x += this.vx;
       if (fwd || back) {
-        const running = fwd && (this.state === 'run' || fwdDbl);
-        const sp = (running ? this.walkSpeed * 2.1 : back ? this.walkSpeed * 0.85 : this.walkSpeed) * slow;
-        this.x += (fwd ? 1 : -1) * this.facing * sp;
         this.walkDir = fwd ? 1 : -1;
-        this.walkPhase += (running ? 0.32 : 0.17) * (fwd ? 1 : -1) * slow;
+        this.walkPhase += Math.abs(this.vx) * (running ? 0.036 : 0.042) * (fwd ? 1 : -1);
         const st = running ? 'run' : 'walk';
         if (this.state !== st) this.setState(st);
         if (running) { this.trail = 2; if (this.frame % 14 === 0) m.fx.dust(this.x - this.facing * 30, SC.GROUND, 2, -this.facing); }
@@ -332,9 +362,9 @@
     }
 
     tryAttack(m, air) {
-      const I = this.input.pressed, H = this.input.held;
+      const H = this.input.held;
       let name = null;
-      if (I.hp) name = 'HP'; else if (I.hk) name = 'HK'; else if (I.lp) name = 'LP'; else if (I.lk) name = 'LK';
+      if (this.bp('hp')) name = 'HP'; else if (this.bp('hk')) name = 'HK'; else if (this.bp('lp')) name = 'LP'; else if (this.bp('lk')) name = 'LK';
       if (!name) return false;
       if (air) name = 'j' + name;
       else if (H.down) name = 'c' + name;
@@ -347,7 +377,7 @@
     startMove(mv) {
       const air = !this.grounded;
       this.setState(mv.special ? 'special' : 'attack');
-      this.move = mv; this.moveHit = false; this.hitCount = 0; this.lastHitFrame = -99; this.hitVictims = 0;
+      this.move = mv; this.moveHit = false; this.buf = null; this.hitCount = 0; this.lastHitFrame = -99; this.hitVictims = 0;
       if (!air && !mv.special) this.vx = 0;
       if (mv.whiff !== false) SC.Audio.sfx(mv.heavy ? 'whooshHeavy' : 'whoosh', { pitch: 0.9 + Math.random() * 0.2 });
       if (Math.random() < 0.45 || mv.heavy) SC.Audio.voice(mv.heavy || mv.special ? 'heavy' : 'attack', this.def.voicePitch);
@@ -389,7 +419,9 @@
         ctx.restore();
       }
       const P = this.pose;
-      this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer);
+      // spritesheet desenhado para esta animação (se cadastrado) tem prioridade sobre o rig articulado
+      const sheet = this.def.sprites ? this.rig.sheetFrame(SC.Anim.animName(this), this.stateTime) : null;
+      this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer, 1, sheet);
       if (this.frozen > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, 'energy', 0.35);
       if (this.flash > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, this.flashLayer, Math.min(1, this.flash));
       if (this.state === 'dizzy') this.drawDizzy(ctx);

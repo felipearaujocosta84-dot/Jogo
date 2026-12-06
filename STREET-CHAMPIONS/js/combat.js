@@ -4,22 +4,23 @@
 (function (SC) {
   const GRAV = 0.82;
 
-  /* hx: alcance horizontal à frente do centro (px) | hy: faixa de altura (fração da altura do corpo, a partir dos pés)
+  /* lunge: quanto o corpo avança durante o golpe (px)
+     hx: alcance horizontal de reserva (o alcance real vem da ponta do membro na pose de impacto) à frente do centro (px) | hy: faixa de altura (fração da altura do corpo, a partir dos pés)
      level: mid | low (defender agachado) | overhead (defender em pé) */
   const NORMALS = {
-    LP:  { label: 'Soco fraco', anim: 'jab', startup: 4, active: 3, recovery: 8, dmg: 28, hx: [20, 108], hy: [0.6, 0.84], hitstun: 15, blockstun: 9, push: 5, stun: 6, kind: 'punch', cancel: ['LP', 'LK', 'HP', 'HK'] },
-    HP:  { label: 'Soco forte', anim: 'straight', startup: 7, active: 4, recovery: 16, dmg: 62, hx: [20, 128], hy: [0.56, 0.84], hitstun: 21, blockstun: 13, push: 11, stun: 14, kind: 'punch', heavy: true, cancel: ['HK'] },
-    LK:  { label: 'Chute fraco', anim: 'kickLow', startup: 5, active: 3, recovery: 11, dmg: 36, hx: [20, 128], hy: [0.22, 0.52], hitstun: 16, blockstun: 10, push: 6, stun: 7, kind: 'kick', cancel: ['HP', 'HK'] },
-    HK:  { label: 'Chute forte', anim: 'kickHigh', startup: 9, active: 4, recovery: 19, dmg: 74, hx: [25, 148], hy: [0.5, 0.88], hitstun: 22, blockstun: 14, push: 13, stun: 16, kind: 'kick', heavy: true, launch: { vx: 6, vy: -8 } },
-    cLP: { label: 'Soco agachado', anim: 'cJab', startup: 4, active: 3, recovery: 7, dmg: 24, hx: [20, 104], hy: [0.3, 0.52], hitstun: 14, blockstun: 8, push: 5, stun: 5, kind: 'punch', crouch: true, cancel: ['cLP', 'cLK', 'cHP'] },
-    cLK: { label: 'Chute baixo', anim: 'cKick', startup: 5, active: 3, recovery: 10, dmg: 28, hx: [20, 130], hy: [0, 0.18], hitstun: 15, blockstun: 9, push: 6, stun: 6, kind: 'kick', crouch: true, level: 'low', cancel: ['cHP', 'cHK'] },
-    cHP: { label: 'Uppercut (lança)', anim: 'uppercut', startup: 6, active: 5, recovery: 22, dmg: 82, hx: [0, 92], hy: [0.45, 1.2], hitstun: 24, blockstun: 14, push: 6, stun: 18, kind: 'punch', heavy: true, crouch: true, launch: { vx: 3, vy: -16 } },
-    cHK: { label: 'Rasteira', anim: 'sweep', startup: 8, active: 4, recovery: 22, dmg: 55, hx: [20, 160], hy: [0, 0.16], hitstun: 20, blockstun: 12, push: 8, stun: 12, kind: 'kick', heavy: true, crouch: true, level: 'low', knockdown: true },
+    LP:  { label: 'Soco fraco', lunge: 8, anim: 'jab', startup: 4, active: 3, recovery: 8, dmg: 28, hx: [20, 108], hy: [0.6, 0.84], hitstun: 15, blockstun: 9, push: 5, stun: 6, kind: 'punch', cancel: ['LP', 'LK', 'HP', 'HK'] },
+    HP:  { label: 'Soco forte', lunge: 28, anim: 'straight', startup: 7, active: 4, recovery: 16, dmg: 62, hx: [20, 128], hy: [0.56, 0.84], hitstun: 21, blockstun: 13, push: 11, stun: 14, kind: 'punch', heavy: true, cancel: ['HK'] },
+    LK:  { label: 'Chute fraco', lunge: 12, anim: 'kickLow', startup: 5, active: 3, recovery: 11, dmg: 36, hx: [20, 128], hy: [0.22, 0.52], hitstun: 16, blockstun: 10, push: 6, stun: 7, kind: 'kick', cancel: ['HP', 'HK'] },
+    HK:  { label: 'Chute forte', lunge: 24, anim: 'kickHigh', startup: 9, active: 4, recovery: 19, dmg: 74, hx: [25, 148], hy: [0.5, 0.88], hitstun: 22, blockstun: 14, push: 13, stun: 16, kind: 'kick', heavy: true, launch: { vx: 6, vy: -8 } },
+    cLP: { label: 'Soco agachado', lunge: 5, anim: 'cJab', startup: 4, active: 3, recovery: 7, dmg: 24, hx: [20, 104], hy: [0.3, 0.52], hitstun: 14, blockstun: 8, push: 5, stun: 5, kind: 'punch', crouch: true, cancel: ['cLP', 'cLK', 'cHP'] },
+    cLK: { label: 'Chute baixo', lunge: 12, anim: 'cKick', startup: 5, active: 3, recovery: 10, dmg: 28, hx: [20, 130], hy: [0, 0.18], hitstun: 15, blockstun: 9, push: 6, stun: 6, kind: 'kick', crouch: true, level: 'low', cancel: ['cHP', 'cHK'] },
+    cHP: { label: 'Uppercut (lança)', lunge: 10, anim: 'uppercut', startup: 6, active: 5, recovery: 22, dmg: 82, hx: [0, 92], hy: [0.45, 1.2], hitstun: 24, blockstun: 14, push: 6, stun: 18, kind: 'punch', heavy: true, crouch: true, launch: { vx: 3, vy: -16 } },
+    cHK: { label: 'Rasteira', lunge: 22, anim: 'sweep', startup: 8, active: 4, recovery: 22, dmg: 55, hx: [20, 160], hy: [0, 0.16], hitstun: 20, blockstun: 12, push: 8, stun: 12, kind: 'kick', heavy: true, crouch: true, level: 'low', knockdown: true },
     jLP: { label: 'Soco aéreo', anim: 'airPunch', startup: 5, active: 6, recovery: 6, dmg: 42, hx: [10, 100], hy: [-0.08, 0.45], hitstun: 17, blockstun: 10, push: 6, stun: 8, kind: 'punch', air: true, level: 'overhead', cancel: ['jLK', 'jHP', 'jHK'] },
     jHP: { label: 'Soco aéreo forte', anim: 'airPunch', startup: 7, active: 6, recovery: 9, dmg: 62, hx: [10, 112], hy: [-0.12, 0.45], hitstun: 20, blockstun: 12, push: 8, stun: 12, kind: 'punch', air: true, heavy: true, level: 'overhead' },
     jLK: { label: 'Chute aéreo', anim: 'airKick', startup: 5, active: 7, recovery: 6, dmg: 46, hx: [15, 118], hy: [-0.1, 0.32], hitstun: 17, blockstun: 10, push: 6, stun: 8, kind: 'kick', air: true, level: 'overhead', cancel: ['jHP', 'jHK'] },
     jHK: { label: 'Voadora', anim: 'airKick', startup: 8, active: 7, recovery: 9, dmg: 70, hx: [15, 132], hy: [-0.15, 0.32], hitstun: 21, blockstun: 12, push: 9, stun: 12, kind: 'kick', air: true, heavy: true, level: 'overhead' },
-    grab: { label: 'Agarrão', anim: 'grab', startup: 5, active: 3, recovery: 22, dmg: 110, hx: [0, 96], hy: [0.4, 0.8], grab: true, kind: 'punch', whiff: false },
+    grab: { label: 'Agarrão', lunge: 14, anim: 'grab', startup: 5, active: 3, recovery: 22, dmg: 110, hx: [0, 96], hy: [0.4, 0.8], grab: true, kind: 'punch', whiff: false },
   };
   SC.NORMALS = NORMALS;
 
@@ -48,12 +49,25 @@
           f.setState('land'); m.fx.dust(f.x, SC.GROUND, 4); SC.Audio.sfx('land'); return;
         }
       }
+      // o corpo avança junto com o golpe (preparação + impacto), depois freia
+      if (f.grounded && mv.lunge && t < mv.startup + mv.active) {
+        const n = mv.startup + mv.active, k = (t + 0.5) / n;
+        f.x += f.facing * mv.lunge * (Math.sin(Math.PI * k) * Math.PI / 2) / n;
+      }
+      // rastro de movimento do membro que golpeia
+      if (t >= mv.startup - 1 && t < mv.startup + mv.active && !mv.grab && f.rig && m.fx) {
+        const tp = Combat.limbTip(f);
+        if (tp) {
+          if (f.lastTip) m.fx.swipe && m.fx.swipe(f.lastTip[0], f.lastTip[1], tp[0], tp[1], mv.heavy ? 26 : 16, mv.kind === 'kick' ? '#fff3c4' : '#ffffff');
+          f.lastTip = tp;
+        }
+      } else f.lastTip = null;
       if (mv.grab && t === mv.startup) Combat.tryThrow(f, m);
       if (f.state !== 'attack') return;
       const total = mv.startup + mv.active + mv.recovery;
       // cancelamentos (combos encadeados) após acertar ou ser bloqueado
       if (f.moveHit && t >= mv.startup) {
-        const I = f.input.pressed;
+        const I = { hp: f.bp('hp'), hk: f.bp('hk'), lp: f.bp('lp'), lk: f.bp('lk'), special: f.bp('special') };
         if (I.special) {
           const H = f.input.held;
           const key = H.down ? 'down' : f.fwdHeld() ? 'forward' : f.backHeld() ? 'down' : 'neutral';
@@ -94,10 +108,23 @@
       } else {
         if (mv.grab) return null;
         if (t < mv.startup || t >= mv.startup + mv.active || f.moveHit) return null;
+        // caixa de acerto presa ao punho/pé desenhado: só acerta quando o membro alcança o rival
+        const tp = mv.anim === 'uppercut' ? null : Combat.limbTip(f);   // uppercut: caixa alta própria (antiaéreo)
+        if (tp) {
+          const r = mv.heavy ? 30 : 24, back = f.x + f.facing * f.bw * 0.2, front = tp[0] + f.facing * r;
+          let top = tp[1] - r * 1.3, bot = tp[1] + r * 1.3;
+          if (mv.level === 'low') bot = Math.max(bot, f.y);
+          return { x: Math.min(back, front), y: top, w: Math.abs(front - back), h: bot - top };
+        }
       }
       const x0 = f.x + f.facing * hx[0], x1 = f.x + f.facing * hx[1];
       const top = f.y - hy[1] * f.H, bot = f.y - hy[0] * f.H;
       return { x: Math.min(x0, x1), y: top, w: Math.abs(x1 - x0), h: bot - top };
+    },
+
+    limbTip(f) {
+      if (!f.rig || !f.move) return null;
+      return f.rig.tip(f.x, f.y, f.facing, SC.Anim.targetPose(f), f.move.kind === 'kick' ? 'legF' : 'armF');
     },
 
     // ---------- especiais ----------
@@ -193,8 +220,9 @@
     tryThrow(f, m) {
       const v = m.other(f);
       const dist = Math.abs(v.x - f.x) - (f.bw + v.bw) * 0.5;
+      v.face(f);
       const ok = ['idle', 'walk', 'run', 'crouch', 'block', 'crouchBlock', 'attack', 'land', 'jumpSquat', 'blockstun'].includes(v.state);
-      if (dist > f.move.hx[1] * 0.55 || !v.grounded || v.invuln > 0 || !ok || v.hidden) return;
+      if (dist > 48 || !v.grounded || v.invuln > 0 || !ok || v.hidden) return;
       if (v.frame - v.grabPressedAt < 10 || (v.state === 'attack' && v.move && v.move.grab)) {
         const d = f.x < v.x ? 1 : -1;
         f.setState('blockstun'); f.hitstun = 14; v.setState('blockstun'); v.hitstun = 14;
@@ -213,7 +241,7 @@
       const fp = v.forcedPose;
       if (t < 14) {
         const k = t / 14;
-        v.x = SC.lerp(v.x, f.x + f.facing * 70, 0.3); v.y = SC.GROUND - 50 * k;
+        v.x = SC.lerp(v.x, f.x + f.facing * (f.bw + v.bw) * 0.42, 0.3); v.y = SC.GROUND - 50 * k;
         fp.rot = -0.4 * k; fp.pivot = 'center'; fp.lean = -0.2;
       } else if (t < 30) {
         const k = (t - 14) / 16, ang = k * Math.PI;
