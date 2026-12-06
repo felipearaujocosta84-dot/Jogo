@@ -158,6 +158,17 @@
         case 'poof': this.noise(0.4, 0.6, 'bandpass', 1200, 300, 0.8); break;
         case 'twinkle': [0, 0.08, 0.16, 0.24].forEach((d, i) => this.osc('sine', 2093 + i * 300, 2093 + i * 300, 0.2, 0.15, null, d)); break;
         case 'crowd': this.noise(1.6, 0.35, 'bandpass', 900, 1300, 0.5); break;
+        // capoeira: berimbau (corda percutida com a cabaça abrindo/fechando), atabaque e caxixi
+        case 'berimbau':
+          this.osc('triangle', 196 * p, 207 * p, 0.55, 0.45); this.osc('sine', 392 * p, 400 * p, 0.35, 0.18);
+          this.noise(0.03, 0.3, 'bandpass', 2500, 1800, 3); this.noise(0.12, 0.12, 'highpass', 5000, 7000, 1, null, 0.18); break;
+        case 'atabaque': this.osc('sine', 140 * p, 70, 0.25, 0.9); this.noise(0.05, 0.3, 'lowpass', 1200, 300, 1); break;
+        // cutscenes
+        case 'thunder': this.noise(1.8, 1, 'lowpass', 900, 40, 0.4); this.osc('sine', 55, 30, 1.6, 0.9); break;
+        case 'heartbeat': this.osc('sine', 60, 45, 0.12, 0.9); this.osc('sine', 58, 42, 0.14, 0.7, null, 0.22); break;
+        case 'boom': this.osc('sine', 60, 22, 1.4, 1.5); this.noise(1.2, 0.8, 'lowpass', 600, 40, 0.5); break;
+        case 'wind': this.noise(2.2, 0.25, 'bandpass', 300, 700, 0.6); break;
+        case 'portal': this.osc('sawtooth', 60, 240, 1.2, 0.2); this.osc('sine', 880, 110, 1.2, 0.2); this.noise(1.2, 0.3, 'bandpass', 400, 2400, 2); break;
         default: break;
       }
     },

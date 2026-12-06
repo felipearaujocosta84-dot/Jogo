@@ -129,8 +129,14 @@
             this.showBanner(t, null, '#ffd34d', 70); SC.Audio.announce(this.training ? 'Treino' : last ? 'Round final' : 'Round ' + this.round);
             SC.Audio.sfx('bell');
           }
-          if (this.phaseT === T + 75) { this.showBanner('LUTEM!', null, '#ff4a3a', 45, 140); SC.Audio.announce('Lutem!'); SC.Audio.sfx('gong'); }
-          if (this.phaseT >= T + 85) this.setPhase('fight');
+          // contagem regressiva 3 · 2 · 1 (fora do treino) e LUTEM!
+          const C = this.training ? 0 : 72;
+          if (C) for (let k = 0; k < 3; k++) if (this.phaseT === T + 72 + k * 24) {
+            this.showBanner(String(3 - k), null, ['#7ad8ff', '#ffd34d', '#ff8a3a'][k], 22, 170); SC.Audio.sfx('bell', { pitch: 1.4 + k * 0.15, vol: 0.6 });
+            this.camKick = 0.02;
+          }
+          if (this.phaseT === T + 75 + C) { this.showBanner('LUTEM!', null, '#ff4a3a', 45, 140); SC.Audio.announce('Lutem!'); SC.Audio.sfx('gong'); this.camKick = 0.05; this.fx.addShake(6); }
+          if (this.phaseT >= T + 85 + C) this.setPhase('fight');
           break;
         }
         case 'fight': case 'ko': case 'finish':

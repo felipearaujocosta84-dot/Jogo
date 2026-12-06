@@ -254,9 +254,10 @@
       rig: { height: 340, bodyH: 310, bodyW: 100, nat: 1 },
       colors: { energy: '#3ddc6a', accent: '#ffd23a', ui: '#1f9e4a' },
       voicePitch: 1.05, victoryStyle: 'salute', introStyle: 'dash', stage: 3,
-      cine: { fx: 'jade', enter: 'walk', line: 'Na roda da capoeira, quem não ginga... cai!',
-        enterF: { f: ['x0', 'x1', 'x2', 'x3'], fps: 6, land: ['b0'] }, present: ['b0'],
-        act: { f: ['a1', 'a2', 'a3', 'a4', 'a5'], fps: 4 }, sig: { f: ['m2', 'm3', 'm4'], fps: 2 } },
+      // entra dando aús (estrelas), mostra a ginga e a armada, termina na parada de mão
+      cine: { fx: 'ginga', enter: 'walk', line: 'Na roda da capoeira, quem não ginga... cai!',
+        enterF: { f: ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'], fps: 6.5, land: ['b0'] }, present: ['b0'], hands: ['g0', 'g2'],
+        act: { f: ['g0', 'g1', 'g2', 'g1', 'm1', 'm2', 'm3', 'm4'], fps: 5 }, sig: { f: ['a3', 'a4'], fps: 1.2 } },
       quote: 'Capoeira não se aprende: se joga.',
       specials: {
         neutral: { name: 'Armada', desc: 'Gira o corpo de costas e solta um chute circular com o calcanhar.', cost: 25, type: 'dash', anim: 'dash',
@@ -502,7 +503,14 @@
       this.x += this.vx;
       if (fwd || back) {
         this.walkDir = fwd ? 1 : -1;
+        const ph0 = Math.floor(this.walkPhase / Math.PI);
         this.walkPhase += Math.abs(this.vx) * (running ? 0.036 : 0.042) * (fwd ? 1 : -1);
+        if (Math.floor(this.walkPhase / Math.PI) !== ph0) {   // passo: som e poeirinha a cada pé no chão
+          const heavy = this.def.id === 'golem' || this.def.id === 'ragnar';
+          SC.Audio.sfx('step', { vol: running ? 0.6 : 0.35, pitch: heavy ? 0.7 : 1 });
+          if (running || heavy) m.fx.dust(this.x - this.facing * 10, SC.GROUND, heavy ? 3 : 1, -this.facing);
+          if (this.def.id === 'golem') m.fx.addShake(2);
+        }
         const st = running ? 'run' : 'walk';
         if (this.state !== st) this.setState(st);
         if (running) { this.trail = 2; if (this.frame % 14 === 0) m.fx.dust(this.x - this.facing * 30, SC.GROUND, 2, -this.facing); }

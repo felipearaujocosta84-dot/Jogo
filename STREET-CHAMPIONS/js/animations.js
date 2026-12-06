@@ -256,13 +256,28 @@
         break;
       case 'teleport': {
         const k = t < s ? t / s : t < s + a ? 1 : Math.max(0, 1 - (t - s - a) / 6);
-        p.alpha = 1 - k; p.sx = 1 - 0.5 * k; p.sy = 1 + 0.25 * k;
+        p.alpha = 1 - k; p.oy = -18 * k;
         if (t >= s + a) { const cc = 1 - Math.abs((t - s - a) / r - 0.4); p.arm = cc; p.fa = 0.1; p.eF = cc; p.lean = 0.25; p.legF = 0.3; p.legB = -0.3; }
         break;
       }
       case 'claw': attackPose(p, 'straight', c, f, 1); p.ox += 10 * c; break;
       case 'spin': p.rot = t * 0.7; p.pivot = 'center'; p.arm = 1; p.fa = 0; p.pB = 1; p.ba = Math.PI; break;
       default: attackPose(p, 'straight', c, f, 1);
+    }
+  }
+
+  /* Postura de cada estilo de luta (só movimento do corpo inteiro, sem esticar o desenho):
+     bounce = saltita na ponta dos pés | heavy = respiração lenta e pesada, quase parado | calm = postura firme de espadachim
+     ginga = balanço lateral da capoeira | normal = respiração e troca de peso */
+  const STANCE = { kairo: 'bounce', vex: 'bounce', nayara: 'normal', rosa: 'normal', ragnar: 'heavy', golem: 'heavy', akuma: 'calm', caua: 'ginga' };
+  function stanceMotion(p, f, t) {
+    const st = STANCE[f.def.id] || 'normal';
+    switch (st) {
+      case 'bounce': { const b = Math.abs(Math.sin(t * 0.11)); p.oy = -b * 7; p.ox = Math.sin(t * 0.055) * 2.5; p.rot = Math.sin(t * 0.11) * 0.006; break; }
+      case 'heavy': { const b = Math.sin(t * 0.045); p.oy = -1.8 * (0.5 + 0.5 * b); p.ox = Math.sin(t * 0.022) * 3; p.rot = Math.sin(t * 0.022) * 0.01; break; }
+      case 'calm': { const b = Math.sin(t * 0.06); p.oy = -1.2 * (0.5 + 0.5 * b); p.rot = Math.sin(t * 0.03) * 0.005; break; }
+      case 'ginga': { const g = Math.sin(t * 0.07); p.ox = g * 11; p.oy = -Math.abs(Math.cos(t * 0.07)) * 4; p.rot = g * 0.025; break; }
+      default: { const b = Math.sin(t * 0.075); p.oy = -1.6 * (0.5 + 0.5 * b); p.ox = Math.sin(t * 0.035) * 3; p.rot = Math.sin(t * 0.035) * 0.008; }
     }
   }
 
@@ -273,7 +288,7 @@
     const br = Math.sin(t * 0.075);
     switch (st) {
       case 'idle': case 'intro_idle':
-        guard(p); p.breath = 0.012 * br; p.lean = 0.05 + 0.02 * Math.sin(t * 0.075 + 1);
+        guard(p); p.breath = 0.012 * br; p.lean = 0.05 + 0.02 * Math.sin(t * 0.075 + 1); stanceMotion(p, f, t);
         p.aF = 0.06 * Math.sin(t * 0.075 + 0.5); p.aB = 0.05 * br;
         p.legF = 0.2; p.legB = -0.2; p.crouch = 0.05 + 0.04 * (0.5 + 0.5 * br); break;
       case 'walk': case 'run': {
@@ -283,7 +298,12 @@
         p.liftF = Math.max(0, cph) * (run ? 0.6 : 0.35); p.liftB = Math.max(0, -cph) * (run ? 0.6 : 0.35);
         if (run) { p.lean = 0.3; p.aF = -s * 0.7; p.aB = s * 0.7; p.arm = 0.2; p.fa = 0.4; }
         else { guard(p, 0.85); p.aF = -s * 0.18; p.aB = s * 0.18; p.lean = 0.04 + 0.04 * f.walkDir; }
-        p.breath = 0.006 * br; p.oy = -Math.abs(cph) * (run ? 6 : 3);
+        p.breath = 0.006 * br;
+        const heavy = STANCE[f.def.id] === 'heavy', back = f.walkDir < 0 && !run;
+        // andar para frente: corpo levemente à frente; para trás: recua com o peso atrás e passo mais curto; correr: inclina mais
+        p.oy = -Math.abs(cph) * (run ? 7 : heavy ? 5 : 3) * (back ? 0.7 : 1);
+        p.rot = run ? 0.05 : back ? -0.025 : 0.012;
+        if (STANCE[f.def.id] === 'ginga' && !run) p.ox = Math.sin(ph * 0.5) * 6;
         break;
       }
       case 'crouch': p.crouch = 1; guard(p); p.fa = -0.4; p.aF = 0.03 * br; p.breath = 0.008 * br; break;
@@ -326,6 +346,8 @@
         const k = f.hitstunMax ? f.hitstun / f.hitstunMax : 0;
         const hv = f.hitHeavy ? 1.4 : 1, e = Math.min(1, k * 1.6);
         p.lean = -0.38 * e * hv; p.ox = -10 * e * hv; p.rot = -0.05 * e * hv;
+        // cambaleio depois de golpe forte: o corpo vai para trás, volta e procura o equilíbrio
+        if (f.hitHeavy && k < 0.75) { const q = 1 - k / 0.75; p.ox += Math.sin(q * Math.PI * 2.2) * 9 * (1 - q); p.rot += Math.sin(q * Math.PI * 2.2) * 0.03 * (1 - q); }
         p.aF = -0.7 * e; p.aB = -0.5 * e; p.arm = 0.2; p.fa = -0.6; p.legF = 0.3 * e; p.legB = -0.15;
         if (f.crouching) p.crouch = 1;
         break;
@@ -333,7 +355,12 @@
       case 'airHit':
         p.ground = false; p.rot = -0.5 - f.airT * 0.06 * (f.spinHit ? 3 : 0.25); p.pivot = 'center';
         p.legF = 0.6; p.liftF = 0.5; p.legB = -0.3; p.aF = 1.6; p.aB = 1.3; p.lean = -0.35; break;
-      case 'knockdown': case 'defeat_ko': lying(p, f); break;
+      case 'knockdown': case 'defeat_ko': {
+        lying(p, f);
+        // quique ao bater no chão
+        const bt = f.stateTime; if (bt < 24) p.oy -= Math.abs(Math.sin(bt / 24 * Math.PI * 2)) * 16 * (1 - bt / 24);
+        break;
+      }
       case 'getup': {
         const k = SC.clamp(f.stateTime / 26, 0, 1);
         if (k < 0.5) lying(p, f, 1 - SC.ease.inOut(k * 2));
@@ -371,7 +398,8 @@
     const p = bodyPose(f), st = f.state;
     // os quadros já mostram braços/pernas: dos parâmetros de membros só aproveitamos a inclinação do corpo
     if (TILT[st]) p.rot += (p.lean || 0) * TILT[st];
-    if (st === 'idle' || st === 'intro_idle' || st === 'crouch' || st === 'cine') p.sy *= 1 + (p.breath || 0) * 0.8;
+    // respiração: o corpo sobe e desce um pouco (sem esticar o desenho)
+    if (st === 'crouch' || st === 'cine') p.oy += -(p.breath || 0) * 90;
     const rig = f.rig;
     if (rig && rig.pick) {
       if (!p.fr) p.fr = rig.pick(f);
@@ -415,10 +443,10 @@
     const k = SC.clamp(f.stateTime / 50, 0, 1);
     switch (f.def.introStyle) {
       case 'drop': p.oy = -(1 - SC.ease.outCubic(Math.min(1, k * 1.6))) * 500; if (k > 0.6) p.crouch = 0.8 * (1 - (k - 0.6) / 0.4); else { p.liftF = 0.6; p.liftB = 0.4; p.aF = 1; p.aB = 0.8; } break;
-      case 'teleport': p.alpha = k; p.sx = 0.3 + 0.7 * SC.ease.outBack(k); guard(p, k); break;
+      case 'teleport': p.alpha = k; p.oy = -(1 - SC.ease.outCubic(k)) * 30; guard(p, k); break;
       case 'dash': p.ox = -(1 - SC.ease.outCubic(k)) * 600; p.lean = 0.35 * (1 - k); p.legF = 0.5 * (1 - k); p.legB = -0.5 * (1 - k); guard(p, k); break;
-      case 'rise': p.oy = (1 - SC.ease.outCubic(k)) * 60; p.sy = 0.4 + 0.6 * SC.ease.outBack(k); p.alpha = Math.min(1, k * 2); p.arm = k; p.fa = -1.3; break;
-      default: p.sx = p.sy = SC.ease.outBack(k);
+      case 'rise': p.oy = (1 - SC.ease.outCubic(k)) * 60; p.alpha = Math.min(1, k * 2); p.arm = k; p.fa = -1.3; break;
+      default: p.alpha = Math.min(1, k * 2); p.oy = (1 - SC.ease.outCubic(k)) * 30;
     }
   }
 
