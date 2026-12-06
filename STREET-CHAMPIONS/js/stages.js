@@ -16,7 +16,7 @@
 
   // ---------------- definição das arenas ----------------
   const STAGES = [
-    { id: 'city', name: 'Arena Urbana', desc: 'Um beco iluminado por neon no coração da metrópole.', music: 'city',
+    { id: 'city', name: 'Arena Urbana', desc: 'Um beco iluminado por neon no coração da metrópole.', music: 'city', wet: 0.2, near: 'city', react: 'neon',
       sky: [[0, '#1b0b33'], [0.55, '#5a1f5c'], [1, '#ff7a4a']], light: 'rgba(255,90,180,0.10)', floor: ['#2a2530', '#121016'],
       far(ctx, w, R) {
         glow(ctx, w * 0.7, -120, 120, 'rgba(255,230,200,0.9)'); ctx.fillStyle = '#ffeacc'; ctx.beginPath(); ctx.arc(w * 0.7, -120, 46, 0, 7); ctx.fill();
@@ -65,7 +65,7 @@
       dynamic(ctx, st, t, cam) {
         // letreiros de neon piscando
         for (const [fx, y, c, txt] of st.neon) {
-          const on = Math.sin(t * 0.05 + fx * 10) > -0.85 || (t % 7 < 3);
+          const on = (Math.sin(t * 0.05 + fx * 10) > -0.85 || (t % 7 < 3)) && !(st.shock > 0.25 && (t + fx * 9) % 6 < 3);
           const x = fx * SC.STAGE_W;
           ctx.font = '900 54px Impact, sans-serif'; ctx.textAlign = 'center';
           ctx.globalAlpha = on ? 1 : 0.25; ctx.shadowColor = c; ctx.shadowBlur = on ? 24 : 0;
@@ -81,7 +81,7 @@
         ctx.fillStyle = '#0d0b10'; ctx.beginPath(); ctx.ellipse(SC.STAGE_W * 0.33, G() + 8, 40, 7, 0, 0, 7); ctx.fill();
       },
     },
-    { id: 'temple', name: 'Templo Antigo', desc: 'Ruínas sagradas ao pôr do sol, onde mestres treinam há mil anos.', music: 'temple',
+    { id: 'temple', name: 'Templo Antigo', desc: 'Ruínas sagradas ao pôr do sol, onde mestres treinam há mil anos.', music: 'temple', wet: 0.1, near: 'temple', react: 'dust',
       sky: [[0, '#2b1a4d'], [0.5, '#c0533a'], [1, '#ffcf6b']], light: 'rgba(255,170,60,0.10)', floor: ['#8a6b4a', '#4b3826'],
       far(ctx, w, R) {
         glow(ctx, w * 0.5, 60, 260, 'rgba(255,220,140,0.85)'); ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(w * 0.5, 60, 80, 0, 7); ctx.fill();
@@ -118,7 +118,7 @@
       },
       dynamic(ctx, st, t) {
         for (let i = 0; i < 9; i++) {
-          const x = 120 + i * 210, sw = Math.sin(t * 0.03 + i) * 0.12, y0 = G() - 614;
+          const x = 120 + i * 210, sw = Math.sin(t * 0.03 + i) * (0.12 + st.shock * 0.5), y0 = G() - 614;
           ctx.save(); ctx.translate(x, y0); ctx.rotate(sw);
           ctx.strokeStyle = '#2a120c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
           ctx.fillStyle = '#d8322a'; ctx.beginPath(); ctx.ellipse(0, 64, 18, 26, 0, 0, 7); ctx.fill();
@@ -135,7 +135,7 @@
         for (let y = G() + 30; y < G() + 140; y += 34) { ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); }
       },
     },
-    { id: 'castle', name: 'Castelo Medieval', desc: 'O pátio de uma fortaleza durante uma tempestade.', music: 'castle',
+    { id: 'castle', name: 'Castelo Medieval', desc: 'O pátio de uma fortaleza durante uma tempestade.', music: 'castle', wet: 0.22, near: 'castle', react: 'dust',
       sky: [[0, '#05070f'], [0.6, '#1b2540'], [1, '#39456a']], light: 'rgba(120,150,255,0.08)', floor: ['#4a4a52', '#22222a'],
       far(ctx, w, R) {
         glow(ctx, w * 0.25, -100, 140, 'rgba(220,230,255,0.6)'); ctx.fillStyle = '#e6ecff'; ctx.beginPath(); ctx.arc(w * 0.25, -100, 50, 0, 7); ctx.fill();
@@ -182,7 +182,7 @@
         ctx.fillStyle = 'rgba(140,160,220,0.12)'; for (let x = Math.floor(x0 / 340) * 340; x < x1; x += 340) { ctx.beginPath(); ctx.ellipse(x + 100, G() + 70, 90, 12, 0, 0, 7); ctx.fill(); }
       },
     },
-    { id: 'forest', name: 'Floresta Misteriosa', desc: 'Cogumelos azuis brilham entre árvores milenares.', music: 'forest',
+    { id: 'forest', name: 'Floresta Misteriosa', desc: 'Cogumelos azuis brilham entre árvores milenares.', music: 'forest', wet: 0.06, near: 'forest', react: 'leaves',
       sky: [[0, '#020a14'], [0.6, '#0a2a33'], [1, '#164a4a']], light: 'rgba(80,220,255,0.07)', floor: ['#1e3a2a', '#0b1a12'],
       far(ctx, w, R) {
         glow(ctx, w * 0.55, -60, 220, 'rgba(180,255,240,0.5)'); ctx.fillStyle = '#d9fff5'; ctx.beginPath(); ctx.arc(w * 0.55, -60, 70, 0, 7); ctx.fill();
@@ -232,7 +232,7 @@
         for (let x = Math.floor(x0 / 40) * 40; x < x1; x += 40) { ctx.beginPath(); ctx.ellipse(x + 20, G() + 20 + (x % 120) / 3, 24, 5, 0, 0, 7); ctx.fill(); }
       },
     },
-    { id: 'underground', name: 'Arena Subterrânea', desc: 'Um ringue clandestino numa caverna de lava.', music: 'underground',
+    { id: 'underground', name: 'Arena Subterrânea', desc: 'Um ringue clandestino numa caverna de lava.', music: 'underground', wet: 0.12, near: 'underground', react: 'sparks',
       sky: [[0, '#060304'], [0.6, '#1a0806'], [1, '#3a1206']], light: 'rgba(255,90,30,0.10)', floor: ['#3a2a24', '#140c0a'],
       far(ctx, w, R) {
         ctx.fillStyle = '#120807'; ctx.fillRect(0, YTOP, w, G() - YTOP);
@@ -254,7 +254,7 @@
       },
       dynamic(ctx, st, t) {
         for (let i = 0; i < 5; i++) {
-          const x = (i + 0.5) / 5 * SC.STAGE_W, sw = Math.sin(t * 0.025 + i * 1.3) * 0.18;
+          const x = (i + 0.5) / 5 * SC.STAGE_W, sw = Math.sin(t * 0.025 + i * 1.3) * (0.18 + st.shock * 0.5);
           ctx.save(); ctx.translate(x, -260); ctx.rotate(sw);
           ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 200); ctx.stroke();
           ctx.fillStyle = '#333'; ctx.beginPath(); ctx.moveTo(-30, 200); ctx.lineTo(30, 200); ctx.lineTo(16, 180); ctx.lineTo(-16, 180); ctx.fill();
@@ -274,6 +274,30 @@
       },
     },
   ];
+
+  // ---------- primeiro plano (parallax mais rápido que a luta, escuro e desfocado pela distância) ----------
+  const NEAR = {
+    city: [[0.08, (c, h) => { c.fillRect(-14, -h, 28, h); c.fillRect(-60, -h, 120, 14); c.globalAlpha = 0.5; c.fillStyle = '#ffd9a0'; c.beginPath(); c.ellipse(46, -h + 18, 18, 8, 0, 0, 7); c.fill(); }],
+      [0.92, (c, h) => { c.fillRect(-14, -h, 28, h); }]],
+    temple: [[0.1, (c, h) => { c.fillRect(-70, -h, 140, h); c.fillRect(-90, -h, 180, 40); }], [0.9, (c, h) => { c.fillRect(-70, -h, 140, h); c.fillRect(-90, -h, 180, 40); }]],
+    castle: [[0.12, (c, h) => { c.fillRect(-80, -h, 160, h); for (let y = -h; y < 0; y += 60) c.fillRect(-90, y, 180, 8); }],
+      [0.95, (c, h) => { c.fillRect(-60, -h, 120, h); }]],
+    forest: [[0.05, (c, h) => { c.fillRect(-60, -h, 120, h); c.beginPath(); c.arc(30, -h * 0.6, 90, 0, 7); c.fill(); }],       [0.93, (c, h) => { c.fillRect(-50, -h, 100, h); c.beginPath(); c.arc(-30, -h * 0.7, 80, 0, 7); c.fill(); }]],
+    underground: [[0.02, (c, h) => { c.fillRect(-20, -h, 40, h); for (let y = -h; y < 0; y += 50) c.fillRect(-20, y, 300, 4); }], [0.98, (c, h) => { c.fillRect(-20, -h, 40, h); for (let y = -h; y < 0; y += 50) c.fillRect(-280, y, 300, 4); }]],
+  };
+  function drawNear(ctx, st, cam) {
+    const list = NEAR[st.def.near]; if (!list || SC.Light.level() < 1) return;
+    const f = 1.45, z = cam.zoom * 1.1;
+    ctx.save(); ctx.fillStyle = 'rgba(4,2,8,0.92)';
+    for (const [fx, draw] of list) {
+      const wx = fx * SC.STAGE_W, sx = (wx - cam.x) * z * f + SC.W / 2 + cam.shakeX * 1.4;
+      if (sx < -400 || sx > SC.W + 400) continue;
+      ctx.save(); ctx.translate(sx, SC.H + 30 + cam.shakeY * 1.4); ctx.scale(z, z);
+      const hype = SC.Game && SC.Game.hype && st.def.near === 'underground' ? Math.abs(Math.sin(st.t * 0.3 + fx * 9)) * 14 : 0;
+      ctx.translate(0, -hype); ctx.fillStyle = 'rgba(4,2,8,0.92)'; draw(ctx, 900); ctx.restore();
+    }
+    ctx.restore();
+  }
 
   function drawCrowd(ctx, t, color, n) {
     ctx.fillStyle = color;
@@ -314,7 +338,7 @@
   class Stage {
     constructor(def, quality) {
       this.def = def; this.id = def.id; this.name = def.name; this.music = def.music;
-      this.t = 0; this.flashT = 0; this.neon = def.neon; this.banners = def.banners; this.shrooms = def.shrooms;
+      this.t = 0; this.flashT = 0; this.shock = 0; this.neon = def.neon; this.banners = def.banners; this.shrooms = def.shrooms;
       this.fxAmbient = new SC.Effects(); this.fxAmbient.max = quality === 'low' ? 60 : 140;
       const scale = quality === 'low' ? 0.55 : quality === 'medium' ? 0.75 : 1;
       this.layers = [
@@ -352,6 +376,7 @@
     }
     // chão e elementos animados (já dentro da transformação de câmera)
     drawWorld(ctx, cam) {
+      this.cam = cam;
       const d = this.def, x0 = cam.x - SC.W / cam.zoom, x1 = cam.x + SC.W / cam.zoom;
       ctx.fillStyle = grad(ctx, 0, SC.GROUND, 0, SC.GROUND + 260, [[0, d.floor[0]], [1, d.floor[1]]]);
       ctx.fillRect(x0, SC.GROUND, x1 - x0, 400);
@@ -363,11 +388,30 @@
     // camada à frente dos lutadores, iluminação e vinheta (coordenadas de tela)
     drawFront(ctx, cam) {
       const d = this.def;
+      drawNear(ctx, this, cam);
       if (d.front) d.front(ctx, this, this.t, cam);
       ctx.fillStyle = d.light; ctx.fillRect(0, 0, SC.W, SC.H);
       ctx.drawImage(this.vignette, 0, 0, SC.W, SC.H);
     }
-    update() { this.t++; this.fxAmbient.update(); }
+    update() { this.t++; this.fxAmbient.update(); this.shock *= 0.94; }
+
+    // golpes fortes sacodem a arena: poeira caindo, faíscas, folhas, neon piscando, público vibrando
+    react(x, power = 1) {
+      this.shock = Math.min(1, this.shock + 0.45 * power);
+      const fx = this.fxAmbient, n = Math.round((SC.Light.level() >= 2 ? 10 : 5) * power), cam = this.cam;
+      const top = cam ? cam.y - SC.H / 2 / cam.zoom : SC.GROUND - 600;
+      if (SC.Game) { SC.Game.hype = true; clearTimeout(this._hype); this._hype = setTimeout(() => { SC.Game.hype = false; }, 1600); }
+      for (let i = 0; i < n; i++) {
+        const px = x + SC.rand(-500, 500);
+        switch (this.def.react) {
+          case 'sparks': fx.spawn({ type: 'orb', x: px, y: top + SC.rand(0, 60), vx: SC.rand(-1, 1), vy: SC.rand(1, 4), g: 0.25, life: 70, size: SC.rand(1.5, 3), color: '#ffcf6a', additive: true, drag: 0.99 }); break;
+          case 'leaves': fx.spawn({ type: 'leaf', x: px, y: top + SC.rand(0, 80), vx: SC.rand(-1.5, 1.5), vy: SC.rand(0.6, 1.6), life: 260, size: 6, color: SC.pick(['#3a8a4a', '#6fbf5a', '#2f6f3a']), vr: 0.06, drag: 1, alpha: 0.9 }); break;
+          case 'neon': fx.spawn({ type: 'orb', x: px, y: top + SC.rand(0, 40), vx: SC.rand(-0.6, 0.6), vy: SC.rand(2, 4), g: 0.2, life: 60, size: SC.rand(1.2, 2.4), color: SC.pick(['#ff7ae0', '#7ad8ff']), additive: true, drag: 0.99 }); break;
+          default: fx.spawn({ type: 'debris', x: px, y: top + SC.rand(0, 40), vx: SC.rand(-0.5, 0.5), vy: SC.rand(0, 2), g: 0.35, life: 90, size: SC.rand(2, 4), color: '#5c5048', vr: 0.2, rot: 0, drag: 1 });
+        }
+      }
+      for (let i = 0; i < 2 + n / 2; i++) fx.spawn({ type: 'smoke', x: x + SC.rand(-120, 120), y: SC.GROUND + 4, vx: SC.rand(-2, 2), vy: -SC.rand(0.4, 1.2), life: 50, size: SC.rand(14, 24), grow: 0.4, color: 'rgba(150,140,130,1)', alpha: 0.3, drag: 0.96 });
+    }
 
     thumb(w, h) {
       const c = SC.makeCanvas(w, h), x = c.getContext('2d');

@@ -93,6 +93,10 @@
     update() {
       this.frame++;
       this.stage.update();
+      // soco de câmera e escurecimento da arena enquanto um especial é preparado (destaque do golpe)
+      this.camKick = (this.camKick || 0) * 0.86;
+      const sp = this.fighters.some((f) => f.state === 'special' && f.move && f.stateTime < f.move.startup + 4);
+      this.dim = (this.dim || 0) + ((sp && SC.Light.level() > 0 ? 0.38 : 0) - (this.dim || 0)) * 0.18;
       for (const f of this.fighters) if (f.ai) {
         if (this.training && f.side === 1 && this.dummy !== 'cpu') this.dummyInput(f); else f.ai.update(this);
       }
@@ -178,6 +182,9 @@
     }
     onHit(att, vic, dmg, counter, ko) {
       const i = att.side;
+      const heavy = (att.move && (att.move.heavy || att.move.special)) || counter || ko;
+      if ((att.move && att.move.special) || ko || (counter && heavy)) this.stage.react(vic.x, ko ? 1.6 : 1);
+      if (heavy && SC.Light.level() > 0) this.camKick = Math.max(this.camKick || 0, ko ? 0.07 : counter ? 0.05 : 0.03);
       const c = this.combo[i] && this.combo[i].victimHits <= vic.comboHits ? this.combo[i] : { hits: 0, dmg: 0 };
       c.hits = vic.comboHits; c.dmg = vic.comboDmg; c.t = 90; c.victimHits = vic.comboHits;
       this.combo[i] = c;
@@ -337,18 +344,35 @@
       }
       this.stage.drawBack(ctx, c);
       ctx.save();
-      ctx.translate(SC.W / 2 + c.shakeX, SC.H / 2 + c.shakeY); ctx.scale(c.zoom, c.zoom); ctx.translate(-c.x, -c.y);
+      const zk = c.zoom * (1 + (this.camKick || 0));   // "soco" de câmera nos impactos fortes
+      ctx.translate(SC.W / 2 + c.shakeX, SC.H / 2 + c.shakeY); ctx.scale(zk, zk); ctx.translate(-c.x, -c.y);
       this.stage.drawWorld(ctx, c);
+      // iluminação: luz da arena + luzes dinâmicas (js/lighting.js)
+      const L = SC.Light, lvl = L.level(), lights = lvl ? L.collect(this) : [];
+      L.beginFrame();
+      L.cur = { lt: L.of(this.stage), lvl, lights, flash: this.stage.flashT > 0 ? this.stage.flashT / 30 : 0 };
+      if (this.dim > 0.01) { ctx.fillStyle = `rgba(0,0,0,${this.dim})`; ctx.fillRect(c.x - SC.W / c.zoom, c.y - SC.H / c.zoom, SC.W * 2 / c.zoom, SC.H * 2 / c.zoom); }
       const [a, b] = this.fighters;
+      // reflexo dos lutadores no chão molhado/polido
+      const wet = this.stage.def.wet;
+      if (wet && lvl >= 1) {
+        ctx.save(); ctx.beginPath(); ctx.rect(c.x - SC.W / c.zoom, SC.GROUND + 2, SC.W * 2 / c.zoom, 180); ctx.clip();
+        ctx.translate(0, SC.GROUND * 2 + 6); ctx.scale(1, -1);
+        for (const f of this.fighters) if (!f.offstage && !f.hidden && f.rig.img) f.rig.draw(ctx, f.x, f.y, f.facing, f.pose, f.layer, wet * Math.max(0, 1 - (SC.GROUND - f.y) / 260));
+        ctx.restore();
+      }
       const order = (b.state === 'attack' || b.state === 'special' || b.state === 'throw') ? [a, b] : [b, a];
       const showBoxes = SC.Save.settings.showHitboxes || (this.training && this.showBoxes);
       for (const f of order) f.draw(ctx, showBoxes);
+      L.cur = null;
+      L.drawGlows(ctx, lights, lvl);
       if (this.director) SC.drawFinisherExtras(ctx, this.director, this);
       else SC.drawFinisherExtras(ctx, {}, this);
       SC.Combat.drawProjectiles(ctx, this);
       this.fx.draw(ctx);
       ctx.restore();
       this.stage.drawFront(ctx, c);
+      L.grade(ctx, this.stage, lvl, 0);
       if (rot) ctx.restore();
       if (this.fx.flash > 0) { ctx.globalAlpha = this.fx.flash; ctx.fillStyle = this.fx.flashColor; ctx.fillRect(0, 0, SC.W, SC.H); ctx.globalAlpha = 1; }
       if (this.phase === 'finisher') {
@@ -519,6 +543,7 @@
     },
     autoTune() {
       if (SC.Save.settings.quality !== 'auto' || this.scene !== 'fight') return;
+      if (this.fps < 40 && this.quality === 'low' && SC.Light.cap > 0) { SC.Light.cap--; return; }
       if (this.fps < 45 && this.quality !== 'low') { this.quality = this.quality === 'high' ? 'medium' : 'low'; this.resize(); if (this.match) this.match.fx.setQuality(this.quality); }
     },
     step() {

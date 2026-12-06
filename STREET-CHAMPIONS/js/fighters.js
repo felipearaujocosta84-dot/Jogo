@@ -454,6 +454,12 @@
         if (this.frame % 2 === 0) { this.history.unshift({ x: this.x, y: this.y, facing: this.facing, pose: Object.assign({}, this.pose) }); }
       }
       if (this.history.length > 5 || (this.trail <= 0 && this.history.length && this.frame % 2 === 0)) this.history.pop();
+      // desfoque de movimento: últimas posições quando o corpo ou o golpe se move rápido
+      const mvF = this.move && (this.state === 'attack' || this.state === 'special') && this.stateTime >= this.move.startup - 2 && this.stateTime < this.move.startup + this.move.active + 2;
+      const fast = Math.abs(this.x - (this._px == null ? this.x : this._px)) > 5.5 || mvF || this.state === 'airHit' || this.state === 'dodge';
+      this._px = this.x;
+      if (fast && this.pose.fr) { (this.blurHist = this.blurHist || []).unshift({ x: this.x, y: this.y, facing: this.facing, pose: Object.assign({}, this.pose) }); if (this.blurHist.length > 2) this.blurHist.pop(); }
+      else if (this.blurHist && this.blurHist.length) this.blurHist.pop();
 
       // pose
       const prevFr = this.pose.fr, prevSt = this._drawSt;
@@ -544,12 +550,18 @@
     // ---- desenho ----
     draw(ctx, showBoxes) {
       if (!this.rig || this.offstage) return;
-      // sombra no chão
-      const hgt = SC.GROUND - this.y;
-      const sw = this.rig.widthPx * 0.42 * Math.max(0.4, 1 - hgt / 500);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(this.x, SC.GROUND + 4, sw, sw * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      // sombra: projetada pela luz da arena (js/lighting.js) ou oval simples fora da luta
+      const LC = SC.Light && SC.Light.cur;
+      if (LC) SC.Light.shadow(ctx, this, LC.lt, LC.lvl);
+      else {
+        const hgt = SC.GROUND - this.y, sw = this.rig.widthPx * 0.42 * Math.max(0.4, 1 - hgt / 500);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(this.x, SC.GROUND + 4, sw, sw * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      }
       if (this.hidden) return;
+      // desfoque de movimento (cópias do próprio desenho nas posições anteriores, bem transparentes)
+      if (LC && LC.lvl >= 1 && this.blurHist && this.layer === 'img') {
+        for (let i = this.blurHist.length - 1; i >= 0; i--) { const h = this.blurHist[i]; this.rig.draw(ctx, h.x, h.y, h.facing, h.pose, 'img', 0.2 - i * 0.08); }
+      }
       // rastro
       for (let i = this.history.length - 1; i >= 0; i--) {
         const h = this.history[i];
@@ -565,7 +577,10 @@
       }
       const P = this.pose;
       if (this.xfade > 0 && this.xfadePose) this.rig.draw(ctx, this.x, this.y, this.facing, this.xfadePose, this.layer, 0.6 * this.xfade / XF);
-      this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer);
+      if (LC && this.layer === 'img') {
+        const boost = this.state === 'special' && this.move && this.stateTime < this.move.startup + this.move.active ? 0.35 : 0;
+        SC.Light.drawLit(ctx, this.rig, this.x, this.y, this.facing, P, LC.lt, LC.lvl, SC.Light.nearest(this, LC.lights), boost + (LC.flash || 0));
+      } else this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer);
       if (this.frozen > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, 'energy', 0.35);
       if (this.flash > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, this.flashLayer, Math.min(1, this.flash));
       if (this.state === 'dizzy') this.drawDizzy(ctx);

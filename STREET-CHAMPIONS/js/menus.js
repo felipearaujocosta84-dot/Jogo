@@ -675,6 +675,7 @@
         choice('roundsToWin', 'Rounds para vencer', [[1, '1'], [2, '2'], [3, '3']]);
       }
       choice('quality', 'Qualidade gráfica', [['auto', 'Automática'], ['high', 'Alta'], ['medium', 'Média'], ['low', 'Baixa']], () => SC.Game.applyQuality());
+      choice('effects', 'Efeitos gráficos (luz, sombras, reflexos)', [['full', 'Completos'], ['reduced', 'Reduzidos'], ['off', 'Mínimos']]);
       range('controlsOpacity', 'Opacidade dos botões', 0.2, 1, 0.05, () => SC.Input.applyTouchSettings());
       range('controlsScale', 'Tamanho dos botões', 0.75, 1.35, 0.05, () => SC.Input.applyTouchSettings());
       choice('vibration', 'Vibração', [[true, 'Ligada'], [false, 'Desligada']]);
