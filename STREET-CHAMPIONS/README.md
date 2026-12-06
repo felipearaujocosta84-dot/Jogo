@@ -92,6 +92,15 @@ entrando → close no rosto → close nas mãos e na postura → movimentos cara
 lutador 2 → troca de provocações (um de cada vez, com legenda) → frente a frente (VS) → os dois assumem a guarda → 3, 2, 1 →
 LUTEM! Há tarjas de cinema, cortes, zoom, panorâmicas, leve inclinação e tremor nos impactos.
 
+**Estilo anime** (cortes secos e planos curtos):
+- **Quadro de rosto:** depois da entrada, o retrato do próprio lutador aparece em tela cheia, em pixels nítidos, sobre linhas de foco na cor dele. Em seguida corta para uma faixa só com os olhos.
+- **Close com fundo trocado:** no close do rosto, a arena vira um fundo de linhas de foco.
+- **Carregamento:** a aura sobe, partículas e pedras flutuam, há um anel de poeira nos pés e raios em volta do corpo, sobre um campo de energia. Termina numa explosão de luz com onda de choque, e a arena reage.
+- **Quadro de impacto:** dois ou três quadros em negativo preto e branco nos cortes fortes.
+- **Nuvem de poeira:** cobre a tela no pouso de quem entra caindo, correndo ou pisando forte.
+
+Os olhos de cada retrato são enquadrados por `EYES`, em `js/intro.js`.
+
 | Lutador | Entrada | Movimento de personalidade | Pose característica | Fala |
 |---|---|---|---|---|
 | Kairo | corrida rápida com rastro e fumaça de sombra | sequência de socos com sombra nos punhos | chute → guarda | “Você não vai conseguir acompanhar meus movimentos.” |

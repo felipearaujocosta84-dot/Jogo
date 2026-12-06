@@ -11,6 +11,33 @@
   const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const lerp = (a, b, k) => a + (b - a) * k;
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  let DUST = null;
+  // posição dos olhos em cada retrato (fração de 256 px), para o quadro de anime
+  const EYES = { kairo: [0.68, 0.46], nayara: [0.52, 0.49], ragnar: [0.47, 0.39], vex: [0.62, 0.32], akuma: [0.58, 0.47], golem: [0.48, 0.27], rosa: [0.33, 0.37], caua: [0.43, 0.36] };
+  // linhas de foco/velocidade (triângulos finos saindo das bordas para o centro), sorteio estável por "seed"
+  function speedLines(ctx, cx, cy, R, seed, color, n, inner, y0, y1) {
+    ctx.save(); ctx.fillStyle = color;
+    if (y0 != null) { ctx.beginPath(); ctx.rect(0, y0, SC.W, y1 - y0); ctx.clip(); }
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const h = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453, r = h - Math.floor(h);
+      const a = (i / n) * Math.PI * 2 + r * 0.12, w = 0.004 + r * 0.012, ri = R * (inner + r * 0.25);
+      ctx.moveTo(cx + Math.cos(a) * ri, cy + Math.sin(a) * ri);
+      ctx.lineTo(cx + Math.cos(a - w) * R, cy + Math.sin(a - w) * R); ctx.lineTo(cx + Math.cos(a + w) * R, cy + Math.sin(a + w) * R);
+      ctx.closePath();
+    }
+    ctx.fill(); ctx.restore();
+  }
+  // retrato para o quadro de anime (tingido de sombra para o Rei Sombra e cópias)
+  function cutinPortrait(f) {
+    const base = f.rig.portrait(256);
+    if (!(f.boss || f.layer === 'shadow')) return base;
+    if (f.rig._shadowPor) return f.rig._shadowPor;
+    const c = SC.makeCanvas(256, 256), x = c.getContext('2d'); x.drawImage(base, 0, 0);
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(40,0,70,0.72)'; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = 'rgba(255,40,210,0.18)'; x.fillRect(0, 0, 256, 256);
+    return (f.rig._shadowPor = c);
+  }
 
   // efeitos de cada estilo (chamados pelo diretor nos momentos da apresentação)
   const FX = {
@@ -133,6 +160,7 @@
       // todos começam fora de cena; cada um entra no seu plano
       for (const f of m.fighters) { f.offstage = true; f.cineT = 0; f.setState('cine'); f.cineFr = f.rig.anim('idle').f[0]; f.cinePose = {}; }
       this.tilt = (Math.random() < 0.5 ? -1 : 1) * SC.rand(0.012, 0.026);
+      this.bd = null; this.cutin = null; this.impact = 0; this.dust = null;   // fundo de energia, quadro de anime, quadro de impacto, nuvem de poeira
       this.shots = this.plan();
       this.total = this.shots.reduce((s, x) => s + x.dur, 0);
     }
@@ -143,11 +171,13 @@
       if (!short) S.push({ kind: 'establish', dur: 84, dir: Math.random() < 0.5 ? 1 : -1 });
       const rd = () => (Math.random() < 0.5 ? 1 : -1);
       for (let w = 0; w < 2; w++) {
-        if (short) { S.push({ kind: 'enter', who: w, dur: 66 }, { kind: 'sig', who: w, dur: 84 }); continue; }
+        if (short) { S.push({ kind: 'enter', who: w, dur: 66 }, { kind: 'cutin', who: w, dur: 44 }, { kind: 'sig', who: w, dur: 84 }); continue; }
         S.push({ kind: 'enter', who: w, dur: 76 },
-          { kind: 'face', who: w, dur: 62, dir: rd() },        // close no rosto (fala exclusiva)
-          { kind: 'detail', who: w, dur: 54, dir: rd() },      // mãos e postura
-          { kind: 'act', who: w, dur: 78, dir: rd() },         // movimentos característicos com os efeitos do lutador
+          { kind: 'cutin', who: w, dur: 58 },                  // quadro de anime: rosto e olhos em tela cheia, linhas de velocidade
+          { kind: 'face', who: w, dur: 56, dir: rd() },        // close no rosto com fundo de energia (fala exclusiva)
+          { kind: 'detail', who: w, dur: 46, dir: rd() },      // mãos e postura
+          { kind: 'act', who: w, dur: 66, dir: rd() },         // movimentos característicos com os efeitos do lutador
+          { kind: 'power', who: w, dur: 84 },                  // carregamento: aura subindo, pedras flutuando, raios, explosão de luz
           { kind: 'sig', who: w, dur: 84, dir: rd() });        // pose característica + nome
       }
       if (!short) S.push({ kind: 'taunt', who: 0, dur: 82 }, { kind: 'taunt', who: 1, dur: 82 });   // troca de provocações
@@ -176,6 +206,11 @@
       if (this.sub) this.sub.t++;
       if (this.stageCard) this.stageCard.t++;
       if (this.vs) this.vs.t++;
+      for (const f of m.fighters) if (f.auraT > 0) f.auraT--;
+      if (this.bd) { this.bd.t++; this.bd.a += (this.bd.aT - this.bd.a) * 0.14; if (this.bd.aT === 0 && this.bd.a < 0.02) this.bd = null; }
+      if (this.cutin) { this.cutin.t++; if (this.cutin.t > this.cutin.dur) this.cutin = null; }
+      if (this.impact > 0) this.impact--;
+      if (this.dust) { this.dust.t++; if (this.dust.t > 40) this.dust = null; }
       this.bars = s.kind === 'return' ? 1 - ease(s.t / s.dur) : Math.min(1, this.bars + 0.06);
       if (s.t >= s.dur) { this.i++; if (this.i >= this.shots.length) return true; }
       return false;
@@ -191,7 +226,18 @@
       if (s.who != null) {
         const f = m.fighters[s.who], C = this.def(f);
         if (s.kind === 'enter') { this.card = null; this.sub = null; this.startEnter(f, s); }
-        if (s.kind === 'face') { this.setBeat(f, C.present || ['idle'], 4); this.say(f); }
+        if (s.kind === 'face') { this.setBeat(f, C.present || ['idle'], 4); this.say(f); this.backdrop('speed', f, 1); }
+        if (s.kind === 'cutin') {
+          this.setBeat(f, C.present || ['idle'], 4);
+          this.cutin = { f, t: 0, dur: s.dur }; this.impact = 3;
+          SC.Audio.sfx('whooshHeavy'); SC.Audio.sfx('ring', { pitch: 0.8 });
+        }
+        if (s.kind === 'power') {
+          this.sub = null; f.auraT = s.dur + 30;
+          this.setBeat(f, C.hands || C.present || ['idle'], 2);
+          SC.Audio.sfx('charge', { pitch: 0.6 }); SC.Audio.sfx('wind');
+        }
+        if (s.kind !== 'face' && this.bd) this.bd.aT = 0;
         if (s.kind === 'detail') { this.setBeat(f, C.hands || C.present || ['idle'], 2.4); SC.Audio.sfx('grab', { pitch: 1.2 }); }
         if (s.kind === 'act') { this.sub = null; this.setBeat(f, (C.act && C.act.f) || ['idle'], (C.act && C.act.fps) || 6); }
         if (s.kind === 'taunt') {
@@ -208,10 +254,10 @@
           this.style(f).sig(f, m);
           SC.Audio.voice('win', f.def.voicePitch);
         }
-        if (s.kind !== 'enter') this.cut();
+        if (s.kind !== 'enter' && s.kind !== 'cutin') this.cut();
       }
       if (s.kind === 'faceoff') {
-        this.card = null; this.sub = null;
+        this.card = null; this.sub = null; if (this.bd) this.bd.aT = 0; this.impact = 2;
         for (const f of m.fighters) { f.offstage = false; f.x = this.spots[f.side]; f.y = SC.GROUND; f.facing = f.side ? -1 : 1; f.trail = 0; f.history.length = 0; this.ready(f); }
         this.vs = { t: 0, style: s.style }; this.cut();
         SC.Audio.sfx('gong'); SC.Audio.announce(this.name(m.fighters[0]) + ' contra ' + this.name(m.fighters[1]));
@@ -271,6 +317,7 @@
         if (f.def.cine && (s.who === f.side || s.kind === 'faceoff')) this.style(f).ambient(f, m, s.t);
       }
       if (s.kind === 'enter') this.enter(s);
+      if (s.kind === 'power') this.power(s);
       if (s.kind === 'sig' && s.t === s.dur - 12) this.ready(m.fighters[s.who]);
     }
 
@@ -283,19 +330,121 @@
           const e = 1 - Math.pow(1 - Math.min(1, t / 30), 3);
           f.x = lerp(s.x0, s.x1, e);
           if (t === 1) SC.Audio.sfx('whoosh');
-          if (t === 30) { f.trail = 0; m.fx.dust(f.x, SC.GROUND, 8, -f.facing); SC.Audio.sfx('land'); this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 6); }
+          if (t === 30) { f.trail = 0; m.fx.dust(f.x, SC.GROUND, 8, -f.facing); this.dustCloud(f, 0.6); SC.Audio.sfx('land'); this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 6); }
           break;
         }
         case 'walk': f.x = lerp(s.x0, s.x1, k); if (t > 1 && f.beat && f.beat.t % 20 === 0) SC.Audio.sfx('step'); if (k >= 1 && !s.landed) { s.landed = true; this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); } break;
         case 'stomp': {  // passos pesados: anda em saltos, tremendo a cada pisada
           const steps = 4, per = (s.dur * 0.8) / steps, i = Math.floor(t / per), lk = (t % per) / per;
           if (i < steps) { f.x = lerp(s.x0, s.x1, (i + ease(lk)) / steps); f.cineFr = f.beat.f[i % f.beat.f.length]; f.beat.last = f.cineFr; f.beat.t = 0; if (t % Math.round(per) === Math.round(per * 0.6)) st.step(f, m); }
-          else if (!s.landed) { s.landed = true; f.x = s.x1; this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 4); }
+          else if (!s.landed) { s.landed = true; f.x = s.x1; this.dustCloud(f); this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 4); }
           break;
         }
-        case 'materialize': f.cinePose = { alpha: Math.min(1, t / 26), sy: 0.6 + 0.4 * ease(Math.min(1, t / 26)) }; if (t === 40) this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); break;
-        case 'strike': f.cinePose = { alpha: t < 4 ? 0 : Math.min(1, (t - 4) / 6) }; if (t === 44) this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); break;
+        case 'materialize': f.cinePose = { alpha: Math.min(1, t / 26), oy: -60 * (1 - ease(Math.min(1, t / 26))) }; if (t === 40) this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); break;
+        case 'strike': if (t === 6) this.dustCloud(f); f.cinePose = { alpha: t < 4 ? 0 : Math.min(1, (t - 4) / 6) }; if (t === 44) this.setBeat(f, (C.enterF && C.enterF.land) || ['idle'], 5); break;
       }
+    }
+
+    // ---------- estilo anime ----------
+    backdrop(type, f, aT) { this.bd = { type, f, a: this.bd ? this.bd.a : 0, aT, t: 0, seed: SC.randi(0, 999) }; }
+    dustCloud(f, k = 1) { this.dust = { t: 0, k, blobs: Array.from({ length: SC.Light.level() ? 14 : 8 }, (_, i) => ({ x: SC.rand(-0.05, 1.05), y: SC.rand(0.4, 1.0), r: SC.rand(0.1, 0.23), s: SC.rand(0.6, 1.3), c: i % 3 })) }; SC.Audio.sfx('stomp', { pitch: 1.2 }); this.m.fx.addShake(10 * k); }
+    // carregamento de energia: aura, partículas subindo, pedras flutuando, anel de poeira, raios e explosão de luz
+    power(s) {
+      const m = this.m, f = m.fighters[s.who], C = this.def(f), t = s.t, col = f.boss ? '#b04aff' : f.def.colors.energy, H = f.H || 300;
+      const peak = 56, rise = t < peak, L = SC.Light.level();
+      if (t === 12) this.backdrop('energy', f, 1);
+      if (rise) {
+        const n = L >= 1 ? 2 : 1;
+        for (let i = 0; i < n; i++) m.fx.spawn({ type: 'orb', x: f.x + SC.rand(-90, 90), y: f.y - SC.rand(0, H), vx: 0, vy: -SC.rand(3, 7), drag: 1, life: 26, size: SC.rand(2, 5), color: i ? '#ffffff' : col, additive: true });
+        if (t % 5 === 0) m.fx.spawn({ type: 'debris', x: f.x + SC.rand(-260, 260), y: SC.GROUND - 4, vx: SC.rand(-0.3, 0.3), vy: -SC.rand(1.5, 3.5), g: 0.02, drag: 1, life: 90, size: SC.rand(5, 12), color: '#6b5a4a', vr: SC.rand(-0.1, 0.1) });
+        if (t % 14 === 0) { m.fx.spawn({ type: 'ellipseRing', x: f.x, y: SC.GROUND, life: 22, size: 30, grow: 9, color: col, width: 4 }); m.fx.dust(f.x, SC.GROUND, 3); }   // anel de poeira nos pés
+        if (t % 9 === 0) { const a = SC.rand(0, Math.PI * 2), r = SC.rand(60, 120), cy = f.y - H * SC.rand(0.3, 0.8); m.fx.lightning(f.x + Math.cos(a) * r, cy + Math.sin(a) * r * 0.6, f.x - Math.cos(a) * r * 0.4, cy - Math.sin(a) * r * 0.3, '#ffffff', 8, 3); SC.Audio.sfx('zap', { vol: 0.4 }); }
+        if (t % 4 === 0) m.fx.addShake(1 + t / 18);
+        if (t === 30) { this.setBeat(f, (C.act && C.act.f.slice(-2)) || C.present || ['idle'], 2); SC.Audio.voice('heavy', f.def.voicePitch); }
+      }
+      if (t === peak) {   // explosão de luz: quadro de impacto, onda de choque, a arena reage
+        this.impact = 3; m.fx.screenFlash('#ffffff', 1); m.fx.addShake(18);
+        m.fx.shockwave(f.x, SC.GROUND, col, 1.8); m.fx.energyBurst(f.x, f.y - H * 0.5, col, 36, 12);
+        m.fx.dust(f.x - 120, SC.GROUND, 10, -1); m.fx.dust(f.x + 120, SC.GROUND, 10, 1);
+        if (m.stage.react) m.stage.react(f.x, 1.4);
+        m.camKick = 0.08; SC.Audio.sfx('boom'); SC.Audio.sfx('energy', { pitch: 0.7 }); SC.Audio.voice('special', f.def.voicePitch);
+        this.setBeat(f, (C.sig && C.sig.f.slice(0, 1)) || C.present || ['idle'], 2);
+        if (this.bd) this.bd.aT = 0.55;
+      }
+      if (t === s.dur - 8 && this.bd) this.bd.aT = 0;
+    }
+    // fundo trocado (atrás dos lutadores, em coordenadas de tela): campo de energia ou linhas de foco
+    drawBackdrop(ctx) {
+      const b = this.bd; if (!b || b.a < 0.01) return;
+      const W = SC.W, H = SC.H, f = b.f, col = f.boss || f.layer === 'shadow' ? '#b04aff' : f.def.colors.energy, t = b.t;
+      ctx.save(); ctx.globalAlpha = b.a;
+      if (b.type === 'energy') {
+        const g = ctx.createRadialGradient(W / 2, H * 0.62, 20, W / 2, H * 0.55, W * 0.75);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.18, SC.hexA(col, 1)); g.addColorStop(0.6, SC.hexA(col, 0.55)); g.addColorStop(1, '#05030a');
+        ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+        for (let i = 0; i < 46; i++) {   // labaredas subindo
+          const sp = 9 + (i * 37 % 11), len = 60 + (i * 53 % 170), x = (i * 97 + b.seed * 13) % (W + 40) - 20;
+          const y = H + 200 - ((t * sp + i * 131) % (H + 400));
+          ctx.strokeStyle = i % 3 ? SC.hexA(col, 0.5) : 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2 + (i % 4) * 2;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(t * 0.1 + i) * 6, y - len); ctx.stroke();
+        }
+      } else {   // linhas de foco (mangá) convergindo para o rosto
+        ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, H);
+        const g = ctx.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, W * 0.7);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, SC.hexA(col, 0.65)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        speedLines(ctx, W / 2, H * 0.45, Math.max(W, H), (t >> 1) + b.seed, SC.hexA(col, 0.9), 90, 0.28);
+      }
+      ctx.restore();
+    }
+    // quadro de anime: retrato do próprio lutador ampliado em pixels nítidos, primeiro o rosto e depois os olhos
+    drawCutin(ctx) {
+      const c = this.cutin, f = c.f, t = c.t, W = SC.W, H = SC.H, col = f.boss || f.layer === 'shadow' ? '#b04aff' : f.def.colors.energy;
+      const por = cutinPortrait(f), E = EYES[f.def.id] || [0.58, 0.37], dir = f.side ? -1 : 1;
+      const out = Math.min(1, (c.dur - t) / 6);
+      if (out <= 0) return;
+      ctx.save(); ctx.globalAlpha = out;
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      const g = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, W * 0.7); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, SC.hexA(col, 0.8));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      speedLines(ctx, W / 2, H / 2, Math.max(W, H), t + 7, '#000', 70, 0.22);
+      ctx.imageSmoothingEnabled = false;   // pixels nítidos, como um close de pixel art
+      const eyes = t >= 26;
+      const sc = eyes ? (W * 1.9) / 256 : (H * 1.35) / 256;
+      const slide = eyes ? 0 : -dir * W * 0.35 * (1 - ease(Math.min(1, t / 9))) + dir * t * 0.6;
+      const cx = W / 2 + slide + (eyes ? Math.sin(t * 1.7) * 2 : 0), cy = H * (eyes ? 0.5 : 0.48);
+      if (eyes) { ctx.save(); ctx.beginPath(); ctx.rect(0, H * 0.27, W, H * 0.46); ctx.clip(); }
+      ctx.save(); ctx.translate(cx, cy); if (dir < 0) ctx.scale(-1, 1);
+      ctx.drawImage(por, -E[0] * 256 * sc, -E[1] * 256 * sc, 256 * sc, 256 * sc); ctx.restore();
+      if (eyes) {
+        ctx.restore();
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H * 0.27); ctx.fillRect(0, H * 0.73, W, H * 0.27);
+        speedLines(ctx, W / 2, H / 2, Math.max(W, H), t, SC.hexA(col, 0.5), 40, 0.15, H * 0.27, H * 0.73);
+        ctx.fillStyle = col; ctx.fillRect(0, H * 0.27 - 4, W, 4); ctx.fillRect(0, H * 0.73, W, 4);
+        if (t === 26) { this.m.fx.screenFlash('#ffffff', 0.9); SC.Audio.sfx('zap'); }
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.restore();
+    }
+    drawDust(ctx) {   // nuvem de poeira cobrindo a tela no pouso: bolas volumosas (luz em cima, sombra embaixo) que se abrem e somem
+      const d = this.dust, k = d.t / 40, W = SC.W, H = SC.H;
+      ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 1.8) * d.k;
+      if (!DUST) DUST = [['#efe2cc', '#b89f82'], ['#d9c4a6', '#9c8468'], ['#f6ecdb', '#c3ab8c']].map(([a, b]) => {   // bolas de poeira pré-desenhadas (uma vez)
+        const c = SC.makeCanvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(46, 42, 6, 64, 64, 64);
+        g.addColorStop(0, a); g.addColorStop(0.75, b); g.addColorStop(1, SC.hexA(b, 0)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c;
+      });
+      for (const b of d.blobs) {
+        const r = W * b.r * (0.45 + ease(Math.min(1, k * 2.2)) * b.s), x = W * b.x + (b.x - 0.5) * k * 220, y = H * b.y - k * 70 * b.s;
+        ctx.drawImage(DUST[b.c], x - r, y - r, r * 2, r * 2);
+      }
+      ctx.restore();
+    }
+    // quadro de impacto: negativo em preto e branco por 2–3 quadros
+    drawImpact(ctx) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, SC.W, SC.H);
+      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, SC.W, SC.H);
+      ctx.restore();
     }
 
     // ---------- câmera ----------
@@ -332,6 +481,11 @@
           set(f.x + dir * 90 + s.dir * lerp(-30, 30, lin), f.y - h * 0.5, lerp(1.25, 1.38, k), this.tilt * 0.5 * s.dir);
           return;
         }
+        if (s.kind === 'power') {   // contra-plongée aproximando; tremor cresce até a explosão de luz
+          set(f.x + dir * 40, f.y - h * 0.47, s.t < 56 ? lerp(1.18, 1.45, ease(s.t / 56)) : lerp(1.3, 1.22, ease((s.t - 56) / 28)), -dir * 0.02 * (1 - lin));
+          return;
+        }
+        if (s.kind === 'cutin') { set(f.x + dir * h * 0.04, top + h * 0.12, 2.5, 0); return; }
         if (s.kind === 'taunt') {   // plano sobre o ombro: quem fala em destaque, o ombro do rival na borda
           const o = m.fighters[1 - s.who], hx = lerp(f.x, o.x, 0.22);
           set(hx, f.y - h * 0.66, lerp(1.6, 1.75, lin), this.tilt * 0.3 * (s.who ? -1 : 1));
@@ -359,11 +513,14 @@
     // ---------- desenho (tela) ----------
     draw(ctx) {
       const W = SC.W, H = SC.H, bh = 64 * this.bars;
+      if (this.dust) this.drawDust(ctx);
+      if (this.cutin) this.drawCutin(ctx);
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
       if (this.stageCard && this.shots[this.i] && this.shots[this.i].kind === 'establish') this.drawStage(ctx);
       if (this.card) this.drawCard(ctx);
       if (this.sub) this.drawSub(ctx, bh);
       if (this.vs) this.drawVS(ctx);
+      if (this.impact > 0 && SC.Light.level() > 0) this.drawImpact(ctx);
     }
     drawStage(ctx) {
       const t = this.stageCard.t, a = Math.min(1, t / 15) * Math.min(1, (84 - t) / 12);
@@ -435,7 +592,8 @@
     skip() {
       const m = this.m;
       for (const f of m.fighters) { f.offstage = false; f.x = this.spots[f.side]; f.y = SC.GROUND; f.facing = f.side ? -1 : 1; f.trail = 0; f.history.length = 0; f.cinePose = {}; this.ready(f); }
-      m.spriteFx = []; m.fx.clear();
+      m.spriteFx = []; m.fx.clear(); this.bd = null; this.cutin = null; this.dust = null; this.impact = 0;
+      for (const f of m.fighters) f.auraT = 0;
       const T = m.combatCam(); Object.assign(m.cam, { x: T.x, y: T.y, zoom: T.z, rot: 0 });
       this.i = this.shots.length;
     }

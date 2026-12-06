@@ -228,7 +228,7 @@
         <div class="logo"><span class="l1">STREET</span><span class="l2">CHAMPIONS</span></div>
         <div class="title-art"></div>
         <div class="press">TOQUE PARA COMEÇAR</div>
-        <div class="foot">Jogo de luta 2D · v2.0</div>`);
+        <div class="foot">Jogo de luta 2D · v2.1</div>`);
       const ta = s.querySelector('.title-art');
       SC.FIGHTERS.forEach((d, i) => { const a = art(d, i < 3); a.style.setProperty('--i', i); ta.appendChild(a); });
       // com mais lutadores a fila pode passar da largura da tela: reduz a altura até caber

@@ -358,6 +358,7 @@
       L.beginFrame();
       L.cur = { lt: L.of(this.stage), lvl, lights, flash: this.stage.flashT > 0 ? this.stage.flashT / 30 : 0 };
       if (this.dim > 0.01) { ctx.fillStyle = `rgba(0,0,0,${this.dim})`; ctx.fillRect(c.x - SC.W / c.zoom, c.y - SC.H / c.zoom, SC.W * 2 / c.zoom, SC.H * 2 / c.zoom); }
+      if (this.pres && this.pres.bd) { ctx.save(); const rs = SC.Game.renderScale; ctx.setTransform(rs, 0, 0, rs, 0, 0); this.pres.drawBackdrop(ctx); ctx.restore(); }
       const [a, b] = this.fighters;
       // reflexo dos lutadores no chão molhado/polido
       const wet = this.stage.def.wet;
@@ -377,7 +378,8 @@
       SC.Combat.drawProjectiles(ctx, this);
       this.fx.draw(ctx);
       ctx.restore();
-      this.stage.drawFront(ctx, c);
+      const bdA = this.pres && this.pres.bd ? this.pres.bd.a : 0;
+      if (bdA < 0.9) this.stage.drawFront(ctx, c);
       L.grade(ctx, this.stage, lvl, 0);
       if (rot) ctx.restore();
       if (this.fx.flash > 0) { ctx.globalAlpha = this.fx.flash; ctx.fillStyle = this.fx.flashColor; ctx.fillRect(0, 0, SC.W, SC.H); ctx.globalAlpha = 1; }
