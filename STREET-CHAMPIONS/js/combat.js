@@ -111,7 +111,7 @@
         // caixa de acerto presa ao punho/pé desenhado: só acerta quando o membro alcança o rival
         const tp = mv.anim === 'uppercut' ? null : Combat.limbTip(f);   // uppercut: caixa alta própria (antiaéreo)
         if (tp) {
-          const r = mv.heavy ? 30 : 24, back = f.x + f.facing * f.bw * 0.2, front = tp[0] + f.facing * r;
+          const r = (mv.heavy ? 30 : 24) * (0.8 + (f.def.stats.reach || 3) * 0.07), back = f.x + f.facing * f.bw * 0.2, front = tp[0] + f.facing * r;
           let top = tp[1] - r * 1.3, bot = tp[1] + r * 1.3;
           if (mv.level === 'low') bot = Math.max(bot, f.y);
           return { x: Math.min(back, front), y: top, w: Math.abs(front - back), h: bot - top };
@@ -122,9 +122,14 @@
       return { x: Math.min(x0, x1), y: top, w: Math.abs(x1 - x0), h: bot - top };
     },
 
+    // efeitos desenhados da folha do personagem (explosões, dragão, cristais...) usados como partículas
+    spriteFx(m, f, name, x, y, o = {}) {
+      if (!f.rig || !f.rig.data.effects || !f.rig.data.effects[name]) return;
+      (m.spriteFx || (m.spriteFx = [])).push(Object.assign({ rig: f.rig, name, x, y, t: 0, life: 24, scale: 1, flip: f.facing, anchor: 'center', vx: 0 }, o));
+    },
     limbTip(f) {
       if (!f.rig || !f.move) return null;
-      return f.rig.tip(f.x, f.y, f.facing, SC.Anim.targetPose(f), f.move.kind === 'kick' ? 'legF' : 'armF');
+      return f.rig.tip(f.x, f.y, f.facing, SC.Anim.targetPose(f));
     },
 
     // ---------- especiais ----------
@@ -153,7 +158,7 @@
         case 'projectile':
           if (t === s) {
             const p = sp.proj;
-            m.projectiles.push({ owner: f, x: f.x + f.facing * 70, y: handY, vx: f.facing * p.speed, vy: 0, r: p.r, style: p.style, color: p.color,
+            m.projectiles.push({ owner: f, x: f.x + f.facing * 70, y: handY, vx: f.facing * p.speed, vy: 0, r: p.r, style: p.style, color: p.color, sprite: p.sprite, rig: f.rig,
               move: sp, hits: p.hits || 1, hitCount: 0, lastHit: -99, life: 220, bounce: p.bounce, freeze: p.freeze, t: 0 });
             SC.Audio.sfx(sp.sfx || 'energy'); m.fx.energyBurst(f.x + f.facing * 70, handY, p.color, 10, 6);
           }
@@ -161,7 +166,10 @@
         case 'dash':
           if (t >= s && t < s + a) {
             f.x += f.facing * sp.speed * (1 - (t - s) / a * 0.3); f.trail = 3;
-            if (t === s) SC.Audio.sfx(sp.sfx || 'whooshHeavy');
+            if (t === s) {
+              SC.Audio.sfx(sp.sfx || 'whooshHeavy');
+              if (sp.fxSprite) Combat.spriteFx(m, f, sp.fxSprite, f.x + f.facing * 120, f.y - f.H * 0.55, { life: a + 10, follow: f, dx: 150, scale: 1.1 });
+            }
             if (t % 2 === 0) m.fx.trail(f.x - f.facing * 20, f.y - f.H * (sp.anim === 'spinball' ? 0.25 : 0.55), col, 14);
           }
           break;
@@ -186,6 +194,7 @@
               if (sp.shock) {
                 m.hazards.push({ type: 'shock', owner: f, x: f.x, life: 6, w: 290, move: Object.assign({}, sp, { level: 'low', launch: { vx: 5, vy: -10 } }), done: false });
                 m.fx.shockwave(f.x, SC.GROUND, col, 1.5); m.fx.addShake(16); SC.Audio.sfx('stomp');
+                if (sp.shockSprite) for (const dx of [-110, 110]) Combat.spriteFx(m, f, sp.shockSprite, f.x + dx, SC.GROUND + 6, { life: 34, anchor: 'bottom', flip: Math.sign(dx), scale: 0.9 });
               } else { m.fx.dust(f.x, SC.GROUND, 8); SC.Audio.sfx('land'); }
               f.setState('land'); f.stateTime = -r + 5; return;
             }
@@ -204,7 +213,7 @@
           break;
         case 'lightning':
           if (t === s) {
-            m.hazards.push({ type: 'lightning', owner: f, x: opp.x, t: 0, delay: sp.delay, life: sp.delay + 8, move: sp, done: false, color: col });
+            m.hazards.push({ type: 'lightning', owner: f, x: opp.x, t: 0, delay: sp.delay, life: sp.delay + 8, move: sp, done: false, color: col, sprite: sp.sprite, rig: f.rig });
             m.fx.energyBurst(f.x, f.y - f.H, col, 12, 6);
           }
           break;
@@ -313,6 +322,7 @@
       }
       if (mv.freeze || (mv.proj && mv.proj.freeze)) vic.frozen = 120;
       vic.flash = 1; vic.flashLayer = counter ? 'red' : 'white';
+      if (mv.hitSprite) Combat.spriteFx(m, att, mv.hitSprite, vic.x, SC.GROUND + 4, { life: 30, anchor: 'bottom', scale: 0.8 });
       const power = mv.special ? 2 : mv.heavy ? 1.5 : 0.9;
       m.fx.hitSpark(px, py, dir, power, mv.color || (mv.kind === 'kick' ? '#fff0a0' : '#ffe27a'));
       m.fx.addShake(mv.special ? 9 : mv.heavy ? 6 : 2.5);
@@ -346,6 +356,7 @@
       }
       Combat.updateProjectiles(m);
       Combat.updateHazards(m);
+      Combat.updateSpriteFx(m);
       // atordoamento depois do hitstun
       for (const f of m.fighters) {
         if (f.pendingDizzy && f.state !== 'hit' && f.state !== 'airHit') {
@@ -419,9 +430,12 @@
         const v = m.other(h.owner);
         if (h.type === 'lightning') {
           if (h.t === h.delay) {
-            m.fx.lightning(h.x + SC.rand(-20, 20), -200, h.x, SC.GROUND, h.color, 14, 7);
-            m.fx.lightning(h.x + SC.rand(-40, 40), -200, h.x, SC.GROUND, '#ffffff', 10, 4);
-            m.fx.explosion(h.x, SC.GROUND - 20, 0.7, h.color); m.fx.screenFlash('#dff4ff', 0.6); SC.Audio.sfx('zap');
+            if (h.sprite !== 'spikes') {
+              m.fx.lightning(h.x + SC.rand(-20, 20), -200, h.x, SC.GROUND, h.color, 14, 7);
+              m.fx.lightning(h.x + SC.rand(-40, 40), -200, h.x, SC.GROUND, '#ffffff', 10, 4);
+            }
+            m.fx.explosion(h.x, SC.GROUND - 20, 0.7, h.color); m.fx.screenFlash('#dff4ff', 0.6); SC.Audio.sfx(h.sprite === 'spikes' ? 'heavy' : 'zap');
+            if (h.sprite) Combat.spriteFx(m, h.owner, h.sprite, h.x, SC.GROUND + 6, { life: 30, anchor: 'bottom', scale: h.sprite === 'bolt' ? 1.2 : 0.95 });
           }
           if (h.t >= h.delay && h.t < h.delay + 5 && !h.done) {
             const hu = v.hurtbox();
@@ -461,7 +475,15 @@
         const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 1.8);
         g.addColorStop(0, '#fff'); g.addColorStop(0.35, p.color); g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
-        if (p.style === 'ring') {
+        if (p.style === 'sprite' && p.rig && p.rig.data.effects[p.sprite]) {
+          ctx.restore(); ctx.save(); ctx.translate(p.x, p.y);
+          p.rig.drawEffect(ctx, p.sprite, 0, 0, p.sprite === 'wave' ? 0.9 : 1, Math.sign(p.vx) || 1, 1, p.sprite === 'rock' ? t * 0.15 * Math.sign(p.vx) : 0);
+        } else if (p.style === 'shadow') {
+          ctx.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 6; i++) { const a = t * 0.3 + i; ctx.globalAlpha = 0.5; ctx.fillStyle = i % 2 ? '#2a0b4d' : p.color; ctx.beginPath(); ctx.arc(Math.cos(a) * p.r * 0.5 - Math.sign(p.vx) * i * 6, Math.sin(a) * p.r * 0.4, p.r * (0.9 - i * 0.1), 0, Math.PI * 2); ctx.fill(); }
+          ctx.globalAlpha = 1; ctx.fillStyle = '#120420'; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.55, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#d9c2ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.6, 0, Math.PI * 2); ctx.stroke();
+        } else if (p.style === 'ring') {
           ctx.globalCompositeOperation = 'source-over';
           ctx.rotate(t * 0.5); ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(t * 0.3)));
           ctx.lineWidth = 7; ctx.strokeStyle = '#ffd700'; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.stroke();
@@ -510,6 +532,19 @@
           ctx.restore();
         }
       }
+      // efeitos desenhados (sprites das folhas)
+      const SF = m.spriteFx || [];
+      for (let i = SF.length - 1; i >= 0; i--) {
+        const e = SF[i];
+        if (e.follow) { e.x = e.follow.x + e.follow.facing * e.dx; e.flip = e.follow.facing; }
+        const k = e.t / e.life, alpha = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1;
+        const grow = e.anchor === 'bottom' ? Math.min(1, 0.4 + k * 3) : 1;
+        ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, grow); e.rig.drawEffect(ctx, e.name, 0, 0, e.scale, e.flip, alpha, 0, e.anchor); ctx.restore();
+      }
+    },
+    updateSpriteFx(m) {
+      const SF = m.spriteFx || [];
+      for (let i = SF.length - 1; i >= 0; i--) { const e = SF[i]; e.t++; e.x += e.vx; if (e.t >= e.life) SF.splice(i, 1); }
     },
   };
 
@@ -527,114 +562,121 @@
   function physLoser(l, g = 0.6) { l.x += l.fvx; l.y += l.fvy; l.fvy += g; l.forcedPose.rot += l.fspin; }
 
   F.starUppercut = (t, w, l, m, d) => {
+    const c = w.def.colors.energy, c2 = w.def.colors.accent;
     approach(w, l, t, 110, 22);
     if (t === 24) { w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { crouch: 0.9, lean: 0.25 }); SC.Audio.sfx('charge'); d.zoomOn(w.x, w.y - 160, 1.45); }
-    if (t > 24 && t < 58) { m.fx.charge(w.x + w.facing * 40, w.y - w.H * 0.4, '#ffb347'); if (t % 6 === 0) m.fx.sparkles(w.x, w.y - 120, '#ffd34d', 2, 50); }
+    if (t > 24 && t < 58) { m.fx.charge(w.x + w.facing * 40, w.y - w.H * 0.4, c); if (t % 6 === 0) m.fx.sparkles(w.x, w.y - 120, c, 2, 50); }
     if (t === 58) {
       Object.assign(w.forcedPose, { crouch: 0, arm: 0.6, armY: 0.08, sy: 1.15, oy: -40, lean: -0.1 });
       launchLoser(l, w.facing * 1.5, -34, -0.35);
-      m.fx.explosion(l.x, l.y - l.H * 0.7, 1.2, '#ffb347'); m.fx.screenFlash('#fff', 1); SC.Audio.sfx('explosion'); SC.Audio.voice('heavy', w.def.voicePitch);
+      m.fx.explosion(l.x, l.y - l.H * 0.7, 1.2, c); m.fx.screenFlash('#fff', 1); SC.Audio.sfx('explosion'); SC.Audio.voice('heavy', w.def.voicePitch);
       d.slow = 3;
     }
-    if (t > 58 && t < 150) { physLoser(l, 0.25); d.follow(l.x, Math.max(l.y - 150, -700), 1.2); if (t % 2) m.fx.trail(l.x, l.y - 100, '#ffd34d', 18); }
+    if (t > 58 && t < 150) { physLoser(l, 0.25); d.follow(l.x, Math.max(l.y - 150, -700), 1.2); if (t % 2) m.fx.trail(l.x, l.y - 100, c, 18); }
     if (t === 90) d.slow = 1;
     if (t === 150) { l.hidden = true; d.zoomOn(w.x, SC.GROUND - 600, 0.9); }
-    if (t === 165) { m.fx.sparkles(l.x, -320, '#fff8b0', 1, 1); m.fx.spawn({ type: 'star', x: l.x, y: SC.GROUND - 700, life: 50, size: 60, color: '#fff7a0', additive: true, vr: 0.2 }); SC.Audio.sfx('twinkle'); }
+    if (t === 165) { m.fx.sparkles(l.x, -320, c2, 1, 1); m.fx.spawn({ type: 'star', x: l.x, y: SC.GROUND - 700, life: 50, size: 60, color: c2, additive: true, vr: 0.2 }); SC.Audio.sfx('twinkle'); }
     if (t === 215) { d.zoomOn(w.x, w.y - 180, 1.25); w.setState('victory'); w.forcedPose = null; }
     return t > 260;
   };
 
-  F.mushroom = (t, w, l, m, d) => {
-    approach(w, l, t, 220, 20);
-    if (t === 22) { w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { arm: 0.3, armY: 0.05, sy: 1.05, oy: -20 }); d.zoomOn((w.x + l.x) / 2, l.y - 170, 1.35); SC.Audio.sfx('energy', { pitch: 0.7 }); }
-    if (t > 22 && t < 100) {
-      const a = t * 0.25;
-      for (let i = 0; i < 2; i++) m.fx.spawn({ type: 'orb', x: l.x + Math.cos(a + i * 3) * 90, y: l.y - 160 + Math.sin(a * 1.3 + i) * 120, vx: 0, vy: -0.5, life: 30, size: 6, color: '#bfefff', additive: true });
-      l.setState('finisherPose'); l.forcedPose = l.forcedPose || SC.Anim.base();
-      const k = SC.clamp((t - 40) / 55, 0, 1);
-      l.forcedPose.sx = l.forcedPose.sy = 1 - 0.8 * k; l.forcedPose.lean = Math.sin(t * 0.4) * 0.2; l.flash = 0.5 + 0.4 * Math.sin(t * 0.5); l.flashLayer = 'energy';
+  F.quakeCrush = (t, w, l, m, d) => {
+    const c = w.def.colors.energy;
+    approach(w, l, t, 230, 20);
+    if (t === 22) { w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { arm: 1 }); d.zoomOn((w.x + l.x) / 2, l.y - 170, 1.3); SC.Audio.sfx('charge', { pitch: 0.6 }); l.setState('finisherPose'); l.forcedPose = SC.Anim.base(); }
+    if (t === 40) { w.forcedPose = Object.assign(SC.Anim.base(), { crouch: 1 }); m.fx.shockwave(w.x, SC.GROUND, c, 2); m.fx.addShake(20); SC.Audio.sfx('stomp'); }
+    if (t > 40 && t < 100 && t % 8 === 0) {
+      const k = (t - 40) / 60, x = SC.lerp(w.x, l.x, k);
+      Combat.spriteFx(m, w, 'spikes', x, SC.GROUND + 6, { life: 40, anchor: 'bottom', scale: 0.6 + k * 0.5 }); m.fx.dust(x, SC.GROUND, 6); m.fx.addShake(8);
     }
-    if (t === 100) { l.hidden = true; l.mushroom = true; m.fx.smoke(l.x, l.y - 40, 20, 'rgba(190,230,255,1)', 30); SC.Audio.sfx('poof'); m.fx.sparkles(l.x, l.y - 60, '#e9f6ff', 10, 70); }
-    if (t === 150) { w.setState('victory'); w.forcedPose = null; }
-    return t > 230;
+    if (t === 100) { Combat.spriteFx(m, w, 'spikes2', l.x, SC.GROUND + 8, { life: 90, anchor: 'bottom', scale: 1.5 }); m.fx.explosion(l.x, SC.GROUND - 60, 1.4, c); SC.Audio.sfx('explosion'); m.fx.screenFlash('#ffd9a8', 0.8); launchLoser(l, 0, -26, 0.25); }
+    if (t > 100 && t < 160) { physLoser(l, 0.9); if (l.y > SC.GROUND - 20 && t > 115) { l.hidden = true; m.fx.smoke(l.x, SC.GROUND - 40, 14, 'rgba(120,100,90,1)', 30); } }
+    if (t === 175) { w.setState('victory'); w.forcedPose = null; d.zoomOn(w.x, w.y - 180, 1.2); }
+    return t > 240;
   };
 
   F.psychoBlast = (t, w, l, m, d) => {
+    const c = w.def.colors.energy;
     approach(w, l, t, 260, 20);
     if (t === 22) { w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { arm: 0.9, lean: 0.2 }); SC.Audio.sfx('charge'); d.zoomOn((w.x + l.x) / 2, l.y - 180, 1.3); l.setState('finisherPose'); l.forcedPose = SC.Anim.base(); }
     if (t > 22 && t < 85) {
       l.y = SC.GROUND - Math.min(90, (t - 22) * 2); l.forcedPose.rot = Math.sin(t * 0.3) * 0.15; l.forcedPose.pivot = 'center';
-      d.orb = { x: l.x, y: l.y - l.H * 0.5, r: 40 + (t - 22) * 2.4, color: '#ff3fd0' };
-      if (t % 3 === 0) m.fx.charge(l.x, l.y - l.H * 0.5, '#ff3fd0');
+      d.orb = { x: l.x, y: l.y - l.H * 0.5, r: 40 + (t - 22) * 2.4, color: c };
+      if (t % 3 === 0) m.fx.charge(l.x, l.y - l.H * 0.5, c);
     }
     if (t === 85) {
-      d.orb = null; m.fx.explosion(l.x, l.y - l.H * 0.5, 2, '#ff3fd0'); m.fx.screenFlash('#ffd0f4', 1); SC.Audio.sfx('explosion');
+      d.orb = null; m.fx.explosion(l.x, l.y - l.H * 0.5, 2, c); m.fx.screenFlash('#ffd0f4', 1); SC.Audio.sfx('explosion');
       launchLoser(l, w.facing * 24, -12, 0.3);
     }
-    if (t > 85 && t < 160) { physLoser(l, 0.35); d.follow(SC.clamp(l.x, 0, SC.STAGE_W), l.y - 150, 1); if (t % 2) m.fx.trail(l.x, l.y - 100, '#ff3fd0', 16); }
+    if (t > 85 && t < 160) { physLoser(l, 0.35); d.follow(SC.clamp(l.x, 0, SC.STAGE_W), l.y - 150, 1); if (t % 2) m.fx.trail(l.x, l.y - 100, c, 16); }
     if (t === 125) { m.fx.explosion(l.x, SC.GROUND - 100, 1.3, '#ff9b2f'); SC.Audio.sfx('explosion'); l.hidden = true; }
     if (t === 170) { d.zoomOn(w.x, w.y - 180, 1.2); w.setState('victory'); w.forcedPose = null; }
     return t > 240;
   };
 
   F.erase = (t, w, l, m, d) => {
+    const c = w.def.colors.energy;
     approach(w, l, t, 240, 18);
     if (t === 20) { w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { arm: 0.8, lean: 0.12 }); d.zoomOn(l.x, l.y - 170, 1.45); SC.Audio.sfx('gong'); l.setState('finisherPose'); l.forcedPose = SC.Anim.base(); }
     if (t > 40 && t < 140) {
       l.flash = Math.min(1, (t - 40) / 30); l.flashLayer = 'energy';
       const k = SC.clamp((t - 70) / 60, 0, 1);
       l.forcedPose.alpha = 1 - k; l.forcedPose.sy = 1 + k * 0.1;
-      for (let i = 0; i < 3; i++) m.fx.spawn({ type: 'orb', x: l.x + SC.rand(-50, 50), y: l.y - SC.rand(0, l.H), vx: SC.rand(-1, 1), vy: SC.rand(-4, -1.5), life: 40, size: SC.rand(2, 5), color: i ? '#c48bff' : '#ffffff', additive: true, drag: 0.98 });
+      for (let i = 0; i < 3; i++) m.fx.spawn({ type: 'orb', x: l.x + SC.rand(-50, 50), y: l.y - SC.rand(0, l.H), vx: SC.rand(-1, 1), vy: SC.rand(-4, -1.5), life: 40, size: SC.rand(2, 5), color: i ? c : '#ffffff', additive: true, drag: 0.98 });
       if (t === 70) SC.Audio.sfx('energy', { pitch: 0.5 });
+      if (t % 9 === 0) { m.fx.lightning(l.x + SC.rand(-60, 60), l.y - l.H - 120, l.x + SC.rand(-30, 30), l.y - SC.rand(0, l.H), c, 10, 4); SC.Audio.sfx('zap', { pitch: 1.2 }); }
     }
-    if (t === 140) { l.hidden = true; m.fx.energyBurst(l.x, l.y - l.H * 0.5, '#c48bff', 30, 10); }
+    if (t === 140) { l.hidden = true; m.fx.energyBurst(l.x, l.y - l.H * 0.5, c, 30, 10); }
     if (t === 170) { w.setState('victory'); w.forcedPose = null; d.zoomOn(w.x, w.y - 180, 1.2); }
     return t > 240;
   };
 
-  F.sonicTornado = (t, w, l, m, d) => {
+  F.glacialTornado = (t, w, l, m, d) => {
+    const c = w.def.colors.energy;
     if (t === 1) { d.zoomOn(l.x, l.y - 200, 1.1); l.setState('finisherPose'); l.forcedPose = SC.Anim.base(); l.forcedPose.pivot = 'center'; }
     if (t < 110) {
       const a = t * 0.45, rad = 140;
       w.x = l.x + Math.cos(a) * rad; w.facing = Math.sin(a) > 0 ? -1 : 1; w.state = 'run'; w.walkPhase += 0.6; w.trail = 3;
       if (t % 10 === 0) SC.Audio.sfx('whoosh', { pitch: 1.3 });
-      d.tornado = { x: l.x, k: Math.min(1, t / 60), color: '#3aa0ff', t };
-      if (t > 40) { l.y = SC.GROUND - (t - 40) * 2.5; l.forcedPose.rot = (t - 40) * 0.3; }
+      d.tornado = { x: l.x, k: Math.min(1, t / 60), color: c, t };
+      if (t > 40) { l.y = SC.GROUND - (t - 40) * 2.5; l.forcedPose.rot = (t - 40) * 0.3; l.flash = 0.6; l.flashLayer = 'energy'; }
+      if (t % 4 === 0) m.fx.spawn({ type: 'orb', x: l.x + SC.rand(-120, 120), y: SC.GROUND - SC.rand(0, 420), vx: SC.rand(-3, 3), vy: SC.rand(-2, 0), life: 30, size: SC.rand(3, 6), color: '#eaf8ff', additive: true });
     }
     if (t === 110) { w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { arm: 0.2 }); w.x = l.x - w.facing * 220; launchLoser(l, 0, -22, 0.5); SC.Audio.sfx('spin'); }
     if (t > 110 && t < 170) { physLoser(l, 0.1); d.tornado.k = Math.max(0, d.tornado.k - 0.03); d.follow(l.x, l.y - 100, 1); }
-    if (t === 170) { l.hidden = true; d.tornado = null; m.fx.spawn({ type: 'star', x: l.x, y: SC.GROUND - 650, life: 40, size: 50, color: '#bfe6ff', additive: true, vr: 0.2 }); SC.Audio.sfx('twinkle'); }
+    if (t === 170) { l.hidden = true; d.tornado = null; m.fx.spawn({ type: 'star', x: l.x, y: SC.GROUND - 650, life: 40, size: 50, color: w.def.colors.accent, additive: true, vr: 0.2 }); SC.Audio.sfx('twinkle'); }
     if (t === 185) { d.zoomOn(w.x, w.y - 180, 1.2); w.setState('victory'); w.forcedPose = null; }
     return t > 250;
   };
 
   F.greenRocket = (t, w, l, m, d) => {
-    if (t === 1) { d.zoomOn(l.x, l.y - 170, 1.15); l.setState('finisherPose'); l.forcedPose = SC.Anim.base(); w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { rot: 1.25, pivot: 'center', oy: -60, lean: 0.2 }); }
+    const c = w.def.colors.energy;
+    if (t === 1) { d.zoomOn(l.x, l.y - 170, 1.15); l.setState('finisherPose'); l.forcedPose = SC.Anim.base(); w.setState('finisherPose'); w.forcedPose = Object.assign(SC.Anim.base(), { fr: w.rig.anim('run').f[0] }); }
     if (t < 100) {
       const pass = Math.floor(t / 25), k = (t % 25) / 25, dir = pass % 2 ? -1 : 1;
       w.x = l.x + dir * SC.lerp(-320, 320, k); w.facing = dir; w.trail = 3;
-      if (t % 2 === 0) m.fx.trail(w.x - dir * 30, w.y - 140, '#3cff6a', 18);
+      if (t % 2 === 0) m.fx.trail(w.x - dir * 30, w.y - 140, c, 18);
       if (t % 25 === 12) {
-        m.fx.hitSpark(l.x, l.y - l.H * 0.6, dir, 2, '#3cff6a'); m.fx.addShake(8); SC.Audio.sfx('heavy');
+        m.fx.hitSpark(l.x, l.y - l.H * 0.6, dir, 2, c); m.fx.addShake(8); SC.Audio.sfx('heavy');
         l.flash = 1; l.forcedPose.lean = -0.3 * dir * l.facing; l.forcedPose.rot = 0.1 * dir;
       }
     }
-    if (t === 100) { w.x = l.x - l.facing * 330; w.facing = l.x > w.x ? 1 : -1; SC.Audio.sfx('charge'); }
-    if (t > 100 && t < 125) m.fx.charge(w.x, w.y - 140, '#3cff6a');
+    if (t === 100) { w.x = l.x - l.facing * 330; w.facing = l.x > w.x ? 1 : -1; SC.Audio.sfx('charge'); w.forcedPose = Object.assign(SC.Anim.base(), { fr: w.rig.anim('HP').f[w.rig.anim('HP').f.length - 1] }); }
+    if (t > 100 && t < 125) m.fx.charge(w.x, w.y - 140, c);
     if (t === 125) {
-      m.fx.explosion(l.x, l.y - l.H * 0.5, 1.6, '#3cff6a'); m.fx.screenFlash('#d8ffe0', 0.9); SC.Audio.sfx('explosion');
+      m.fx.explosion(l.x, l.y - l.H * 0.5, 1.6, c); m.fx.screenFlash(w.def.colors.accent, 0.9); SC.Audio.sfx('explosion');
       w.x = l.x - w.facing * 60; launchLoser(l, w.facing * 6, -9, 0.25);
     }
     if (t > 125 && t < 190) {
       physLoser(l, 0.05); const k = (t - 125) / 65;
-      l.forcedPose.sx = l.forcedPose.sy = 1 - 0.9 * k; if (t % 2) m.fx.trail(l.x, l.y - 60 * (1 - k), '#3cff6a', 10 * (1 - k) + 2);
+      l.forcedPose.sx = l.forcedPose.sy = 1 - 0.9 * k; if (t % 2) m.fx.trail(l.x, l.y - 60 * (1 - k), c, 10 * (1 - k) + 2);
     }
-    if (t === 190) { l.hidden = true; m.fx.spawn({ type: 'star', x: l.x, y: l.y - 30, life: 45, size: 40, color: '#d8ffe0', additive: true, vr: 0.25 }); SC.Audio.sfx('twinkle'); }
+    if (t === 190) { l.hidden = true; m.fx.spawn({ type: 'star', x: l.x, y: l.y - 30, life: 45, size: 40, color: w.def.colors.accent, additive: true, vr: 0.25 }); SC.Audio.sfx('twinkle'); }
     if (t === 200) { w.setState('victory'); w.forcedPose = null; d.zoomOn(w.x, w.y - 180, 1.2); }
     return t > 270;
   };
 
-  // desenha extras das finalizações (esfera, tornado, cogumelo)
+  // desenha extras das finalizações (esfera, tornado)
   SC.drawFinisherExtras = (ctx, d, m) => {
     if (d.orb) {
       const o = d.orb; ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -649,16 +691,6 @@
         ctx.globalAlpha = 0.5 * T.k; ctx.beginPath(); ctx.ellipse(T.x, y, r, r * 0.25, 0, T.t * 0.3 + i, T.t * 0.3 + i + 4); ctx.stroke();
       }
       ctx.restore();
-    }
-    for (const f of m.fighters) {
-      if (f.mushroom) {
-        const x = f.x, y = SC.GROUND;
-        ctx.save(); ctx.fillStyle = '#f2ead8'; ctx.fillRect(x - 12, y - 36, 24, 36);
-        ctx.fillStyle = '#4fb6ff'; ctx.beginPath(); ctx.ellipse(x, y - 38, 44, 26, 0, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = '#fff'; [[-20, -48], [8, -54], [22, -42]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, 5, 0, Math.PI * 2); ctx.fill(); });
-        ctx.fillStyle = '#222'; ctx.fillRect(x - 7, y - 26, 3, 6); ctx.fillRect(x + 4, y - 26, 3, 6);
-        ctx.restore();
-      }
     }
   };
 })(window.SC);

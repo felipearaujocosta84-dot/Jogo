@@ -15,31 +15,40 @@ index.html, style.css, manifest.json
 js/core.js                     constantes, utilitários, salvamento (localStorage), carregador
 js/audio.js                    efeitos e músicas sintetizados (Web Audio), gritos, narrador, volumes
 js/effects.js                  partículas, faíscas, explosões, raios, ondas de choque, tremor de câmera
-js/animations.js               rig 2D articulado por partes (tronco, braços, pernas) + suporte a spritesheets
-js/parts-data.js               pivôs/pontas das partes de cada personagem (gerado por tools/build_parts.py)
-js/fighters.js                 dados dos 6 personagens e classe Fighter (física e estados)
+js/animations.js               rig por quadros: escolhe o quadro de cada estado, ancora no chão, ponta do golpe, efeitos
+js/sprites-data.js             posição/âncora/ponta de cada quadro nos atlas (gerado por tools/build_sprites.py)
+js/fighters.js                 dados dos 6 personagens (atributos, golpes, especiais, animações) e classe Fighter
 js/combat.js                   golpes e frame data, colisões, combos, defesa, agarrões, projéteis, finalizações
 js/controls.js                 teclado (1 ou 2 jogadores), gamepad e touchscreen multitoque
 js/artificial-intelligence.js  IA (Fácil, Normal, Difícil, Chefe) com adaptação
 js/stages.js                   5 arenas 2D com parallax, animações, iluminação e efeitos
-js/story.js                    roteiro do Modo História
+js/story.js                    roteiro do Modo História (prólogo, 5 capítulos, rival e final de cada personagem)
 js/game.js                     partida (rounds, câmera, HUD, KO, finalizações) e laço a 60 FPS
 js/menus.js                    menus, seleção, VS, resultados, pausa, história, arcade, torneio, treino
-js/main.js                     inicialização
-assets/characters/             artes recortadas (fundo removido), <id>/ com as 5 partes do rig, reference/ com os originais
-tools/build_parts.py           recorta as partes a partir de tools/parts_config.json (Python + Pillow + NumPy + SciPy + OpenCV)
+js/main.js                     inicialização e carregamento
+assets/characters/<id>/        kairo, nayara, ragnar, vex, akuma, golem — cada um com:
+    sprites.png                  atlas com TODOS os quadros de combate recortados da folha (fundo transparente)
+    effects.png                  efeitos desenhados na folha (gelo, fogo, raio, dragão, rochas...) quando existem
+    portrait.png                 retrato 256×256 (HUD e seleção)
+    art.png                      arte grande (tela VS, perfil)
+tools/source/                  as 4 folhas originais enviadas
+tools/sprites_config.json      retângulo de cada quadro/efeito/retrato nas folhas
+tools/build_sprites.py         recorta, remove fundo, ancora e empacota (Python + Pillow + NumPy + SciPy)
 assets/backgrounds|effects|sounds|music|interface/
 ```
 
 ## Personagens
-| Personagem | Especiais (ESPECIAL / ▶+ESPECIAL / ▼+ESPECIAL) | Finalização |
-|---|---|---|
-| Mario Muscle | Bola de Fogo Gigante · Soco Meteoro · Pisão Terremoto | Uppercut Estelar |
-| Shailushai | Esporos Gélidos · Teleporte Cogumelo · Raio da Floresta | Transformação Cogumelo |
-| Comandante Rosa | Esfera Psíquica · Torpedo Psíquico · Pisada do Comandante | Explosão Psíquica |
-| Scooby Destruidor | Esfera da Destruição · Garra Divina · Raio Divino | Apagamento Divino |
-| Sonic Supremo | Anel Lançado · Spin Dash · Tornado Azul | Furacão Supersônico |
-| Comandante Verde | Chama Verde · Míssil Verde · Super Salto | Foguete Esmeralda |
+| Personagem | Vel/Força/Resist./Alcance | Especiais (ESPECIAL · ▶+ESPECIAL · ▼+ESPECIAL) | Finalização |
+|---|---|---|---|
+| KAIRO — O Punho das Sombras | 5/3/3/3 | Onda Sombria · **Punho das Sombras** (sequência rápida de 5 golpes) · Joelhada do Eclipse | Eclipse Ascendente |
+| NAYARA — A Guerreira Glacial | 4/3/4/4 | Lança de Gelo · **Tempestade Glacial** (congela por 2 s) · Estacas de Gelo | Tornado Glacial |
+| RAGNAR — O Punho de Fogo | 2/5/4/3 | Bola de Fogo · **Punho Infernal** (soco carregado com explosão) · Chute Flamejante | Inferno Final |
+| VEX — A Tempestade | 5/3/3/4 | Orbe Elétrico · **Ruptura Elétrica** (sequência de golpes elétricos) · Raio da Tempestade | Sobrecarga |
+| AKUMA — O Samurai Perdido | 3/4/3/5 | Onda Esmeralda · **Dragão Esmeralda** (corte com energia verde) · Corte Ascendente | Mil Cortes do Dragão |
+| GOLEM — O Destruidor | 1/5/5/3 | Arremesso de Rocha · Investida Rochosa · **Terremoto** (impacto no chão) | Sepultura de Pedra |
+
+Força multiplica o dano, Resistência reduz o dano recebido, Velocidade muda andar/correr/pulo e Alcance aumenta o raio da caixa
+de acerto. A largura do corpo (empurrão/colisão) e a altura vêm do tamanho real de cada arte (Golem é o maior).
 
 ## Controles
 - **Touch:** direcional à esquerda (◀ ▶, ▲ pulo, ▼ agachar, diagonais deslizando o dedo); à direita SOCO, SOCO FORTE, CHUTE, CHUTE FORTE, DEFESA, AGARRAR, ESPECIAL. Multitoque, dá para deslizar entre botões.
@@ -50,25 +59,35 @@ assets/backgrounds|effects|sounds|music|interface/
   defesa alta/baixa, esquiva (DEFESA + direção), recuo rápido (◀◀), corrida (▶▶), agarrão com escape, atordoamento, empurrão na parede.
 
 ## Sobre as animações (leia)
-As imagens enviadas são **estáticas**. Não existem quadros desenhados à mão neste projeto.
-Cada personagem foi recortado em **5 partes da própria arte** — tronco+cabeça, braço da frente, braço de trás, perna da frente
-e perna de trás — e o tronco foi preenchido por baixo dos membros. As partes **não são esticadas nem fatiadas**: só giram nas
-articulações (ombro e quadril), o tronco inclina na bacia e a pelve desce sozinha para manter o pé de apoio no chão.
-Cada estado tem pose-chave própria com transição suave: parado em guarda (respirando), andar para frente/trás, correr, pular,
-cair, aterrissar, agachar, soco fraco/forte, chute fraco/forte, golpes agachados e aéreos, defesa, agarrão, especiais,
-reação a golpe, arremessado, queda, levantar, vitória e derrota. Como os membros são peças rígidas (sem cotovelo/joelho
-desenhados), o resultado é animação de recorte ("cutout"), **não** animação quadro a quadro.
+As 4 imagens enviadas são **folhas de poses**: cada uma tem de 12 a 24 poses soltas de cada personagem, não sequências
+completas quadro a quadro. Cada pose foi recortada da folha **sem redesenho** (mesma roupa, cor, cabelo e proporção), com o
+fundo removido, ancorada pelos pés e colocada no atlas `sprites.png`. O jogo mostra, para cada estado, a pose da folha que
+corresponde a ele (ex.: preparo → impacto → retorno de um soco usando 2 poses). Entre as poses só há transformações do
+corpo inteiro (inclinação, respiração, recuo, queda); **nenhum quadro intermediário foi inventado**. O resultado é animação
+por poses-chave, mais "dura" que uma animação completa de 8–12 quadros por golpe.
+
+Animações que **ainda precisam de assets próprios** (hoje usam a pose mais próxima da folha):
+- **Kairo:** levando golpe, caindo/no chão, levantando, vitória, derrota, defesa (usa a guarda), golpes agachados (só 1 pose
+  agachada), pulo neutro, efeitos dos especiais (sombra/aura são efeitos do motor, não da folha).
+- **Nayara:** a mais completa; faltam quadros intermediários de andar/correr e um pulo próprio.
+- **Ragnar:** levando golpe (usa a defesa), pulo, derrota.
+- **Vex:** defesa e levando golpe (usam a guarda), derrota, corrida própria.
+- **Akuma:** levando golpe, caindo/no chão, chutes (a folha só tem golpes de espada), derrota.
+- **Golem:** caindo/no chão, chutes, levando golpe (usa a defesa), derrota. Algumas poses (g5, g8, g13) encostam em outras poses
+  na folha e ficaram com a borda cortada.
+- **Todos:** quadros intermediários (antecipação, impacto, recuperação) de cada golpe; animação de andar com ciclo completo.
+
+**Como adicionar quadros novos:** coloque a folha em `tools/source/`, cadastre o retângulo de cada quadro em
+`tools/sprites_config.json` (`frames: { nome: [x0, y0, x1, y1] }`), rode `python3 tools/build_sprites.py` e liste os
+quadros na animação desejada em `anims` do personagem (`js/fighters.js`), ex.: `hit: A(['hit0', 'hit1', 'hit2'], { fps: 14 })`.
+Nomes de animação: idle, walk, run, jump, crouch, block, blockstun, LP, HP, LK, HK, cLP, cHP, cLK, cHK, jLP, jHP, jLK, jHK, grab,
+hit, knockdown, getup, victory, defeat, intro, sp_neutral, sp_forward, sp_down. Para golpes, a primeira metade dos quadros é
+o preparo e a última é o impacto; a caixa de acerto vai para a ponta (pixel mais à frente) do quadro de impacto.
 
 Movimento e combate: andar/correr com aceleração e freio, corpo avança junto com cada golpe, recuo deslizante ao ser atingido,
-caixa de colisão do corpo baseada na largura real do tronco (sem atravessar o rival), **caixa de acerto presa ao punho/pé desenhado**
-(o golpe só acerta se o membro alcança o rival), rastro de movimento no membro, buffer de comandos (~8 quadros, inclusive
-durante o congelamento do impacto) para combos como SOCO → SOCO FORTE → CHUTE FORTE, contador de golpes com multiplicador de dano.
-
-**Spritesheets (prioridade quando existirem):** cadastre em `def.sprites` do personagem (`js/fighters.js`), por exemplo
-`sprites: { idle: { src: 'assets/characters/mario/idle.png', frames: 8, fps: 10 }, HP: { src: '...', frames: 6, fps: 20, loop: false } }`.
-Uma tira horizontal por animação, quadros de mesma largura, pés na base. Os nomes seguem `SC.Anim.animName`
-(idle, walk, run, jump, fall, land, crouch, LP, HP, LK, HK, cLP..., grab, sp_neutral..., block, hit, knockback, knockdown, getup,
-victory, defeat). O carregamento e o desenho (`Rig.sheetFrame` / `Rig.drawSheet`) já estão prontos; animações sem folha continuam no rig.
+caixa de colisão do corpo baseada na largura real do personagem (sem atravessar o rival), **caixa de acerto na ponta do
+punho/pé/espada desenhado**, buffer de comandos (~8 quadros, inclusive durante o congelamento do impacto) para combos,
+contador de golpes com multiplicador de dano.
 
 ## Áudio
 Todos os sons e músicas são sintetizados em tempo real (não há arquivos de áudio no projeto). Para usar arquivos reais, preencha

@@ -1,157 +1,203 @@
 /* STREET CHAMPIONS — personagens: dados (nome, biografia, atributos, especiais, finalização,
-   medidas da arte para o rig) e a classe Fighter (física, estados e entrada). */
+   quadros de animação) e a classe Fighter (física, estados e entrada). */
 'use strict';
 (function (SC) {
-  /* rig: medidas da arte recortada (frações da imagem)
-       height: altura de desenho na arena  | bodyH: altura útil para caixas de colisão
-       waist: altura da cintura (a partir do topo) | split: linha que separa costas/frente
-       footX: ponto entre os pés | nat: 1 se a arte olha para a direita, -1 se olha para a esquerda
-       armY: altura do braço/punho da frente (a partir do topo) | portrait: recorte do retrato */
+  /* Elenco oficial. Cada personagem usa os QUADROS DESENHADOS das folhas enviadas (tools/source),
+     recortados por tools/build_sprites.py em assets/characters/<id>/sprites.png.
+     anims: animação -> lista de quadros (nomes em SC.SPRITES[id].frames)
+       f: quadros | fps: velocidade dos ciclos | hit: índice do quadro de impacto (golpes)
+       rapid: alterna os quadros durante os quadros ativos (sequência de golpes)
+     Animações sem quadro próprio usam o quadro indicado mais deslocamento/rotação do corpo inteiro
+     (ver README: "animações que ainda precisam de assets"). */
+  const A = (f, o = {}) => Object.assign({ f: Array.isArray(f) ? f : [f] }, o);
   SC.FIGHTERS = [
     {
-      id: 'mario', name: 'MARIO MUSCLE', title: 'O Martelo do Encanamento',
-      img: 'assets/characters/mario.png',
-      bio: 'Encanador que passou a vida carregando canos de aço e quebrando blocos de tijolo com as próprias mãos. ' +
-        'Depois de salvar reinos inteiros, descobriu que seus punhos ficaram fortes demais para encanamentos comuns. ' +
-        'Entra no torneio para provar que força bruta e coração valente vencem qualquer truque.',
-      stats: { speed: 3, strength: 5, defense: 4 },
-      rig: { height: 345, bodyH: 315, bodyW: 120, waist: 0.40, split: 0.52, footX: 0.55, nat: 1, armY: 0.53, armW: 0.16,
-        portrait: { x: 0.52, y: 0.13, s: 0.26 } },
-      colors: { energy: '#ff5a1f', accent: '#ffd34d', ui: '#e8322a' },
-      voicePitch: 0.85, victoryStyle: 'flex', introStyle: 'drop', stage: 0,
-      quote: 'Vamos nessa! Cada soco é um cano a menos para consertar!',
+      id: 'kairo', name: 'KAIRO', title: 'O Punho das Sombras',
+      img: 'assets/characters/kairo/art.png',
+      bio: 'Lutador de rua criado nos becos de uma cidade sem luz. Treinou sozinho até que a própria sombra passou a acompanhar seus golpes. ' +
+        'Rápido e preciso, ataca em rajadas antes que o rival consiga reagir.',
+      stats: { speed: 5, strength: 3, defense: 3, reach: 3 },
+      rig: { height: 330, bodyH: 300, bodyW: 100, nat: 1 },
+      colors: { energy: '#9b6bff', accent: '#c9a8ff', ui: '#6b3cff' },
+      voicePitch: 1.05, victoryStyle: 'laugh', introStyle: 'dash', stage: 0,
+      quote: 'Você nem viu de onde veio o golpe.',
       specials: {
-        neutral: { name: 'Bola de Fogo Gigante', desc: 'Lança uma bola de fogo enorme em linha reta.', cost: 25, type: 'projectile', anim: 'cast',
-          startup: 14, active: 2, recovery: 24, dmg: 82, proj: { style: 'fireball', speed: 9, r: 30, color: '#ff7a1f', y: 0.6 }, sfx: 'fire' },
-        forward: { name: 'Soco Meteoro', desc: 'Avança em chamas com um soco devastador.', cost: 30, type: 'dash', anim: 'dash',
-          startup: 10, active: 16, recovery: 20, dmg: 112, speed: 15, hits: 1, launch: { vx: 9, vy: -9 }, color: '#ff7a1f', sfx: 'fire' },
-        down: { name: 'Pisão Terremoto', desc: 'Salta sobre o rival e esmaga o chão criando uma onda sísmica (defenda agachado).', cost: 35, type: 'stomp', anim: 'stomp',
-          startup: 8, active: 40, recovery: 22, dmg: 104, shock: true, color: '#ffb347', sfx: 'stomp' },
+        neutral: { name: 'Onda Sombria', desc: 'Dispara uma esfera de energia sombria.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 12, active: 2, recovery: 22, dmg: 62, proj: { style: 'shadow', speed: 10, r: 24, color: '#9b6bff', y: 0.62 }, sfx: 'energy' },
+        forward: { name: 'Punho das Sombras', desc: 'Avança com uma sequência rápida de socos envoltos em sombra.', cost: 30, type: 'dash', anim: 'dash',
+          startup: 8, active: 26, recovery: 18, dmg: 30, speed: 8, hits: 5, hitEvery: 5, launch: { vx: 8, vy: -8 }, color: '#9b6bff', sfx: 'whooshHeavy' },
+        down: { name: 'Joelhada do Eclipse', desc: 'Salta com uma joelhada ascendente (antiaéreo).', cost: 25, type: 'rising', anim: 'rising',
+          startup: 4, active: 12, recovery: 16, dmg: 90, hits: 1, rise: 17, color: '#9b6bff', sfx: 'whooshHeavy' },
       },
-      finisher: { name: 'Uppercut Estelar', type: 'starUppercut', desc: 'Um uppercut tão forte que manda o rival para as estrelas.' },
-      taunts: ['Mamma mia! Você vai sentir isso!', 'Já quebrei blocos mais duros que você.', 'Pode vir, estou só aquecendo!'],
+      finisher: { name: 'Eclipse Ascendente', type: 'starUppercut', desc: 'Um uppercut sombrio que lança o rival até sumir no céu.' },
+      taunts: ['Mais rápido que a sua sombra.', 'Pisque e perdeu.', 'As ruas me ensinaram.'],
+      anims: {
+        idle: A(['idle0', 'idle1'], { fps: 2.5 }), walk: A(['walk0', 'idle0', 'walk1', 'idle1']), run: A(['walk0', 'walk1']),
+        crouch: A('crouch'), block: A('guard'), jump: A(['knee', 'jumppunch']),
+        LP: A(['jab0', 'jab1'], { hit: 1 }), HP: A(['guard', 'jab0', 'jab1'], { hit: 2 }), LK: A(['guard', 'knee'], { hit: 1 }), HK: A(['knee', 'kick'], { hit: 1 }),
+        cLP: A('crouch'), cLK: A('crouch'), cHP: A(['crouch', 'jumppunch'], { hit: 1 }), cHK: A('crouch'),
+        jLP: A('jumppunch'), jHP: A('jumppunch'), jLK: A(['knee', 'kick'], { hit: 1 }), jHK: A(['knee', 'kick'], { hit: 1 }),
+        grab: A(['guard', 'jab1'], { hit: 1 }), hit: A('front'), victory: A(['front', 'guard'], { fps: 1.2 }), defeat: A('crouch'), intro: A('front'),
+        sp_neutral: A(['guard', 'jab1'], { hit: 1 }), sp_forward: A(['jab0', 'jab1'], { rapid: true }), sp_down: A('knee'),
+      },
     },
     {
-      id: 'shailu', name: 'SHAILUSHAI', title: 'O Espírito Azul da Floresta',
-      img: 'assets/characters/shailu.png',
-      bio: 'Guardião ancestral da Floresta dos Cogumelos Azuis. Sob o chapéu de palha, esconde músculos forjados ' +
-        'por séculos de meditação e uma bolsa com sementes mágicas. Quando uma sombra começou a drenar a vida da ' +
-        'floresta, ele deixou o silêncio para lutar pela sua casa.',
-      stats: { speed: 4, strength: 3, defense: 3 },
-      rig: { height: 385, bodyH: 300, bodyW: 105, waist: 0.47, split: 0.5, footX: 0.49, nat: 1, armY: 0.26, armW: 0.2,
-        portrait: { x: 0.47, y: 0.21, s: 0.27 } },
-      colors: { energy: '#7fd8ff', accent: '#e9f6ff', ui: '#3fa7e0' },
-      voicePitch: 1.35, victoryStyle: 'float', introStyle: 'rise', stage: 3,
-      quote: 'Shai... lu... shai. A floresta decide quem cai.',
+      id: 'nayara', name: 'NAYARA', title: 'A Guerreira Glacial',
+      img: 'assets/characters/nayara/art.png',
+      bio: 'Última guardiã de um templo soterrado pelo gelo eterno. Controla o frio com a precisão de uma lâmina: ' +
+        'congela os inimigos, ergue escudos de cristal e transforma o ar ao redor numa tempestade de neve.',
+      stats: { speed: 4, strength: 3, defense: 4, reach: 4 },
+      rig: { height: 330, bodyH: 300, bodyW: 96, nat: 1 },
+      colors: { energy: '#7fd8ff', accent: '#bdeeff', ui: '#2f7dff' },
+      voicePitch: 1.3, victoryStyle: 'salute', introStyle: 'teleport', stage: 2,
+      quote: 'O inverno não perdoa. Eu também não.',
       specials: {
-        neutral: { name: 'Esporos Gélidos', desc: 'Sopra uma nuvem de esporos congelantes que deixa o rival lento.', cost: 25, type: 'projectile', anim: 'cast',
-          startup: 13, active: 2, recovery: 22, dmg: 70, proj: { style: 'spores', speed: 6.5, r: 30, color: '#9be7ff', y: 0.62, freeze: true }, sfx: 'energy' },
-        forward: { name: 'Teleporte Cogumelo', desc: 'Some numa nuvem de esporos e reaparece às costas do rival.', cost: 25, type: 'teleport', anim: 'teleport',
-          startup: 10, active: 12, recovery: 20, dmg: 88, color: '#7fd8ff', sfx: 'teleport' },
-        down: { name: 'Raio da Floresta', desc: 'Invoca um raio do céu sobre a posição do rival.', cost: 35, type: 'lightning', anim: 'summon',
-          startup: 16, active: 4, recovery: 26, dmg: 112, delay: 26, color: '#bfe6ff', sfx: 'zap' },
+        neutral: { name: 'Lança de Gelo', desc: 'Arremessa uma rajada de cristais de gelo.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 13, active: 2, recovery: 22, dmg: 64, proj: { style: 'sprite', sprite: 'iceball', speed: 9, r: 26, color: '#7fd8ff', y: 0.58 }, sfx: 'energy' },
+        forward: { name: 'Tempestade Glacial', desc: 'Gira envolta numa nevasca: vários golpes e o rival fica congelado por um tempo.', cost: 35, type: 'dash', anim: 'spin',
+          startup: 10, active: 28, recovery: 20, dmg: 34, speed: 5, hits: 4, hitEvery: 7, freeze: true, launch: { vx: 6, vy: -9 }, color: '#7fd8ff', sfx: 'spin' },
+        down: { name: 'Estacas de Gelo', desc: 'Faz cristais de gelo brotarem do chão sob o rival (desvie andando).', cost: 30, type: 'lightning', anim: 'summon',
+          startup: 12, active: 2, recovery: 26, dmg: 86, delay: 30, sprite: 'spikes', color: '#7fd8ff', sfx: 'energy' },
       },
-      finisher: { name: 'Transformação Cogumelo', type: 'mushroom', desc: 'Envolve o rival em esporos e o transforma num cogumelo.' },
-      taunts: ['Shailushai...', 'O vento da floresta sussurra a sua derrota.', 'Respire fundo. Vai ser rápido.'],
+      finisher: { name: 'Prisão Glacial', type: 'glacialTornado', desc: 'Uma nevasca giratória congela o rival e o arremessa ao céu.' },
+      taunts: ['Esfrie a cabeça.', 'Gelo não sente medo.', 'Mais um floco na tempestade.'],
+      anims: {
+        idle: A('idle'), walk: A(['walk0', 'walk1']), run: A(['run0', 'run1', 'run2']), crouch: A('crouch'), block: A('block'), blockstun: A('shield'),
+        jump: A(['knee', 'knee']),
+        LP: A(['idle', 'punch'], { hit: 1 }), HP: A(['punch', 'punchice'], { hit: 1 }), LK: A(['idle', 'knee'], { hit: 1 }), HK: A(['knee', 'highkick'], { hit: 1 }),
+        cLP: A('crouch'), cLK: A(['crouch', 'slide'], { hit: 1 }), cHP: A(['crouch', 'spinkick'], { hit: 1 }), cHK: A(['crouch', 'slide'], { hit: 1 }),
+        jLP: A('punch'), jHP: A('punchice'), jLK: A(['knee', 'jumpkick'], { hit: 1 }), jHK: A(['knee', 'jumpkick'], { hit: 1 }),
+        grab: A(['idle', 'grab'], { hit: 1 }), hit: A('hit'), knockdown: A('down', { lying: true }), getup: A(['down', 'kneel']),
+        victory: A('victory'), defeat: A('kneel'), intro: A('front'),
+        sp_neutral: A(['idle', 'cast'], { hit: 1 }), sp_forward: A('tornado'), sp_down: A(['punch', 'punchice'], { hit: 1 }),
+      },
     },
     {
-      id: 'rosa', name: 'COMANDANTE ROSA', title: 'Líder da Tropa Psíquica',
-      img: 'assets/characters/rosa.png',
-      bio: 'Vindo de uma dimensão onde a ordem é tudo, o Comandante Rosa lidera a Tropa do Punho Psíquico. ' +
-        'Serve ao Rei Sombra apenas enquanto lhe convém: seu verdadeiro plano é tomar o poder do torneio ' +
-        'e governar todos os mundos. Seu único obstáculo é o próprio irmão gêmeo.',
-      stats: { speed: 4, strength: 4, defense: 3 },
-      rig: { height: 350, bodyH: 315, bodyW: 110, waist: 0.43, split: 0.5, footX: 0.55, nat: 1, armY: 0.2, armW: 0.16,
-        portrait: { x: 0.47, y: 0.12, s: 0.25 } },
-      colors: { energy: '#ff3fd0', accent: '#ffd23f', ui: '#d61f9b' },
-      voicePitch: 0.95, victoryStyle: 'salute', introStyle: 'teleport', stage: 2,
-      quote: 'Ajoelhe-se diante do poder psíquico!',
+      id: 'ragnar', name: 'RAGNAR', title: 'O Punho de Fogo',
+      img: 'assets/characters/ragnar/art.png',
+      bio: 'Campeão invicto dos ringues subterrâneos de uma cidade vulcânica. Suas tatuagens queimam quando ele se enfurece, ' +
+        'e cada soco carregado explode como lava. Lento para começar, devastador quando acerta.',
+      stats: { speed: 2, strength: 5, defense: 4, reach: 3 },
+      rig: { height: 345, bodyH: 315, bodyW: 116, nat: 1 },
+      colors: { energy: '#ff6a1f', accent: '#ffb347', ui: '#e8322a' },
+      voicePitch: 0.82, victoryStyle: 'flex', introStyle: 'drop', stage: 4,
+      quote: 'Sentiu o calor? Isso foi só o aquecimento.',
       specials: {
-        neutral: { name: 'Esfera Psíquica', desc: 'Dispara uma esfera de energia psíquica.', cost: 25, type: 'projectile', anim: 'cast',
-          startup: 12, active: 2, recovery: 22, dmg: 84, proj: { style: 'psycho', speed: 8.5, r: 28, color: '#ff3fd0', y: 0.62 }, sfx: 'energy' },
-        forward: { name: 'Torpedo Psíquico', desc: 'Voa girando envolto em energia, acertando várias vezes.', cost: 30, type: 'dash', anim: 'missile',
-          startup: 12, active: 20, recovery: 20, dmg: 42, speed: 14, hits: 3, hitEvery: 6, launch: { vx: 8, vy: -8 }, color: '#ff3fd0', sfx: 'energy' },
-        down: { name: 'Pisada do Comandante', desc: 'Salta e pisa na cabeça do rival (defenda em pé).', cost: 30, type: 'stomp', anim: 'stomp',
-          startup: 6, active: 40, recovery: 18, dmg: 98, bounce: true, color: '#ff3fd0', sfx: 'whooshHeavy' },
+        neutral: { name: 'Bola de Fogo', desc: 'Lança uma bola de fogo em linha reta.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 14, active: 2, recovery: 24, dmg: 76, proj: { style: 'sprite', sprite: 'fireball', speed: 8.5, r: 30, color: '#ff7a1f', y: 0.6 }, sfx: 'fire' },
+        forward: { name: 'Punho Infernal', desc: 'Carrega o punho e avança com um soco que explode em chamas.', cost: 35, type: 'dash', anim: 'dash',
+          startup: 18, active: 12, recovery: 24, dmg: 135, speed: 16, hits: 1, launch: { vx: 11, vy: -10 }, hitSprite: 'eruption', color: '#ff7a1f', sfx: 'fire' },
+        down: { name: 'Chute Flamejante', desc: 'Chute ascendente em arco de fogo (antiaéreo).', cost: 30, type: 'rising', anim: 'rising',
+          startup: 5, active: 12, recovery: 18, dmg: 98, hits: 1, rise: 15, color: '#ff7a1f', sfx: 'fire' },
       },
-      finisher: { name: 'Explosão Psíquica', type: 'psychoBlast', desc: 'Prende o rival numa esfera psíquica e a detona.' },
-      taunts: ['Ordem! Disciplina! Dor!', 'Você não passa de um soldado raso.', 'Meu poder psíquico é absoluto!'],
+      finisher: { name: 'Inferno Final', type: 'psychoBlast', desc: 'Prende o rival numa esfera de fogo que explode.' },
+      taunts: ['Queima, não é?', 'Meus punhos não esfriam.', 'Levanta. Eu ainda não terminei.'],
+      anims: {
+        idle: A(['f1', 'f2', 'f3', 'f2'], { fps: 4 }), walk: A(['f4', 'f5', 'f6', 'f7', 'f8']), run: A(['f6', 'f7']), crouch: A('f11'), block: A('f10'),
+        jump: A(['f17', 'f17']),
+        LP: A(['f17', 'f9'], { hit: 1 }), HP: A(['f10', 'f19'], { hit: 1 }), LK: A(['f17', 'f14'], { hit: 1 }), HK: A(['f17', 'f12'], { hit: 1 }),
+        cLP: A(['f11', 'f18'], { hit: 1 }), cLK: A(['f11', 'f18'], { hit: 1 }), cHP: A(['f11', 'f19'], { hit: 1 }), cHK: A(['f11', 'f13'], { hit: 1 }),
+        jLP: A('f19'), jHP: A('f19'), jLK: A('f14'), jHK: A('f12'),
+        grab: A(['f17', 'f19'], { hit: 1 }), hit: A('f10'), knockdown: A('f20', { lying: true }), getup: A(['f20', 'f11']),
+        victory: A('f29'), defeat: A('f11'),
+        sp_neutral: A(['f10', 'f19'], { hit: 1 }), sp_forward: A(['f10', 'f19'], { hit: 1 }), sp_down: A('f15'),
+      },
     },
     {
-      id: 'scooby', name: 'SCOOBY DESTRUIDOR', title: 'O Deus Canino da Destruição',
-      img: 'assets/characters/scooby.png',
-      bio: 'Depois de mil anos de soneca, o Deus Canino da Destruição acordou com uma fome cósmica. ' +
-        'Dizem que o prêmio do Street Champions é um banquete infinito de biscoitos divinos — e ele não pretende dividir. ' +
-        'Preguiçoso, sarcástico e absurdamente poderoso: um dedo dele apaga planetas.',
-      stats: { speed: 3, strength: 5, defense: 3 },
-      rig: { height: 380, bodyH: 315, bodyW: 105, waist: 0.40, split: 0.55, footX: 0.52, nat: 1, armY: 0.2, armW: 0.15,
-        portrait: { x: 0.38, y: 0.1, s: 0.2 } },
-      colors: { energy: '#b46bff', accent: '#3fd6d0', ui: '#8a3fe0' },
-      voicePitch: 0.75, victoryStyle: 'laugh', introStyle: 'teleport', stage: 1,
-      quote: 'Ruh-roh... para VOCÊ.',
+      id: 'vex', name: 'VEX', title: 'A Tempestade',
+      img: 'assets/characters/vex/art.png',
+      bio: 'Ninja que sobreviveu a um raio durante uma tempestade e passou a carregar a eletricidade no próprio corpo. ' +
+        'Acrobática e imprevisível, conecta chutes rápidos com descargas elétricas.',
+      stats: { speed: 5, strength: 3, defense: 3, reach: 4 },
+      rig: { height: 325, bodyH: 298, bodyW: 92, nat: 1 },
+      colors: { energy: '#b45cff', accent: '#e0b3ff', ui: '#7a2cff' },
+      voicePitch: 1.35, victoryStyle: 'float', introStyle: 'teleport', stage: 1,
+      quote: 'O trovão chega depois. Eu chego antes.',
       specials: {
-        neutral: { name: 'Esfera da Destruição', desc: 'Uma esfera lenta e pesada que acerta duas vezes.', cost: 25, type: 'projectile', anim: 'cast',
-          startup: 16, active: 2, recovery: 26, dmg: 52, proj: { style: 'orb', speed: 5, r: 40, color: '#b46bff', y: 0.66, hits: 2 }, sfx: 'energy' },
-        forward: { name: 'Garra Divina', desc: 'Avança num piscar de olhos com um golpe de garra.', cost: 25, type: 'dash', anim: 'claw',
-          startup: 8, active: 10, recovery: 22, dmg: 96, speed: 22, hits: 1, color: '#b46bff', sfx: 'whooshHeavy' },
-        down: { name: 'Raio Divino', desc: 'Dispara um feixe de energia que atravessa a arena.', cost: 40, type: 'beam', anim: 'beam',
-          startup: 18, active: 30, recovery: 22, dmg: 34, hits: 4, hitEvery: 7, color: '#c48bff', sfx: 'beam' },
+        neutral: { name: 'Orbe Elétrico', desc: 'Dispara uma esfera de eletricidade.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 12, active: 2, recovery: 22, dmg: 60, proj: { style: 'orb', speed: 10, r: 24, color: '#b45cff', y: 0.5 }, sfx: 'zap' },
+        forward: { name: 'Ruptura Elétrica', desc: 'Desliza pelo chão numa sequência de golpes eletrificados.', cost: 30, type: 'dash', anim: 'dash',
+          startup: 8, active: 22, recovery: 20, dmg: 32, speed: 10, hits: 4, hitEvery: 5, launch: { vx: 7, vy: -9 }, color: '#b45cff', sfx: 'zap' },
+        down: { name: 'Raio da Tempestade', desc: 'Invoca um raio sobre o rival.', cost: 30, type: 'lightning', anim: 'summon',
+          startup: 14, active: 2, recovery: 24, dmg: 90, delay: 26, sprite: 'bolt', color: '#c48bff', sfx: 'zap' },
       },
-      finisher: { name: 'Apagamento Divino', type: 'erase', desc: 'Um estalar de dedos e o rival vira poeira de luz.' },
-      taunts: ['Tem biscoito aí? Não? Que pena para você.', 'Eu estava tirando um cochilo...', 'Destruir dá uma fome...'],
+      finisher: { name: 'Sobrecarga', type: 'erase', desc: 'Uma descarga tão forte que o rival se desfaz em faíscas.' },
+      taunts: ['Sentiu o choque?', 'Rápida demais pra você.', 'Tempestade não pede licença.'],
+      anims: {
+        idle: A(['f30', 'f31'], { fps: 2 }), walk: A(['f32a', 'f32b']), run: A(['f32a', 'f32b']), crouch: A('f38'), block: A('f31'),
+        jump: A(['f37', 'f47']),
+        LP: A(['f31', 'f52'], { hit: 1 }), HP: A(['f32b', 'f31', 'f52'], { hit: 2 }), LK: A(['f31', 'f45'], { hit: 1 }), HK: A(['f33', 'f36'], { hit: 1 }),
+        cLP: A(['f38', 'f39'], { hit: 1 }), cLK: A(['f38', 'f39'], { hit: 1 }), cHP: A(['f38', 'f49'], { hit: 1 }), cHK: A(['f38', 'f40'], { hit: 1 }),
+        jLP: A('f35'), jHP: A('f36'), jLK: A(['f37', 'f47'], { hit: 1 }), jHK: A(['f37', 'f36'], { hit: 1 }),
+        grab: A(['f31', 'f52'], { hit: 1 }), hit: A('f31'), knockdown: A('f40', { lying: true }), getup: A(['f40', 'f38']),
+        victory: A('f52'), defeat: A('f38'), intro: A('f41'),
+        sp_neutral: A(['f38', 'f43'], { hit: 1 }), sp_forward: A(['f44', 'f52'], { rapid: true }), sp_down: A('f41'),
+      },
     },
     {
-      id: 'sonic', name: 'SONIC SUPREMO', title: 'O Furacão Azul',
-      img: 'assets/characters/sonic.png',
-      bio: 'O ser mais rápido de todos os mundos resolveu que velocidade não basta: treinou até ganhar músculos de aço. ' +
-        'Gira anéis de ouro na ponta do dedo enquanto provoca os rivais. Entrou no torneio porque ouviu dizer que ' +
-        'existia alguém mais rápido do que ele — e isso ele não aceita.',
-      stats: { speed: 5, strength: 3, defense: 2 },
-      rig: { height: 348, bodyH: 300, bodyW: 105, waist: 0.48, split: 0.55, footX: 0.58, nat: -1, armY: 0.36, armW: 0.2,
-        portrait: { x: 0.64, y: 0.14, s: 0.27 } },
-      colors: { energy: '#3aa0ff', accent: '#ffd700', ui: '#1f6fe0' },
-      voicePitch: 1.15, victoryStyle: 'spin', introStyle: 'dash', stage: 0,
-      quote: 'Lento demais! Tenta de novo!',
+      id: 'akuma', name: 'AKUMA', title: 'O Samurai Perdido',
+      img: 'assets/characters/akuma/art.png',
+      bio: 'Samurai que perdeu o mestre, o clã e o próprio nome. Vaga entre os mundos com uma lâmina tomada por energia esmeralda, ' +
+        'buscando um adversário digno de devolver-lhe a honra. Seus cortes têm o maior alcance do torneio.',
+      stats: { speed: 3, strength: 4, defense: 3, reach: 5 },
+      rig: { height: 340, bodyH: 310, bodyW: 104, nat: 1 },
+      colors: { energy: '#3cff9a', accent: '#9dffc9', ui: '#1f9a57' },
+      voicePitch: 0.95, victoryStyle: 'salute', introStyle: 'rise', stage: 1,
+      quote: 'A lâmina decide. Eu apenas a sigo.',
       specials: {
-        neutral: { name: 'Anel Lançado', desc: 'Arremessa um anel de ouro em alta velocidade.', cost: 20, type: 'projectile', anim: 'cast',
-          startup: 9, active: 2, recovery: 18, dmg: 60, proj: { style: 'ring', speed: 15, r: 24, color: '#ffd700', y: 0.68 }, sfx: 'ring' },
-        forward: { name: 'Spin Dash', desc: 'Enrola-se numa bola e dispara, acertando várias vezes.', cost: 30, type: 'dash', anim: 'spinball',
-          startup: 12, active: 22, recovery: 16, dmg: 36, speed: 17, hits: 3, hitEvery: 6, launch: { vx: 7, vy: -10 }, color: '#3aa0ff', sfx: 'spin' },
-        down: { name: 'Tornado Azul', desc: 'Sobe girando num tornado que lança o rival para o alto.', cost: 30, type: 'rising', anim: 'rising',
-          startup: 5, active: 18, recovery: 16, dmg: 38, hits: 3, hitEvery: 5, rise: 17, color: '#3aa0ff', sfx: 'spin' },
+        neutral: { name: 'Onda Esmeralda', desc: 'Um corte à distância que lança uma onda de energia verde.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 13, active: 2, recovery: 22, dmg: 70, proj: { style: 'sprite', sprite: 'wave', speed: 10, r: 28, color: '#3cff9a', y: 0.45 }, sfx: 'whooshHeavy' },
+        forward: { name: 'Dragão Esmeralda', desc: 'Avança com um corte que liberta um dragão de energia verde.', cost: 35, type: 'dash', anim: 'dash',
+          startup: 12, active: 16, recovery: 22, dmg: 64, speed: 13, hits: 2, hitEvery: 8, launch: { vx: 10, vy: -10 }, fxSprite: 'dragon', color: '#3cff9a', sfx: 'whooshHeavy' },
+        down: { name: 'Corte Ascendente', desc: 'Salta cortando para cima (antiaéreo).', cost: 30, type: 'rising', anim: 'rising',
+          startup: 4, active: 12, recovery: 18, dmg: 96, hits: 1, rise: 16, color: '#3cff9a', sfx: 'whooshHeavy' },
       },
-      finisher: { name: 'Furacão Supersônico', type: 'sonicTornado', desc: 'Corre em círculos tão rápido que cria um furacão.' },
-      taunts: ['Lento demais!', 'Pisca e já era.', 'Quer apostar corrida? Ah, esquece.'],
+      finisher: { name: 'Mil Cortes do Dragão', type: 'greenRocket', desc: 'Atravessa o rival várias vezes num piscar de olhos e embainha a espada.' },
+      taunts: ['Desembainhe sua coragem.', 'Um corte basta.', 'Sem honra, sem vitória.'],
+      anims: {
+        idle: A(['a1', 'a2'], { fps: 1.5 }), walk: A(['a2', 'a1']), run: A(['a10']), crouch: A('a8'), block: A('a3'), jump: A(['a9', 'a9']),
+        LP: A(['a1', 'a3'], { hit: 1 }), HP: A(['a3', 'a4'], { hit: 1 }), LK: A(['a2', 'a6'], { hit: 1 }), HK: A(['a5', 'a7'], { hit: 1 }),
+        cLP: A('a8'), cLK: A(['a8', 'a6'], { hit: 1 }), cHP: A(['a8', 'a5'], { hit: 1 }), cHK: A(['a8', 'a10'], { hit: 1 }),
+        jLP: A('a9'), jHP: A('a9'), jLK: A(['a9', 'a11'], { hit: 1 }), jHK: A(['a9', 'a11'], { hit: 1 }),
+        grab: A(['a2', 'a3'], { hit: 1 }), hit: A('a2'), getup: A('a8'), victory: A('a13'), defeat: A('a8'), intro: A('a13'),
+        sp_neutral: A(['a3', 'a4'], { hit: 1 }), sp_forward: A(['a10', 'a11', 'a12'], { hit: 2 }), sp_down: A('a5'),
+      },
     },
     {
-      id: 'verde', name: 'COMANDANTE VERDE', title: 'O Desertor Esmeralda',
-      img: 'assets/characters/verde.png',
-      bio: 'Irmão gêmeo do Comandante Rosa e ex-oficial da Tropa do Punho Psíquico. Quando descobriu os planos do ' +
-        'irmão e do Rei Sombra, desertou levando apenas o uniforme e sua chama verde. Mais cauteloso que o irmão, ' +
-        'luta com técnica e coragem — mesmo tremendo por dentro.',
-      stats: { speed: 4, strength: 3, defense: 4 },
-      rig: { height: 355, bodyH: 318, bodyW: 110, waist: 0.43, split: 0.5, footX: 0.55, nat: 1, armY: 0.2, armW: 0.16,
-        portrait: { x: 0.47, y: 0.12, s: 0.25 } },
-      colors: { energy: '#3cff6a', accent: '#ffd23f', ui: '#1fae49' },
-      voicePitch: 1.05, victoryStyle: 'salute', introStyle: 'drop', stage: 4,
-      quote: 'Eu não fujo mais. Nem de você, irmão.',
+      id: 'golem', name: 'GOLEM', title: 'O Destruidor',
+      img: 'assets/characters/golem/art.png',
+      bio: 'Uma montanha viva despertada por magma antigo. Lento e quase indestrutível, cada passo faz o chão tremer ' +
+        'e cada golpe pesado abre fendas de lava na arena.',
+      stats: { speed: 1, strength: 5, defense: 5, reach: 3 },
+      rig: { height: 375, bodyH: 330, bodyW: 140, nat: 1 },
+      colors: { energy: '#ff8a2a', accent: '#ffc070', ui: '#8a5a3a' },
+      voicePitch: 0.6, victoryStyle: 'flex', introStyle: 'rise', stage: 3,
+      quote: 'Montanhas não caem.',
       specials: {
-        neutral: { name: 'Chama Verde', desc: 'Uma bola de fogo verde que quica pelo chão.', cost: 20, type: 'projectile', anim: 'cast',
-          startup: 12, active: 2, recovery: 22, dmg: 66, proj: { style: 'greenfire', speed: 7, r: 24, color: '#3cff6a', y: 0.55, bounce: true }, sfx: 'fire' },
-        forward: { name: 'Míssil Verde', desc: 'Carrega e se lança como um míssil de cabeça.', cost: 30, type: 'dash', anim: 'missile',
-          startup: 18, active: 18, recovery: 24, dmg: 118, speed: 17, hits: 1, launch: { vx: 11, vy: -10 }, color: '#3cff6a', sfx: 'whooshHeavy' },
-        down: { name: 'Super Salto', desc: 'Um uppercut flamejante que sobe e lança o rival.', cost: 30, type: 'rising', anim: 'rising',
-          startup: 4, active: 12, recovery: 18, dmg: 100, hits: 1, rise: 18, color: '#3cff6a', sfx: 'fire' },
+        neutral: { name: 'Arremesso de Rocha', desc: 'Arranca uma rocha incandescente e a arremessa.', cost: 25, type: 'projectile', anim: 'cast',
+          startup: 18, active: 2, recovery: 24, dmg: 84, proj: { style: 'sprite', sprite: 'rock', speed: 8, r: 30, color: '#ff8a2a', y: 0.55 }, sfx: 'heavy' },
+        forward: { name: 'Investida Rochosa', desc: 'Avança como uma avalanche e atropela o rival.', cost: 30, type: 'dash', anim: 'dash',
+          startup: 14, active: 18, recovery: 24, dmg: 118, speed: 12, hits: 1, launch: { vx: 12, vy: -9 }, color: '#ff8a2a', sfx: 'stomp' },
+        down: { name: 'Terremoto', desc: 'Salta e esmaga o chão: a onda sísmica derruba o rival (defenda agachado).', cost: 35, type: 'stomp', anim: 'stomp',
+          startup: 8, active: 40, recovery: 26, dmg: 112, shock: true, shockSprite: 'spikes', color: '#ff8a2a', sfx: 'stomp' },
       },
-      finisher: { name: 'Foguete Esmeralda', type: 'greenRocket', desc: 'Uma sequência de mísseis verdes que termina numa explosão.' },
-      taunts: ['T-tá bom... eu consigo!', 'A chama verde não se apaga.', 'Não vou fugir desta vez!'],
+      finisher: { name: 'Sepultura de Pedra', type: 'quakeCrush', desc: 'Esmaga o chão e cristais de rocha engolem o rival.' },
+      taunts: ['Pequeno.', 'A montanha não se move por você.', 'Pó. Você vai virar pó.'],
+      anims: {
+        idle: A(['g1', 'g2', 'g3', 'g2'], { fps: 3 }), walk: A(['g6', 'g10']), run: A(['g6', 'g10']), crouch: A('g8'), block: A('g9'), jump: A(['g4', 'g4']),
+        LP: A(['g4', 'g5'], { hit: 1 }), HP: A(['g4', 'g7'], { hit: 1 }), LK: A(['g9', 'g10'], { hit: 1 }), HK: A(['g4', 'g12'], { hit: 1 }),
+        cLP: A('g8'), cLK: A(['g8', 'g11'], { hit: 1 }), cHP: A(['g8', 'g12'], { hit: 1 }), cHK: A(['g8', 'g11'], { hit: 1 }),
+        jLP: A('g5'), jHP: A('g5'), jLK: A('g7'), jHK: A('g7'),
+        grab: A(['g4', 'g5'], { hit: 1 }), hit: A('g9'), getup: A('g8'), victory: A('g14'), defeat: A('g8'), intro: A('g14'),
+        sp_neutral: A(['g4', 'g7'], { hit: 1 }), sp_forward: A(['g6', 'g11'], { hit: 1 }), sp_down: A(['g4', 'g13']),
+      },
     },
   ];
   SC.fighterById = (id) => SC.FIGHTERS.find((f) => f.id === id);
   SC.rigs = {};
   SC.buildRigs = () => {
     for (const d of SC.FIGHTERS) {
-      const img = SC.Loader.images['char:' + d.id];
+      const img = SC.Loader.images['sheet:' + d.id];
       if (img) SC.rigs[d.id] = new SC.Rig(d, img);
     }
   };
@@ -166,8 +212,8 @@
       this.boss = !!opts.boss;
       this.layer = this.boss ? 'shadow' : 'img';
       const st = def.stats;
-      this.power = (0.82 + st.strength * 0.07) * (opts.dmgMul || 1);
-      this.defense = (0.82 + st.defense * 0.06);
+      this.power = (0.87 + st.strength * 0.05) * (opts.dmgMul || 1);
+      this.defense = (0.88 + st.defense * 0.04);
       this.walkSpeed = 3.3 + st.speed * 0.45;     // px por quadro (60 Hz)
       this.maxHp = Math.round(1000 * (opts.hpMul || 1));
       this.moves = SC.Combat.buildMoves(def);
@@ -184,7 +230,7 @@
       for (const mv of Object.values(this.moves)) {
         if (mv.special || mv.grab) continue;
         fake.state = 'attack'; fake.move = mv; fake.stateTime = mv.startup + 1; fake.y = mv.air ? SC.GROUND - 120 : SC.GROUND;
-        const tp = this.rig.tip(0, fake.y, 1, SC.Anim.targetPose(fake), mv.kind === 'kick' ? 'legF' : 'armF');
+        const tp = this.rig.tip(0, fake.y, 1, SC.Anim.targetPose(fake));
         mv.tipX = tp[0]; mv.tipY = (fake.y - tp[1]) / this.H;
       }
     }
@@ -203,7 +249,7 @@
     }
     get grounded() { return this.y >= SC.GROUND - 0.5; }
     get H() { return this.def.rig.bodyH; }
-    get bw() { return this.rig ? this.rig.bodyW + 34 : this.def.rig.bodyW; }   // largura do corpo (tronco da arte)
+    get bw() { return this.def.rig.bodyW; }   // largura do corpo (caixas de colisão e empurrão)
     setState(s) { this.state = s; this.stateTime = 0; if (s !== 'attack' && s !== 'special') { this.move = null; this.chainCount = 0; } }
 
     // ---- caixas ----
@@ -419,9 +465,7 @@
         ctx.restore();
       }
       const P = this.pose;
-      // spritesheet desenhado para esta animação (se cadastrado) tem prioridade sobre o rig articulado
-      const sheet = this.def.sprites ? this.rig.sheetFrame(SC.Anim.animName(this), this.stateTime) : null;
-      this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer, 1, sheet);
+      this.rig.draw(ctx, this.x, this.y, this.facing, P, this.layer);
       if (this.frozen > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, 'energy', 0.35);
       if (this.flash > 0) this.rig.draw(ctx, this.x, this.y, this.facing, P, this.flashLayer, Math.min(1, this.flash));
       if (this.state === 'dizzy') this.drawDizzy(ctx);

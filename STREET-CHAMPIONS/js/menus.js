@@ -7,7 +7,7 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DIFF = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' };
-  const STAT = { speed: 'Velocidade', strength: 'Força', defense: 'Defesa' };
+  const STAT = { speed: 'Velocidade', strength: 'Força', defense: 'Resistência', reach: 'Alcance' };
 
   // arte do personagem (imagem original) olhando para a direção pedida
   function art(def, faceRight = true, boss = false, cls = 'art') {
@@ -275,7 +275,7 @@
       const showInfo = (i, def) => {
         previews[i].setDef(def); previews[i].setAnim('intro');
         cards[i].querySelector('.info').innerHTML = `<h3 style="color:${def.colors.accent}">${esc(def.name)}</h3><em>${esc(def.title)}</em>${statBars(def)}
-          <div class="sp">${Object.values(def.specials).map((x) => '◆ ' + esc(x.name)).join('<br>')}</div>`;
+          <div class="sp">${Object.values(def.specials).map((x) => '◆ ' + esc(x.name) + '<small>' + esc(x.desc || '') + '</small>').join('')}</div>`;
         cards[i].style.setProperty('--c', def.colors.ui);
       };
       SC.FIGHTERS.forEach((d, idx) => {

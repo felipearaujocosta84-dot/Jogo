@@ -1,17 +1,14 @@
-/* STREET CHAMPIONS — sistema de animação 2D.
+/* STREET CHAMPIONS — sistema de animação 2D por QUADROS DESENHADOS.
 
-   Como funciona:
-   1) Rig ARTICULADO POR PARTES (sem deformação): a arte original de cada personagem foi recortada
-      (tools/build_parts.py) em 5 peças — tronco+cabeça, braço da frente, braço de trás, perna da frente
-      e perna de trás — e o tronco foi preenchido por baixo dos membros. Cada peça é desenhada inteira,
-      sem esticar nem fatiar: apenas GIRA em torno da sua articulação (ombro / quadril), o tronco inclina
-      em torno da bacia e o corpo todo se desloca. A pelve desce sozinha para manter o pé de apoio no chão.
-      Cores, roupas, traços e proporções são os da imagem enviada.
-   2) Spritesheets (prioridade quando existirem): se `def.sprites[anim]` estiver cadastrado (ver README),
-      os quadros desenhados substituem o rig naquela animação.
+   Os personagens usam os quadros das folhas de poses enviadas (tools/source), separados por
+   tools/build_sprites.py num atlas por personagem. Cada estado do lutador escolhe seus quadros
+   (def.anims em js/fighters.js): parado, andar, correr, socos, chutes, defesa, pulo, golpes especiais...
+   Golpes usam os quadros de preparação/impacto conforme o frame data (início, ativo, recuperação).
 
-   As imagens fornecidas são estáticas: aqui NÃO existem quadros desenhados à mão. O movimento vem da
-   rotação/deslocamento das peças, interpolado suavemente entre poses-chave por estado. */
+   Onde a folha NÃO traz um quadro próprio (ex.: reação a golpe ou queda de alguns lutadores), é usado o
+   quadro mais próximo com deslocamento/rotação do corpo inteiro — isso não é um quadro novo inventado,
+   e a lista dessas animações está no README para receber assets próprios depois.
+   As poses abaixo (targetPose) controlam apenas a transformação do corpo inteiro (posição, giro, escala). */
 'use strict';
 (function (SC) {
   const TAU = Math.PI * 2;
@@ -37,194 +34,144 @@
     x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
     return c;
   }
-  const ORDER = ['armB', 'legB', 'legF', 'torso', 'armF'];
 
+  /* Rig por QUADROS: cada personagem tem um atlas (sprites.png) com os quadros desenhados recortados das
+     folhas enviadas. A animação escolhe o quadro do estado atual (def.anims) e o desenha com os pés
+     ancorados no chão; o corpo inteiro ainda pode deslocar/girar (impacto, quedas, giros, pulos). */
   class Rig {
-    constructor(def, img) {
-      const r = def.rig;
-      this.def = def; this.img = img;
-      this.data = SC.PARTS && SC.PARTS[def.id];
-      this.nat = r.nat;
-      this.w = img.width; this.h = img.height;
-      this.drawH = r.height; this.S = r.height / img.height;
-      this.parts = {};
-      if (this.data) {
-        for (const n of ORDER) {
-          const im = SC.Loader.images[`part:${def.id}:${n}`];
-          if (im) this.parts[n] = Object.assign({ img: im }, this.data.parts[n]);
-        }
-        if (Object.keys(this.parts).length < 5) this.parts = null;
-      } else this.parts = null;
-      const D = this.data || { footX: (r.nat < 0 ? 1 - r.footX : r.footX) * this.w, groundY: this.h, bodyW: r.bodyW / this.S };
-      this.footX = D.footX; this.groundY = D.groundY;
-      this.bodyW = D.bodyW * this.S;                     // largura do tronco na arena (px)
-      this.widthPx = this.bodyW * 1.6;
-      if (this.parts) {
-        const P = this.parts;
-        for (const k of ['armF', 'armB', 'legF', 'legB']) {
-          const p = P[k];
-          p.rest = Math.atan2(p.tip[1] - p.pivot[1], p.tip[0] - p.pivot[0]);
-          p.len = Math.hypot(p.tip[0] - p.pivot[0], p.tip[1] - p.pivot[1]);
-        }
-        this.pelvis = [(P.legF.pivot[0] + P.legB.pivot[0]) / 2, (P.legF.pivot[1] + P.legB.pivot[1]) / 2];
-        this.legLen = (P.legF.len + P.legB.len) / 2;
-      }
-      this.layers = { img: null };
-      this.portraits = {};
-      this.sheets = {};
+    constructor(def, atlas) {
+      this.def = def; this.img = atlas;
+      this.data = SC.SPRITES[def.id];
+      this.fx = SC.Loader.images['fx:' + def.id] || null;
+      this.portraitImg = SC.Loader.images['portrait:' + def.id] || null;
+      this.S = 1 / this.data.store;                       // px do atlas -> px da arena
+      this.drawH = def.rig.height;
+      const idle = this.frame(this.anim('idle').f[0]);
+      this.bodyW = idle.w * this.S * 0.42;                // largura do tronco aproximada (caixas de colisão)
+      this.widthPx = idle.w * this.S;
+      this.layers = {}; this.portraits = {};
     }
-    // camadas coloridas (flash branco/vermelho, energia, sombra do chefe, pedra), por peça
+    frame(name) { return this.data.frames[name] || this.data.frames[Object.keys(this.data.frames)[0]]; }
+    has(name) { return !!(this.def.anims && this.def.anims[name]); }
+    anim(name) {
+      const A = this.def.anims || {};
+      return A[name] || (name[0] === 'c' && A[name.slice(1)]) || (name[0] === 'j' && A[name.slice(1)]) || A.idle;
+    }
     layer(name) {
-      if (this.layers[name] !== undefined) return this.layers[name];
-      const d = this.def;
-      const make = (src) => {
-        if (name === 'white') return tintCanvas(src, '#ffffff');
-        if (name === 'red') return tintCanvas(src, '#ff2a2a');
-        if (name === 'energy') return tintCanvas(src, d.colors.energy);
-        if (name === 'stone') return tintCanvas(src, 'rgba(120,120,130,0.85)', 'source-atop');
-        if (name === 'shadow') {
+      if (!this.layers[name]) {
+        const d = this.def, src = this.img;
+        if (name === 'white') this.layers.white = tintCanvas(src, '#ffffff');
+        else if (name === 'red') this.layers.red = tintCanvas(src, '#ff2a2a');
+        else if (name === 'energy') this.layers.energy = tintCanvas(src, d.colors.energy);
+        else if (name === 'stone') this.layers.stone = tintCanvas(src, 'rgba(120,120,130,0.85)', 'source-atop');
+        else if (name === 'shadow') {
           const c = tintCanvas(src, 'rgba(38,0,64,0.78)', 'source-atop');
           const x = c.getContext('2d'); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.22;
-          x.fillStyle = '#ff2bd6'; x.fillRect(0, 0, c.width, c.height * 0.3);
-          return c;
-        }
-        return src;
-      };
-      const L = { whole: make(this.img) };
-      if (this.parts) for (const n of ORDER) L[n] = make(this.parts[n].img);
-      this.layers[name] = L;
-      return L;
+          x.fillStyle = '#ff2bd6'; x.fillRect(0, 0, c.width, c.height);
+          this.layers.shadow = c;
+        } else return src;
+      }
+      return this.layers[name];
     }
-
-    // Retrato (cabeça/tronco) recortado da arte original, para HUD e menus
     portrait(size) {
       if (this.portraits[size]) return this.portraits[size];
-      const p = this.def.rig.portrait;
-      const side = p.s * this.h;
       const c = SC.makeCanvas(size, size), x = c.getContext('2d');
       x.imageSmoothingQuality = 'high';
-      const sx = p.x * this.w - side / 2, sy = p.y * this.h - side / 2;
-      if (this.nat < 0) { x.translate(size, 0); x.scale(-1, 1); }
-      x.drawImage(this.img, sx, sy, side, side, 0, 0, size, size);
+      if (this.portraitImg) x.drawImage(this.portraitImg, 0, 0, size, size);
       this.portraits[size] = c;
       return c;
     }
 
-    // ---- cinemática: matrizes de cada peça (espaço da arte, olhando para a direita) ----
-    solve(P) {
-      const parts = this.parts, out = {};
-      const cr = P.crouch || 0;
-      // pernas: giro no quadril (+ = pé vai para a frente) e "recolher" (sobe a peça para baixo do tronco)
-      const legs = {};
-      for (const k of ['legF', 'legB']) {
-        const p = parts[k];
-        const sw = (k === 'legF' ? (P.legF || 0) + cr * 0.62 : (P.legB || 0) - cr * 0.55);
-        const lift = ((k === 'legF' ? P.liftF : P.liftB) || 0) + cr * 1.1;
-        legs[k] = M.mul(M.tr(0, -lift * p.len * 0.2), M.about(p.pivot[0], p.pivot[1], -sw));
+    // ---- escolha do quadro conforme o estado do lutador ----
+    seq(an, t, s, a, r) {
+      const F = an.f, n = F.length, h = an.hit != null ? an.hit : n - 1;
+      if (t < s) return F[Math.min(h, Math.floor(t / Math.max(1, s) * (h + 1)))] || F[0];
+      if (t < s + a) {
+        if (an.rapid) return F[Math.floor((t - s) / 3) % n];
+        return F[h];
       }
-      // pelve desce para que o pé mais baixo encoste no chão
-      let drop = 0;
-      if (P.ground !== false) {
-        let low = -1e9;
-        for (const k of ['legF', 'legB']) low = Math.max(low, M.apply(legs[k], parts[k].tip[0], parts[k].tip[1])[1]);
-        drop = this.groundY - low;
-      }
-      const root = M.tr(0, drop);
-      for (const k of ['legF', 'legB']) out[k] = M.mul(root, legs[k]);
-      // tronco: inclina em torno da bacia; respiração = leve escala vertical a partir da bacia
-      const pv = this.pelvis, lean = (P.lean || 0) + cr * 0.22;
-      const torso = M.mul(root, M.mul(M.about(pv[0], pv[1], lean),
-        M.mul(M.tr(pv[0], pv[1]), M.mul(M.sc(1, 1 + (P.breath || 0)), M.tr(-pv[0], -pv[1])))));
-      out.torso = torso;
-      // braços: presos ao tronco; giro adicional (+ = para a frente/cima) e "mirar" (peso 0..1 até o ângulo alvo)
-      for (const k of ['armF', 'armB']) {
-        const p = parts[k], front = k === 'armF';
-        const add = (front ? P.aF : P.aB) || 0;
-        const w = (front ? P.arm : P.pB) || 0;
-        let aim = front ? P.fa : P.ba;
-        if (front && P.armY != null && P.armY < 0.25) aim = -1.2;
-        const th = w * wrap((aim || 0) - p.rest) - add;
-        let m = M.about(p.pivot[0], p.pivot[1], th);
-        const ext = front ? (P.eF || 0) : 0;
-        if (ext) {
-          const a = p.rest + th, d = ext * p.len * 0.42;
-          m = M.mul(M.tr(Math.cos(a) * d, Math.sin(a) * d), m);
-        }
-        out[k] = M.mul(torso, m);
-      }
-      return out;
+      const k = (t - s - a) / Math.max(1, r), after = F.slice(h + 1);
+      if (after.length) return after[Math.min(after.length - 1, Math.floor(k * after.length))];
+      return k < 0.55 || h === 0 ? F[h] : F[h - 1];
     }
-    // matriz do personagem no mundo (posição, giro do corpo inteiro, escala, lado)
+    loop(an, t, fps) { return an.f[Math.floor(t * (an.fps || fps) / 60) % an.f.length]; }
+    pick(f) {
+      const st = f.state, A = (n) => this.anim(n);
+      switch (st) {
+        case 'idle': case 'intro_idle': return this.loop(A('idle'), f.animT, 3);
+        case 'intro': return (this.has('intro') ? A('intro') : A('idle')).f[0];
+        case 'walk': case 'run': {
+          const an = st === 'run' && this.has('run') ? A('run') : A('walk'), n = an.f.length;
+          const i = Math.floor(Math.abs(f.walkPhase) / (Math.PI * 2) * n * (n > 2 ? 1 : 2)) % n;
+          return an.f[f.walkDir < 0 ? (n - 1 - i) : i];
+        }
+        case 'crouch': case 'crouchBlock': case 'jumpSquat': case 'land': return A('crouch').f[0];
+        case 'jump': case 'dodge': case 'backdash': { const an = A('jump'); return f.vy < 0 || st !== 'jump' ? an.f[0] : an.f[an.f.length - 1]; }
+        case 'block': return f.crouching ? A('crouch').f[0] : A('block').f[0];
+        case 'blockstun': return f.crouching ? A('crouch').f[0] : (this.has('blockstun') ? A('blockstun') : A('block')).f[0];
+        case 'attack': case 'special': {
+          const m = f.move; if (!m) return A('idle').f[0];
+          const key = m.special ? 'sp_' + m.key : m.grab ? 'grab' : m.name;
+          const an = this.has(key) ? A(key) : m.special ? A('HP') : A(key);
+          if (m.special && m.type === 'stomp') return f.grounded && f.stateTime > m.startup ? an.f[an.f.length - 1] : an.f[0];
+          if (m.special && m.type === 'rising') return an.f[Math.min(an.f.length - 1, f.stateTime >= m.startup ? an.f.length - 1 : 0)];
+          return this.seq(an, f.stateTime, m.startup, m.active, m.recovery);
+        }
+        case 'throw': { const an = A('grab'); return an.f[an.f.length - 1]; }
+        case 'hit': case 'grabbed': case 'dizzy': case 'airHit': return f.crouching && st === 'hit' ? A('crouch').f[0] : A('hit').f[0];
+        case 'knockdown': case 'defeat_ko': return this.has('knockdown') ? A('knockdown').f[0] : A('hit').f[0];
+        case 'getup': {
+          if (!this.has('getup')) return A('crouch').f[0];
+          const an = A('getup'); return an.f[Math.min(an.f.length - 1, Math.floor(f.stateTime / 26 * an.f.length))];
+        }
+        case 'victory': return this.loop(A('victory'), f.stateTime, 2);
+        case 'defeat_kneel': return (this.has('defeat') ? A('defeat') : A('crouch')).f[0];
+        case 'finisherPose': {
+          const P = f.forcedPose || {};
+          if (P.fr) return P.fr;
+          if (P.crouch > 0.5) return A('crouch').f[0];
+          if (P.arm > 0.5) { const an = A('HP'); return an.f[an.hit != null ? an.hit : an.f.length - 1]; }
+          return A('idle').f[0];
+        }
+        default: return A('idle').f[0];
+      }
+    }
+
     rootMatrix(x, y, facing, P) {
       let m = M.tr(x + (P.ox || 0) * facing, y + (P.oy || 0));
       if (P.rot) {
         const py = P.pivot === 'center' ? -this.drawH * 0.5 * (P.sy || 1) : 0;
         m = M.mul(m, M.about(0, py, P.rot * facing));
       }
-      m = M.mul(m, M.sc(facing * (P.sx || 1) * this.S, (P.sy || 1) * this.S));
-      return M.mul(m, M.tr(-this.footX, -this.groundY));
+      return M.mul(m, M.sc(facing * (P.sx || 1) * this.S, (P.sy || 1) * this.S));
     }
-    // posição no mundo da ponta de um membro (punho / pé) — usada pelas caixas de acerto
-    tip(x, y, facing, P, part) {
-      if (!this.parts) return [x + facing * this.bodyW, y - this.drawH * 0.6];
-      const m = M.mul(this.rootMatrix(x, y, facing, P), this.solve(P)[part]);
-      const t = this.parts[part].tip;
-      return M.apply(m, t[0], t[1]);
+    // ponta do golpe (punho/pé/lâmina) no mundo: pixel mais à frente do quadro de impacto
+    tip(x, y, facing, P) {
+      const fr = this.frame(P.fr);
+      return M.apply(this.rootMatrix(x, y, facing, P), fr.tip[0], fr.tip[1]);
     }
-    joint(x, y, facing, P, part) {
-      if (!this.parts) return [x, y - this.drawH * 0.6];
-      const m = M.mul(this.rootMatrix(x, y, facing, P), this.solve(P)[part]);
-      const t = this.parts[part].pivot;
-      return M.apply(m, t[0], t[1]);
-    }
-
-    // ---- desenho principal ----
-    draw(ctx, x, y, facing, P, layerName = 'img', alpha = 1, sheetFrame = null) {
+    draw(ctx, x, y, facing, P, layerName = 'img', alpha = 1) {
       const a = alpha * (P.alpha == null ? 1 : P.alpha);
       if (a <= 0.01) return;
+      const fr = this.frame(P.fr);
+      const R = this.rootMatrix(x, y, facing, P);
       ctx.save();
       ctx.globalAlpha = a;
-      const R = this.rootMatrix(x, y, facing, P);
       ctx.transform(R[0], R[1], R[2], R[3], R[4], R[5]);
-      if (sheetFrame) { this.drawSheet(ctx, sheetFrame); ctx.restore(); return; }
-      const L = layerName === 'img' ? null : this.layer(layerName);
-      if (!this.parts) {
-        const src = L ? L.whole : this.img;
-        if (this.nat < 0) { ctx.translate(this.w, 0); ctx.scale(-1, 1); }
-        ctx.drawImage(src, 0, 0);
-        ctx.restore(); return;
-      }
-      const S = this.solve(P);
-      for (const n of ORDER) {
-        const p = this.parts[n], m = S[n];
-        ctx.save();
-        ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-        ctx.drawImage(L ? L[n] : p.img, p.box[0], p.box[1]);
-        ctx.restore();
-      }
+      ctx.drawImage(layerName === 'img' ? this.img : this.layer(layerName), fr.x, fr.y, fr.w, fr.h, -fr.ax, -fr.h, fr.w, fr.h);
       ctx.restore();
     }
-
-    drawSheet(ctx, fr) {
-      // fr = {img, sx, sy, sw, sh, fx}: quadro desenhado com a base (pés) alinhada ao chão
-      const k = this.groundY / fr.sh;
-      ctx.drawImage(fr.img, fr.sx, fr.sy, fr.sw, fr.sh, this.footX - (fr.fx != null ? fr.fx : fr.sw / 2) * k, 0, fr.sw * k, this.groundY);
-    }
-    /* Spritesheets: def.sprites = { idle: { src, frames, fps, loop, fx }, walk: {...}, ... }
-       Uma tira horizontal por animação, quadros de mesma largura, pés na base do quadro.
-       Quando existir folha para a animação atual, ela é usada no lugar do rig articulado. */
-    sheetFrame(anim, t) {
-      const sp = this.def.sprites && this.def.sprites[anim];
-      if (!sp) return null;
-      const img = SC.Loader.images[`sheet:${this.def.id}:${anim}`];
-      if (!img) return null;
-      const n = sp.frames || 1, fw = img.width / n;
-      let i = Math.floor(t * (sp.fps || 12) / 60);
-      i = sp.loop === false ? Math.min(n - 1, i) : i % n;
-      return { img, sx: i * fw, sy: 0, sw: fw, sh: img.height, fx: sp.fx };
+    // efeitos desenhados da folha do personagem (bola de fogo, gelo, dragão, rochas...)
+    drawEffect(ctx, name, x, y, scale = 1, flip = 1, alpha = 1, rot = 0, anchor = 'center') {
+      const e = this.data.effects && this.data.effects[name];
+      if (!e || !this.fx) return false;
+      const k = this.S * scale, w = e.w * k, h = e.h * k;
+      ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip, 1);
+      ctx.drawImage(this.fx, e.x, e.y, e.w, e.h, -w / 2, anchor === 'bottom' ? -h : -h / 2, w, h);
+      ctx.restore();
+      return true;
     }
   }
-
   // ---------- poses ----------
   // Chaves (ângulos em radianos, lutador olhando para a direita):
   //  ox, oy, sx, sy, rot, pivot — corpo inteiro | lean — tronco (+ = para a frente) | breath — respiração
@@ -233,7 +180,7 @@
   //  legF/legB — giro das pernas no quadril (+ = para a frente) | liftF/liftB — recolher perna | crouch — agachar
   //  ground — manter o pé de apoio no chão | alpha — transparência
   const base = () => ({ ox: 0, oy: 0, sx: 1, sy: 1, rot: 0, pivot: 'feet', lean: 0, arm: 0, fa: 0, pB: 0, ba: 0, aF: 0, aB: 0, eF: 0,
-    armY: null, legF: 0, legB: 0, liftF: 0, liftB: 0, crouch: 0, breath: 0, alpha: 1, ground: true });
+    armY: null, legF: 0, legB: 0, liftF: 0, liftB: 0, crouch: 0, breath: 0, alpha: 1, ground: true, fr: null });
   const KEYS = ['ox', 'oy', 'sx', 'sy', 'rot', 'lean', 'arm', 'fa', 'pB', 'ba', 'aF', 'aB', 'eF', 'legF', 'legB', 'liftF', 'liftB', 'crouch', 'breath', 'alpha'];
 
   // guarda de luta (braços levantados à frente do rosto)
@@ -313,7 +260,7 @@
   }
 
   // Pose-alvo por estado do lutador
-  function targetPose(f) {
+  function bodyPose(f) {
     const p = base();
     const t = f.animT, st = f.state;
     const br = Math.sin(t * 0.075);
@@ -410,6 +357,24 @@
     return p;
   }
 
+  // pose final: transformação do corpo inteiro + quadro desenhado escolhido para o estado
+  const TILT = { hit: 0.3, blockstun: 0.2, dizzy: 0.5, grabbed: 0.3 };
+  function targetPose(f) {
+    const p = bodyPose(f), st = f.state;
+    // os quadros já mostram braços/pernas: dos parâmetros de membros só aproveitamos a inclinação do corpo
+    if (TILT[st]) p.rot += (p.lean || 0) * TILT[st];
+    if (st === 'idle' || st === 'intro_idle' || st === 'crouch') p.sy *= 1 + (p.breath || 0) * 0.8;
+    const rig = f.rig;
+    if (rig && rig.pick) {
+      if (!p.fr) p.fr = rig.pick(f);
+      // quadro de "caído no chão" desenhado: não precisa girar o corpo
+      const lyingFrame = rig.has('knockdown') && rig.anim('knockdown').lying;
+      if (lyingFrame && (st === 'knockdown' || st === 'defeat_ko')) { p.rot = 0; p.oy = 0; }
+      if (lyingFrame && st === 'getup') { p.rot = 0; p.oy = 0; }
+    }
+    return p;
+  }
+
   function lying(p, f, amt = 1) {
     p.rot = -Math.PI / 2 * amt; p.pivot = 'center'; p.ground = amt < 0.3;
     p.oy = (f.rig.drawH * 0.5 - f.rig.bodyW * 0.55) * amt;
@@ -451,7 +416,7 @@
   function blend(cur, tgt, rate) {
     for (const k of KEYS) cur[k] += (tgt[k] - cur[k]) * rate;
     if (Math.abs(tgt.rot - cur.rot) > 1.2) cur.rot = tgt.rot;    // giros completos não "voltam" interpolando
-    cur.pivot = tgt.pivot; cur.armY = tgt.armY; cur.ground = tgt.ground;
+    cur.pivot = tgt.pivot; cur.armY = tgt.armY; cur.ground = tgt.ground; cur.fr = tgt.fr;
   }
 
   // nome da animação (para spritesheets) a partir do estado
