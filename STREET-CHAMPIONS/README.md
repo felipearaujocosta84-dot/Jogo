@@ -222,13 +222,13 @@ O vídeo usa cenas de filmes de terceiros: serve para uso pessoal; para publicar
 
 ## Trilha sonora
 
-`assets/music/tema.mp3` (69 s, volume normalizado) toca nos menus e na seleção, em loop, sem reiniciar ao trocar de tela.
-Nas lutas toca a trilha de cada arena (ou o tema, em **Configurações → Música nas lutas**). As cutscenes têm trilhas de
-história, tensão, tristeza, chefe e final. A música enviada junto com o Cauã é o mesmo arquivo (mesmo conteúdo, byte a byte) que já é este tema. Sem esse arquivo, o jogo volta às músicas procedurais (`TRACKS` em `js/audio.js`).
+A trilha do jogo são 4 músicas em `assets/music/` (`musica1.mp3` a `musica4.mp3`, volume igualado em −14 LUFS). Elas tocam em
+sequência em todas as telas (menu, seleção, história e lutas): quando uma acaba, começa a próxima, e depois da quarta volta
+para a primeira. Trocar de tela não reinicia a música. A ordem fica em `SC.PLAYLIST` (`js/audio.js`); para pôr mais músicas,
+coloque o arquivo na pasta e acrescente o caminho na lista. Só a faixa atual e a próxima ficam carregadas na memória.
 
-## Áudio
-Fora o tema, os sons e músicas são sintetizados em tempo real: passos, berimbau, atabaque, trovão, portal, batida de coração, além dos golpes. Para usar arquivos reais, preencha
-`SC.AUDIO_FILES` em `js/audio.js` (ex.: `punch: 'assets/sounds/punch.mp3'`, `'music:city': 'assets/music/city.mp3'`).
+Fora as músicas, os sons são sintetizados em tempo real: passos, berimbau, atabaque, trovão, portal, batida de coração, além dos golpes. Para usar arquivos reais, preencha
+`SC.AUDIO_FILES` em `js/audio.js` (ex.: `punch: 'assets/sounds/punch.mp3'`).
 O narrador usa a voz do sistema (Speech Synthesis) quando disponível.
 
 ## Progresso salvo

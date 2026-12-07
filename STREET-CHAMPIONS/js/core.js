@@ -41,7 +41,7 @@ window.SC = window.SC || {};
       difficulty: 'normal', roundTime: 99, roundsToWin: 2,
       controlsOpacity: 0.6, controlsScale: 1, vibration: true,
       showHitboxes: false, quality: 'auto', announcer: true,
-      presentations: 'full', charVoices: true, menuVideo: true, effects: 'full', fightMusic: 'arena',
+      presentations: 'full', charVoices: true, menuVideo: true, effects: 'full',
     },
     progress: {
       story: {},            // { idPersonagem: { chapter, completed } }

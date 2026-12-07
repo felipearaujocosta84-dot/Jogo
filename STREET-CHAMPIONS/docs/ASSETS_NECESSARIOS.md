@@ -76,14 +76,14 @@ seriam bem-vindos:
 
 ## 5. Áudio
 
+A música já está completa: 4 músicas em sequência (`SC.PLAYLIST`, em `js/audio.js`). Faltam só sons e vozes:
+
 | Arquivo | Onde entra | Hoje |
 |---|---|---|
-| `assets/sounds/music_city.mp3` … `music_underground.mp3` | trilha de cada arena | trilha procedural por arena |
-| `music_story.mp3`, `music_tension.mp3`, `music_sad.mp3`, `music_boss.mp3`, `music_ending.mp3` | cutscenes, traição, chefe, final | trilhas procedurais |
 | `line:<lutador>` (uma fala por lutador) | apresentação e falas | voz do sistema (Android/Chrome) com o timbre do lutador |
 | Falas da campanha (dublagem, cerca de 260 falas) | cutscenes | voz do sistema + legenda |
 | Passos por tipo de chão (pedra, terra, metal, água) | passos na luta e nas cenas | um passo sintetizado |
 | Gritos de golpe por lutador (3 por lutador) | golpes e especiais | voz sintetizada por formantes |
 
-Os arquivos são registrados em `SC.AUDIO_FILES` (`js/audio.js`), por exemplo `'music:city': 'assets/sounds/music_city.mp3'`.
+Os arquivos são registrados em `SC.AUDIO_FILES` (`js/audio.js`), por exemplo `punch: 'assets/sounds/punch.mp3'`.
 Quando o arquivo existe, ele substitui o som procedural automaticamente.

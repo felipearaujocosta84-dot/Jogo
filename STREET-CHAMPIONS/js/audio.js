@@ -2,34 +2,15 @@
    vozes/gritos e narrador. Arquivos reais podem substituir qualquer som (ver SC.AUDIO_FILES). */
 'use strict';
 (function (SC) {
-  // Para usar arquivos próprios, preencha aqui. Ex.: punch: 'assets/sounds/punch.mp3', 'music:city': 'assets/music/city.mp3'
-  // Trilha do jogo: um único tema em loop em todas as telas (menu, seleção, história e lutas).
-  // Sem o arquivo, volta às músicas procedurais de TRACKS.
-  SC.AUDIO_FILES = { 'music:tema': 'assets/music/tema.mp3' };
-  const THEME = 'music:tema';
-
-  const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
-
-  // Trilhas: tempo, tonalidade (nota MIDI), escala, progressão de acordes (graus), estilo
-  const TRACKS = {
-    menu:        { bpm: 112, root: 45, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], lead: 'sawtooth', drums: 'rock', arp: [0, 2, 4, 7] },
-    select:      { bpm: 128, root: 47, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 6], lead: 'square', drums: 'four', arp: [0, 4, 2, 4] },
-    city:        { bpm: 138, root: 40, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4], lead: 'sawtooth', drums: 'rock', arp: [0, 2, 4, 2, 7, 4] },
-    temple:      { bpm: 120, root: 50, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], lead: 'triangle', drums: 'tribal', arp: [0, 2, 4, 6] },
-    castle:      { bpm: 132, root: 38, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 3, 4, 0], lead: 'square', drums: 'rock', arp: [0, 4, 7, 4] },
-    forest:      { bpm: 108, root: 52, scale: [0, 2, 4, 7, 9], prog: [0, 3, 1, 2], lead: 'triangle', drums: 'soft', arp: [0, 1, 2, 3, 4] },
-    underground: { bpm: 146, root: 36, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 0, 1, 6], lead: 'sawtooth', drums: 'four', arp: [0, 3, 1, 4] },
-    boss:        { bpm: 152, root: 37, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 0, 4], lead: 'sawtooth', drums: 'four', arp: [0, 2, 4, 6, 4, 2] },
-    story:       { bpm: 84,  root: 45, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], lead: 'triangle', drums: 'none', arp: [0, 2, 4] },
-    tension:     { bpm: 96,  root: 38, scale: [0, 1, 3, 5, 6, 8, 10], prog: [0, 1, 0, 1], lead: 'sawtooth', drums: 'tribal', arp: [0, 1, 0, 3] },
-    sad:         { bpm: 70,  root: 50, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 4], lead: 'triangle', drums: 'none', arp: [0, 2, 4, 2] },
-    ending:      { bpm: 100, root: 48, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 5, 3, 4], lead: 'triangle', drums: 'soft', arp: [0, 2, 4, 7, 4, 2] },
-    victory:     { bpm: 124, root: 48, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], lead: 'square', drums: 'four', arp: [0, 2, 4, 7] },
-  };
+  // Para usar arquivos próprios, preencha aqui. Ex.: punch: 'assets/sounds/punch.mp3'
+  SC.AUDIO_FILES = {};
+  // Trilha do jogo: estas músicas tocam em sequência em todas as telas (menu, seleção, história e lutas).
+  // Quando uma acaba, começa a próxima; depois da última, volta para a primeira.
+  SC.PLAYLIST = ['assets/music/musica1.mp3', 'assets/music/musica2.mp3', 'assets/music/musica3.mp3', 'assets/music/musica4.mp3'];
 
   const A = SC.Audio = {
     ctx: null, master: null, musicBus: null, sfxBus: null, voiceBus: null,
-    buffers: {}, noiseBuf: null, track: null, step: 0, nextTime: 0, timer: null, musicName: null,
+    buffers: {}, noiseBuf: null, wantMusic: false, plIdx: 0, plBufs: {}, plSrc: null, plToken: 0,
     unlocked: false,
 
     init() {
@@ -56,6 +37,7 @@
       this.init();
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
       this.unlocked = true;
+      if (this.wantMusic && !this.plSrc) this.startPlaylist();
     },
     applyVolumes() {
       if (!this.ctx) return;
@@ -73,8 +55,6 @@
           const res = await fetch(url);
           const arr = await res.arrayBuffer();
           this.buffers[name] = await this.ctx.decodeAudioData(arr);
-          // o tema terminou de carregar com a música procedural já tocando: troca por ele
-          if (name === THEME && this.musicName && !this.fileMusic) { const n = this.musicName; this.stopMusic(); this.playMusic(n); }
         } catch (e) { console.warn('Áudio não carregado:', url); }
       }
     },
@@ -237,102 +217,44 @@
       } catch (e) { /* sem voz disponível */ }
     },
 
-    // ---------- música procedural ----------
-    // O tema em mp3 toca nos menus. Nas lutas, cada arena tem a sua trilha (ou o tema, se escolhido nas
-    // configurações); cutscenes usam a trilha da história e os chefes a trilha de chefe.
-    useTheme(name) {
-      if (['menu', 'select', 'title'].includes(name)) return true;
-      if (['story', 'boss', 'tension', 'sad', 'victory', 'ending'].includes(name)) return false;
-      return (SC.Save.settings.fightMusic || 'arena') === 'tema';
-    },
-    playMusic(name) {
-      if (this.buffers[THEME] && this.ctx && this.useTheme(name)) {
-        // tema único: troca de tela não reinicia a música
-        if (this.fileMusic && this.fileKey === THEME) { this.musicName = name; return; }
-        this.stopMusic(); this.musicName = name;
-        const s = this.ctx.createBufferSource(); s.buffer = this.buffers[THEME]; s.loop = true;
-        const g = this.ctx.createGain(); g.gain.setValueAtTime(0, this.ctx.currentTime); g.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.8);
-        s.connect(g); g.connect(this.musicBus); s.start(); this.fileMusic = s; this.fileKey = THEME; return;
-      }
-      if (this.musicName === name && (this.fileKey !== THEME || !this.fileMusic)) return;
-      this.stopMusic();
-      this.musicName = name;
-      if (!this.ctx) return;
-      if (this.buffers['music:' + name]) {
-        const s = this.ctx.createBufferSource(); s.buffer = this.buffers['music:' + name]; s.loop = true;
-        s.connect(this.musicBus); s.start(); this.fileMusic = s; return;
-      }
-      this.track = TRACKS[name] || TRACKS.menu;
-      this.step = 0; this.nextTime = this.ctx.currentTime + 0.1;
-      this.timer = setInterval(() => this.schedule(), 30);
+    // ---------- música: lista de faixas em sequência ----------
+    // Todas as telas pedem música pelo nome (menu, luta, história...), mas a lista toca direto, sem
+    // reiniciar ao trocar de tela. Só a faixa atual e a próxima ficam decodificadas na memória.
+    playMusic() {
+      this.wantMusic = true;
+      if (this.ctx && !this.plSrc) this.startPlaylist();
     },
     stopMusic() {
-      if (this.timer) clearInterval(this.timer);
-      this.timer = null; this.track = null; this.musicName = null;
-      if (this.fileMusic) { try { this.fileMusic.stop(); } catch (e) { /* */ } this.fileMusic = null; this.fileKey = null; }
+      this.wantMusic = false; this.plToken++;
+      if (this.plSrc) { try { this.plSrc.stop(); } catch (e) { /* */ } this.plSrc = null; }
     },
-    schedule() {
-      if (!this.track || !this.ctx || this.ctx.state !== 'running') return;
-      const tr = this.track, sixteenth = 60 / tr.bpm / 4;
-      while (this.nextTime < this.ctx.currentTime + 0.15) {
-        this.playStep(tr, this.step, this.nextTime, sixteenth);
-        this.nextTime += sixteenth; this.step++;
+    loadTrack(i) {
+      const url = SC.PLAYLIST[i];
+      if (!this.plBufs[url]) {
+        this.plBufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((arr) => new Promise((ok, no) => this.ctx.decodeAudioData(arr, ok, no)))
+          .catch(() => { console.warn('Música não carregada:', url); return null; });
       }
+      return this.plBufs[url];
     },
-    deg(tr, d) { const n = tr.scale.length; const o = Math.floor(d / n); return tr.root + tr.scale[((d % n) + n) % n] + o * 12; },
-    tone(type, freq, t, dur, vol, cutoff) {
-      const c = this.ctx, o = c.createOscillator(), g = c.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      if (cutoff) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; o.connect(f); f.connect(g); }
-      else o.connect(g);
-      g.connect(this.musicBus); o.start(t); o.stop(t + dur + 0.02);
-    },
-    drum(kind, t) {
-      const c = this.ctx;
-      if (kind === 'k') {
-        const o = c.createOscillator(), g = c.createGain();
-        o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-        g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-        o.connect(g); g.connect(this.musicBus); o.start(t); o.stop(t + 0.2);
-      } else {
-        const s = c.createBufferSource(); s.buffer = this.noiseBuf;
-        const f = c.createBiquadFilter(); f.type = kind === 'h' ? 'highpass' : 'bandpass';
-        f.frequency.value = kind === 'h' ? 7000 : kind === 't' ? 300 : 1800;
-        const g = c.createGain(); const d = kind === 'h' ? 0.04 : 0.14; const v = kind === 'h' ? 0.18 : 0.45;
-        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-        s.connect(f); f.connect(g); g.connect(this.musicBus); s.start(t, Math.random()); s.stop(t + d + 0.02);
-      }
-    },
-    playStep(tr, step, t, s16) {
-      const bar = Math.floor(step / 16), pos = step % 16;
-      const chord = tr.prog[bar % tr.prog.length];
-      const phrase = Math.floor(bar / tr.prog.length) % 4;
-      // baixo
-      if (pos % 4 === 0 || (tr.drums === 'rock' && pos % 4 === 3 && pos > 8)) {
-        this.tone('sawtooth', NOTE(this.deg(tr, chord) - 12), t, s16 * 3, 0.16, 500);
-      }
-      // pad
-      if (pos === 0) [0, 2, 4].forEach((i) => this.tone('triangle', NOTE(this.deg(tr, chord + i)), t, s16 * 15, 0.035));
-      // arpejo / melodia
-      if (pos % 2 === 0 && phrase !== 3) {
-        const a = tr.arp[(pos / 2 + bar) % tr.arp.length];
-        this.tone(tr.lead, NOTE(this.deg(tr, chord + a) + 12), t, s16 * 1.6, tr.lead === 'triangle' ? 0.09 : 0.05, 2600);
-      }
-      if (phrase >= 2 && (pos === 0 || pos === 6 || pos === 10)) {
-        const m = [4, 6, 7, 9][(bar + pos) % 4];
-        this.tone('square', NOTE(this.deg(tr, chord + m) + 12), t, s16 * 3, 0.04, 3000);
-      }
-      // bateria
-      const d = tr.drums;
-      if (d === 'none') return;
-      if (d === 'soft') { if (pos === 0 || pos === 10) this.drum('k', t); if (pos % 4 === 2) this.drum('h', t); return; }
-      if (d === 'tribal') { if (pos % 4 === 0) this.drum('k', t); if (pos === 6 || pos === 14 || pos === 11) this.drum('t', t); if (pos % 2 === 1) this.drum('h', t); return; }
-      if (d === 'four') { if (pos % 4 === 0) this.drum('k', t); if (pos === 4 || pos === 12) this.drum('s', t); if (pos % 2 === 0) this.drum('h', t); return; }
-      if (pos === 0 || pos === 7 || pos === 10) this.drum('k', t);
-      if (pos === 4 || pos === 12) this.drum('s', t);
-      if (pos % 2 === 0) this.drum('h', t);
+    startPlaylist(tries = 0) {
+      const n = SC.PLAYLIST.length; if (!n || !this.ctx || tries >= n) return;
+      const token = ++this.plToken, i = this.plIdx % n, first = !this.plStarted;
+      this.plSrc = 'loading';
+      this.loadTrack(i).then((buf) => {
+        if (token !== this.plToken) return;
+        if (!buf) { this.plIdx = i + 1; this.startPlaylist(tries + 1); return; }
+        // libera as faixas que não são a atual nem a próxima
+        const keep = [SC.PLAYLIST[i], SC.PLAYLIST[(i + 1) % n]];
+        for (const u of Object.keys(this.plBufs)) if (!keep.includes(u)) delete this.plBufs[u];
+        const c = this.ctx, s = c.createBufferSource(), g = c.createGain();
+        s.buffer = buf;
+        g.gain.setValueAtTime(first ? 0 : 1, c.currentTime);
+        if (first) g.gain.linearRampToValueAtTime(1, c.currentTime + 0.8);
+        s.connect(g); g.connect(this.musicBus);
+        s.onended = () => { if (token !== this.plToken) return; this.plSrc = null; this.plIdx = i + 1; if (this.wantMusic) this.startPlaylist(); };
+        s.start(); this.plSrc = s; this.plStarted = true;
+        this.loadTrack((i + 1) % n); // já prepara a próxima
+      });
     },
   };
 })(window.SC);
