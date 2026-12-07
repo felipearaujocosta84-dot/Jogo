@@ -96,14 +96,20 @@
       // soco de câmera e escurecimento da arena enquanto um especial é preparado (destaque do golpe)
       this.camKick = (this.camKick || 0) * 0.86;
       const sp = this.fighters.some((f) => f.state === 'special' && f.move && f.stateTime < f.move.startup + 4);
-      this.dim = (this.dim || 0) + ((sp && SC.Light.level() > 0 ? 0.38 : 0) - (this.dim || 0)) * 0.18;
+      const sup = this.fighters.find((f) => f.state === 'super' && f.superPh < 4);
+      this.superFx = sup || null;
+      this.dim = (this.dim || 0) + ((sup ? 0.62 : sp && SC.Light.level() > 0 ? 0.38 : 0) - (this.dim || 0)) * 0.18;
+      // botão SUPER pulsando quando a energia do jogador 1 está cheia
+      const hp1 = this.fighters.find((f) => f.isHuman);
+      const ready = !!hp1 && (hp1.energy >= 100 || this.infiniteEnergy);
+      if (this.frame % 6 === 0) { const el = document.getElementById('superBtn'); if (el && el.classList.contains('ready') !== ready) el.classList.toggle('ready', ready); }
       for (const f of this.fighters) if (f.ai) {
         if (this.training && f.side === 1 && this.dummy !== 'cpu') this.dummyInput(f); else f.ai.update(this);
       }
       // pausa pelo botão do controle
       for (const f of this.fighters) if (f.isHuman && f.input.pressed.pause && this.phase !== 'presentation') { SC.Menus.pause(); return; }
 
-      for (const f of this.fighters) f.recordInput();   // buffer de entrada também durante o congelamento do impacto
+      for (const f of this.fighters) f.recordInput(this.hitstop > 0);   // buffer de entrada também durante o congelamento do impacto
       if (this.hitstop > 0) { this.hitstop--; this.fx.update(); this.updateCamera(); return; }
       if (this.slow > 1) { this.slowAcc++; if (this.slowAcc % this.slow) { this.fx.update(); this.updateCamera(); return; } }
       this.phaseT++;
@@ -140,7 +146,9 @@
           break;
         }
         case 'fight': case 'ko': case 'finish':
-          for (const f of this.fighters) f.update(this);
+          // super golpe: o rival fica congelado enquanto a energia é concentrada
+          if (this.superFreeze > 0) this.superFreeze--;
+          for (const f of this.fighters) if (!(this.superFreeze > 0 && this.superOwner && f !== this.superOwner)) f.update(this);
           SC.Combat.resolve(this);
           this.clampFighters();
           if (this.phase === 'fight') this.updateFight();
@@ -165,6 +173,7 @@
           if (this.phase === 'matchEnd' && this.phaseT === 210) this.finishMatch();
           break;
       }
+      if (this.ghosts) this.ghosts = this.ghosts.filter((g) => ++g.t < g.life);
       // combos
       for (let i = 0; i < 2; i++) { const c = this.combo[i]; if (c && --c.t <= 0) this.combo[i] = null; }
       if (this.training) this.trainingTick();
@@ -317,6 +326,7 @@
       if (this.director && this.director.target) {
         const t = this.director.target; tx = t.x; tz = t.z; ty = t.y; rate = t.snap ? 0.2 : 0.06;
       } else if (this.phase === 'ko' && this.koVictim) { tz = 1.08; }
+      else if (this.superFx && this.superFx.superPh !== 1) { tz = Math.max(tz, 1.16); ty = SC.GROUND - 290 / tz; }
       const halfW = SC.W / 2 / c.zoom;
       if (!this.director) tx = SC.clamp(tx, halfW, SC.STAGE_W - halfW);
       c.x += (tx - c.x) * rate; c.zoom += (tz - c.zoom) * rate * 0.8; c.y += (ty - c.y) * rate;
@@ -358,6 +368,7 @@
       L.beginFrame();
       L.cur = { lt: L.of(this.stage), lvl, lights, flash: this.stage.flashT > 0 ? this.stage.flashT / 30 : 0 };
       if (this.dim > 0.01) { ctx.fillStyle = `rgba(0,0,0,${this.dim})`; ctx.fillRect(c.x - SC.W / c.zoom, c.y - SC.H / c.zoom, SC.W * 2 / c.zoom, SC.H * 2 / c.zoom); }
+      if (this.superFx && this.dim > 0.05) SC.drawSuperLines(ctx, this.superFx, c, this.frame, this.dim / 0.62);
       if (this.pres && this.pres.bd) { ctx.save(); const rs = SC.Game.renderScale; ctx.setTransform(rs, 0, 0, rs, 0, 0); this.pres.drawBackdrop(ctx); ctx.restore(); }
       const [a, b] = this.fighters;
       // reflexo dos lutadores no chão molhado/polido
@@ -370,6 +381,12 @@
       }
       const order = (b.state === 'attack' || b.state === 'special' || b.state === 'throw') ? [a, b] : [b, a];
       const showBoxes = SC.Save.settings.showHitboxes || (this.training && this.showBoxes);
+      // imagens que ficam para trás no passo instantâneo (somem em poucos quadros)
+      if (this.ghosts) for (const g of this.ghosts) {
+        const k = 1 - g.t / g.life;
+        g.rig.draw(ctx, g.x, g.y, g.facing, g.pose, 'energy', 0.55 * k);
+        g.rig.draw(ctx, g.x, g.y, g.facing, g.pose, 'img', 0.35 * k * k);
+      }
       for (const f of order) f.draw(ctx, showBoxes);
       L.cur = null;
       L.drawGlows(ctx, lights, lvl);

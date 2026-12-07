@@ -112,6 +112,14 @@
         case 'jump': case 'dodge': case 'backdash': {
           if (st !== 'jump' && this.has('dodge')) return A('dodge').f[0];   // pose de esquiva desenhada
           const an = A('jump'); return f.vy < 0 || st !== 'jump' ? an.f[0] : an.f[an.f.length - 1]; }
+        case 'airDash': return A('jump').f[0];
+        case 'charge': return (this.has('charge') ? A('charge') : A('block')).f[0];
+        case 'vanish': return A('idle').f[0];
+        case 'super': {
+          // quadro de impacto do golpe desenhado da vez (soco, chute, voadora...) — nada é esticado
+          const an = this.has(f.rushAnim) ? A(f.rushAnim) : A('HP');
+          return f.rushHold ? an.f[0] : an.f[an.hit != null ? an.hit : an.f.length - 1];
+        }
         case 'block': return f.crouching ? A('crouch').f[0] : A('block').f[0];
         case 'blockstun': return f.crouching ? A('crouch').f[0] : (this.has('blockstun') ? A('blockstun') : A('block')).f[0];
         case 'attack': case 'special': {
@@ -372,6 +380,14 @@
         p.rot = -k * TAU * f.dodgeDir; p.pivot = 'center'; p.sx = p.sy = 1 - 0.22 * sn; p.ground = sn < 0.2;
         p.crouch = 0.8 * sn; p.liftF = sn; p.liftB = sn; p.aF = 1.2 * sn; p.aB = 1.2 * sn; p.alpha = 0.8; break;
       }
+      case 'airDash': p.ground = false; p.lean = 0.32; p.legF = 0.6; p.liftF = 0.8; p.legB = -0.3; p.liftB = 0.4; p.aF = -0.4; p.aB = -0.6; break;
+      case 'charge': {
+        // força para baixo, corpo tremendo com a energia
+        guard(p, 0.6); p.crouch = 0.22; p.lean = -0.04; p.ox = Math.sin(t * 2.1) * 1.6; p.oy = Math.cos(t * 1.7) * 0.8;
+        p.aF = -0.25; p.aB = -0.25; p.legF = 0.28; p.legB = -0.28; break;
+      }
+      case 'vanish': guard(p); break;
+      case 'super': if (f.rushPose) attackPose(p, f.rushPose, f.rushHold ? 0.3 : 1, f, 0); else guard(p); if (f.y < SC.GROUND - 1) p.ground = false; break;
       case 'backdash': {
         const k = SC.clamp(f.stateTime / 16, 0, 1), sn = Math.sin(k * Math.PI);
         p.lean = -0.25; p.ground = false; p.oy = -sn * 26; p.legF = 0.5 * sn; p.liftF = 0.6 * sn; p.legB = 0.2 * sn; p.liftB = 0.4 * sn;

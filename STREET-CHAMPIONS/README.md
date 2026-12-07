@@ -130,12 +130,32 @@ Akuma, Golem e Rosa só têm o olho brilhando. Se algum desses arquivos faltar, 
   nesses campos, ex.: `enterF: { f: ['entra0', 'entra1', 'entra2', ...], fps: 12 }`.
 
 ## Controles
-- **Touch:** direcional à esquerda (◀ ▶, ▲ pulo, ▼ agachar, diagonais deslizando o dedo); à direita SOCO, SOCO FORTE, CHUTE, CHUTE FORTE, DEFESA, AGARRAR, ESPECIAL. Multitoque, dá para deslizar entre botões.
-- **Teclado J1:** WASD mover · J soco · U soco forte · K chute · I chute forte · L/Espaço defesa · O especial · H agarrar · Esc pausa.
-- **Teclado J2 (Versus local):** setas · Numpad 1/4/2/5 golpes · 3 defesa · 6 especial · 0 agarrar.
-- **Gamepad:** padrão (X/Y socos, A/B chutes, LB defesa, RB especial, gatilho agarrar).
+- **Touch:** direcional à esquerda (◀ ▶, ▲ pulo, ▼ agachar, diagonais deslizando o dedo); à direita SOCO, SOCO FORTE, CHUTE, CHUTE FORTE, DEFESA, AGARRAR, ESPECIAL e SUPER (acende dourado com a energia cheia). Multitoque, dá para deslizar entre botões.
+- **Teclado J1:** WASD mover · J soco · U soco forte · K chute · I chute forte · L/Espaço defesa · O especial · H agarrar · Y super · Esc pausa.
+- **Teclado J2 (Versus local):** setas · Numpad 1/4/2/5 golpes · 3 defesa · 6 especial · 0 agarrar · 7 super.
+- **Gamepad:** padrão (X/Y socos, A/B chutes, LB defesa, RB especial, RT agarrar, LT super).
 - Mecânicas: combos encadeados, cancelamento em especial, uppercut lançador + golpes aéreos (juggle), contra-ataque,
   defesa alta/baixa, esquiva (DEFESA + direção), recuo rápido (◀◀), corrida (▶▶), agarrão com escape, atordoamento, empurrão na parede.
+
+### Luta no estilo anime (combos longos)
+Inspirado no ritmo dos jogos de luta de anime: combos longos, perseguição no ar e golpes que atravessam a tela.
+
+| Movimento | Como fazer | O que acontece |
+|---|---|---|
+| Sequência encadeada | Soco → Chute → Soco forte → Chute forte / ▼ Soco forte | cada golpe que acerta pode ser cancelado num mais forte (até 7 seguidos); dentro do combo o rival recua menos e o corpo acompanha |
+| Super pulo | ▲ logo depois do uppercut (▼ + Soco forte) acertar | salta até a altura do rival lançado, já de frente |
+| Combo aéreo | no ar: Soco → Chute → Soco forte → Chute forte | os dois ficam suspensos a cada golpe; até 5 golpes no ar |
+| Cravada no chão | Chute forte no fim do combo aéreo | o rival desce com força, quica no chão e o combo continua |
+| Quique na parede | golpes que lançam com força perto da parede | o rival bate na parede e volta (uma vez por combo) |
+| Queda arrastando | qualquer queda com velocidade | o corpo escorrega pelo chão levantando poeira |
+| Passo instantâneo | DEFESA + ▶ (15 de energia; no meio do combo, 25) | some e reaparece nas costas do rival, deixando a imagem para trás; no meio do combo o rival fica suspenso para continuar |
+| Dash aéreo | no ar: ▶ ▶ ou ◀ ◀ | avanço reto no ar com rastro (uma vez por pulo) |
+| Carregar energia | segure DEFESA + ESPECIAL | aura de chamas na cor do lutador, pedrinhas subindo, chão tremendo; enche a energia em ~3 s (fica vulnerável) |
+| Super golpe | SUPER com a energia cheia | a arena escurece com raios de energia, o rival congela, o lutador avança e, se acertar, faz uma rajada de ~20 golpes aparecendo em volta do rival, terminando num golpe que explode e lança longe (~280 de dano; pode ser defendido no avanço) |
+
+Os nomes dos supers ficam em `SUPER_NAMES` (`js/combat.js`). Todos os golpes da rajada usam os quadros desenhados de cada
+lutador (soco, chute, uppercut, voadora, rasteira), sem esticar nada. A IA também usa tudo isso: lançador + super pulo +
+combo aéreo, passo instantâneo no meio do combo, carrega energia quando está longe e solta o super quando o rival está ao alcance.
 
 ## Sobre as animações (leia)
 As 4 imagens enviadas são **folhas de poses**: cada uma tem de 12 a 24 poses soltas de cada personagem, não sequências

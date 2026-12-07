@@ -1,9 +1,9 @@
 /* STREET CHAMPIONS — controles: teclado (1 ou 2 jogadores), gamepad e touchscreen multitoque para Android.
    Cada jogador recebe { held, pressed, released } com os botões:
-   left right up down lp lk hp hk block special grab pause */
+   left right up down lp lk hp hk block special grab super pause */
 'use strict';
 (function (SC) {
-  const BTN = ['left', 'right', 'up', 'down', 'lp', 'lk', 'hp', 'hk', 'block', 'special', 'grab', 'pause'];
+  const BTN = ['left', 'right', 'up', 'down', 'lp', 'lk', 'hp', 'hk', 'block', 'special', 'grab', 'super', 'pause'];
   const blank = () => {
     const o = { held: {}, pressed: {}, released: {} };
     for (const b of BTN) { o.held[b] = false; o.pressed[b] = false; o.released[b] = false; }
@@ -12,13 +12,13 @@
 
   const KEYS_P1 = {
     KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
-    KeyJ: 'lp', KeyK: 'lk', KeyU: 'hp', KeyI: 'hk', KeyL: 'block', KeyO: 'special', KeyH: 'grab', Space: 'block',
+    KeyJ: 'lp', KeyK: 'lk', KeyU: 'hp', KeyI: 'hk', KeyL: 'block', KeyO: 'special', KeyH: 'grab', KeyY: 'super', Space: 'block',
     Escape: 'pause', KeyP: 'pause',
   };
   const KEYS_P2 = {
     ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
-    Numpad1: 'lp', Numpad2: 'lk', Numpad4: 'hp', Numpad5: 'hk', Numpad3: 'block', Numpad6: 'special', Numpad0: 'grab',
-    Comma: 'lp', Period: 'lk', KeyM: 'hp', Slash: 'hk', ShiftRight: 'block', Semicolon: 'special', KeyN: 'grab',
+    Numpad1: 'lp', Numpad2: 'lk', Numpad4: 'hp', Numpad5: 'hk', Numpad3: 'block', Numpad6: 'special', Numpad0: 'grab', Numpad7: 'super',
+    Comma: 'lp', Period: 'lk', KeyM: 'hp', Slash: 'hk', ShiftRight: 'block', Semicolon: 'special', KeyN: 'grab', Quote: 'super',
   };
 
   const Input = SC.Input = {
@@ -57,7 +57,7 @@
           const b = (n) => p.buttons[n] && p.buttons[n].pressed;
           const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
           r.left = b(14) || ax < -0.45; r.right = b(15) || ax > 0.45; r.up = b(12) || ay < -0.55; r.down = b(13) || ay > 0.55;
-          r.lp = b(2); r.lk = b(0); r.hp = b(3); r.hk = b(1); r.block = b(4); r.special = b(5); r.grab = b(7) || b(6); r.pause = b(9);
+          r.lp = b(2); r.lk = b(0); r.hp = b(3); r.hk = b(1); r.block = b(4); r.special = b(5); r.grab = b(7); r.super = b(6); r.pause = b(9);
         }
         this.raw.pad[i] = r;
       }
@@ -99,6 +99,7 @@
           <div class="tb block" data-b="block">DEFESA</div>
           <div class="tb grab" data-b="grab">AGARRAR</div>
           <div class="tb special" data-b="special">ESPECIAL</div>
+          <div class="tb super" data-b="super" id="superBtn">SUPER</div>
         </div>
         <div class="tb finish hidden" id="finishBtn" data-b="special">FINALIZAR!</div>`;
       const dpad = root.querySelector('#dpad');
@@ -136,7 +137,7 @@
         const held = {};
         for (const p of ptr.values()) if (p.type === 'btn' && p.el) held[p.el.dataset.b] = true;
         root.querySelectorAll('.tb').forEach((el) => el.classList.toggle('pressed', !!held[el.dataset.b] && [...ptr.values()].some((p) => p.el === el)));
-        for (const b of ['lp', 'lk', 'hp', 'hk', 'block', 'special', 'grab']) this.raw.touch[b] = !!held[b];
+        for (const b of ['lp', 'lk', 'hp', 'hk', 'block', 'special', 'grab', 'super']) this.raw.touch[b] = !!held[b];
       };
       const down = (e) => {
         e.preventDefault();

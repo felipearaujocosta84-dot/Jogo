@@ -103,6 +103,10 @@
       this.spawn({ type: 'ellipseRing', x, y, life: 22, size: 20, grow: 14 * size, color, width: 6 });
       this.dust(x, y, 12);
     }
+    // bolha de impacto: esfera branca translúcida que se expande no ponto do golpe forte
+    bubble(x, y, size = 1) {
+      this.spawn({ type: 'bubble', x, y, life: 13, size: 26 * size, grow: 5.5 * size, color: '#ffffff', alpha: 0.9 });
+    }
     lightning(x1, y1, x2, y2, color = '#bfe6ff', life = 12, width = 5) {
       const pts = []; const segs = 12;
       for (let i = 0; i <= segs; i++) {
@@ -165,6 +169,13 @@
             case 'ellipseRing':
               ctx.strokeStyle = p.color; ctx.lineWidth = p.width * k + 0.5;
               ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size, p.size * 0.22, 0, 0, TAU); ctx.stroke(); break;
+            case 'bubble': {
+              const r = p.size;
+              ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+              ctx.strokeStyle = p.color; ctx.lineWidth = 2 + 5 * k; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.stroke();
+              ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.35, r * 0.45, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+              break;
+            }
             case 'hex':
               ctx.strokeStyle = p.color; ctx.lineWidth = 3; ctx.beginPath();
               for (let j = 0; j <= 6; j++) { const a = j / 6 * TAU + Math.PI / 6; const r = p.size * (1.1 - k * 0.1); ctx.lineTo(p.x + Math.cos(a) * r * 0.6, p.y + Math.sin(a) * r); }
@@ -217,4 +228,25 @@
   }
   SC.drawStar = drawStar;
   SC.Effects = Effects;
+})(window.SC);
+
+/* linhas de energia do super golpe: raios saindo do lutador sobre a arena escurecida */
+(function (SC) {
+  SC.drawSuperLines = (ctx, f, cam, frame, k) => {
+    const cx = f.x, cy = f.y - f.H * 0.55, col = f.def.colors.energy, low = SC.Light && SC.Light.level() === 0;
+    const N = low ? 22 : 44, seed = Math.floor(frame / 2);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < N; i++) {
+      const h = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453, r = h - Math.floor(h);
+      const a = (i / N) * Math.PI * 2 + r * 0.25, r0 = 140 + r * 120, r1 = 1500, w = 0.012 + r * 0.02;
+      ctx.globalAlpha = (0.12 + r * 0.22) * k;
+      ctx.fillStyle = i % 3 ? col : '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a - w) * r1, cy + Math.sin(a - w) * r1);
+      ctx.lineTo(cx + Math.cos(a + w) * r1, cy + Math.sin(a + w) * r1);
+      ctx.fill();
+    }
+    ctx.restore(); void cam;
+  };
 })(window.SC);

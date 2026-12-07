@@ -296,7 +296,7 @@
   const GRAV = 0.82;
   const SOFT = new Set(['idle', 'walk', 'run', 'crouch', 'block', 'crouchBlock', 'land', 'getup', 'victory', 'defeat_kneel', 'intro_idle', 'jump']);
   const XF = 6;
-  const AIR_STATES = ['jump', 'airHit'];
+  const AIR_STATES = ['jump', 'airHit', 'airDash'];
 
   class Fighter {
     constructor(def, side, opts = {}) {
@@ -339,11 +339,12 @@
       this.walkPhase = 0; this.walkDir = 0; this.history = []; this.trail = 0; this.forcedPose = null;
       this.flash = 0; this.flashLayer = 'white'; this.lastTap = { left: -99, right: -99 }; this.frame = 0;
       this.grabPressedAt = -99; this.chainCount = 0; this.hidden = false; this.koed = false; this.offstage = false; this.beat = null; this.cinePose = null;
+      this.chaseT = 0; this.floatT = 0; this.slideV = 0; this.superJ = false; this.bounced = this.wallBounced = this.spiked = false;
     }
     get grounded() { return this.y >= SC.GROUND - 0.5; }
     get H() { return this.def.rig.bodyH; }
     get bw() { return this.def.rig.bodyW; }   // largura do corpo (caixas de colisão e empurrão)
-    setState(s) { this.state = s; this.stateTime = 0; if (s !== 'attack' && s !== 'special') { this.move = null; this.chainCount = 0; } }
+    setState(s) { this.state = s; this.stateTime = 0; if (s !== 'attack' && s !== 'special') { this.move = null; this.chainCount = 0; } if (s !== 'super') this.flameAura = 0; }
 
     // ---- caixas ----
     hurtbox() {
@@ -366,11 +367,18 @@
       if (Math.abs(opp.x - this.x) > 6) this.facing = opp.x > this.x ? 1 : -1;
     }
     // entrada com buffer: um toque vale por alguns quadros (o golpe sai assim que o lutador puder agir)
-    recordInput() {
-      this.inFrame = (this.inFrame || 0) + 1;
+    // frozen: congelamento do impacto (hitstop) — o tempo do buffer não corre, então o toque não se perde
+    recordInput(frozen) {
+      if (!frozen) this.inFrame = (this.inFrame || 0) + 1;
       const I = this.input;
-      for (const b of ['hp', 'hk', 'lp', 'lk', 'special', 'grab']) if (I.pressed[b]) { this.buf = { b, at: this.inFrame }; break; }
+      for (const b of ['super', 'hp', 'hk', 'lp', 'lk', 'special', 'grab']) if (I.pressed[b]) { this.buf = { b, at: this.inFrame, down: !!I.held.down, up: !!I.held.up }; break; }      if (I.held.up) this.upAt = this.inFrame;
+      if (this.facing > 0 ? I.pressed.right : I.pressed.left) this.fwdTap = { at: this.inFrame, block: !!I.held.block };
     }
+    // DEFESA + toque para a frente (guardado no buffer, como os botões)
+    vanishInput() { const t = this.fwdTap; return !!t && this.inFrame - t.at <= 8 && (t.block || this.input.held.block); }
+    upBuf() { return this.inFrame - (this.upAt == null ? -99 : this.upAt) <= 10; }
+    // baixo segurado agora ou no momento em que o botão do golpe foi apertado
+    downNow() { return this.input.held.down || !!(this.buf && this.buf.down && this.inFrame - this.buf.at <= 8); }
     bp(b) { return this.input.pressed[b] || (this.buf && this.buf.b === b && this.inFrame - this.buf.at <= 8); }
     fwdHeld() { return this.facing > 0 ? this.input.held.right : this.input.held.left; }
     backHeld() { return this.facing > 0 ? this.input.held.left : this.input.held.right; }
@@ -381,6 +389,8 @@
       const I = this.input;
       this.frame++; this.animT++; this.stateTime++;
       if (this.invuln > 0) this.invuln--;
+      if (this.chaseT > 0) this.chaseT--;
+      if (this.auraT > 0 && m.phase !== 'presentation') this.auraT--;
       if (this.flash > 0) this.flash -= 0.12;
       if (this.frozen > 0) { this.frozen--; }
       if (this.stun > 0 && this.state !== 'dizzy') this.stun = Math.max(0, this.stun - 0.25);
@@ -397,9 +407,31 @@
         case 'jumpSquat':
           if (this.stateTime >= 4) this.startJump(); break;
         case 'jump':
+          if (!this.airDashed && this.airT > 4 && (this.dblRight || this.dblLeft)) {
+            const d = this.dblRight ? 1 : -1;
+            this.airDashed = true; this.setState('airDash'); this.vx = d * (11 + this.def.stats.speed * 0.6); this.vy = 0; this.flip = 0;
+            m.fx.shockwave(this.x - d * 30, this.y - this.H * 0.5, this.def.colors.energy, 0.35); SC.Audio.sfx('whooshHeavy', { pitch: 1.2 });
+            break;
+          }
           this.airT++; this.air(m);
           if (this.state === 'jump' && this.canAirAttack()) this.tryAttack(m, true);
           break;
+        case 'vanish': SC.Combat.updateVanish(this, m); break;
+        case 'super': SC.Combat.updateSuper(this, m); break;
+        case 'airDash':
+          this.x += this.vx; this.vy = 0; this.trail = 3;
+          if (this.stateTime % 2 === 0) m.fx.trail(this.x - this.facing * 30, this.y - this.H * 0.5, this.def.colors.energy, 12);
+          if (this.stateTime >= 14) { this.vx *= 0.35; this.state = 'jump'; this.stateTime = 0; }
+          break;
+        case 'charge': {
+          // carregando energia: segura DEFESA + ESPECIAL; solta qualquer um para parar
+          const H = this.input.held;
+          if (!(H.block && H.special)) { this.setState('idle'); break; }
+          this.energy = Math.min(100, this.energy + (m.infiniteEnergy ? 0 : 0.62));
+          this.auraT = Math.max(this.auraT || 0, 14);
+          SC.Combat.chargeFx(this, m);
+          break;
+        }
         case 'land':
           this.face(opp); this.vx *= 0.7; this.x += this.vx;
           if (this.stateTime >= 5) this.setState('idle'); break;
@@ -407,18 +439,45 @@
         case 'special': SC.Combat.updateSpecial(this, m); break;
         case 'hit': case 'blockstun':
           this.vx *= 0.8;
-          if (--this.hitstun <= 0) { this.setState(this.crouching && this.input.held.down ? 'crouch' : 'idle'); this.comboHits = 0; this.juggle = 0; }
+          if (--this.hitstun <= 0) { this.setState(this.crouching && this.input.held.down ? 'crouch' : 'idle'); this.endCombo(); }
           break;
-        case 'airHit':
-          this.airT++; this.vy += GRAV; this.x += this.vx; this.y += this.vy;
+        case 'airHit': {
+          // flutua logo depois de um golpe no ar (malabarismo), depois cai com a gravidade normal
+          this.airT++; this.vy += this.floatT > 0 ? GRAV * 0.45 : GRAV; if (this.floatT > 0) this.floatT--;
+          this.x += this.vx; this.y += this.vy;
+          // bate na parede com força: quica de volta (uma vez por combo)
+          const L = m.bounds.l, Rb = m.bounds.r;
+          if (!this.wallBounced && Math.abs(this.vx) > 5.5 && ((this.vx < 0 && this.x <= L + 4) || (this.vx > 0 && this.x >= Rb - 4))) {
+            this.wallBounced = true; const wx = this.vx < 0 ? L : Rb;
+            this.vx = -this.vx * 0.45; this.vy = Math.min(this.vy, -7); this.x = SC.clamp(this.x, L + 5, Rb - 5);
+            m.fx.shockwave(wx, this.y - this.H * 0.5, '#ffffff', 0.8); m.fx.addShake(10); m.hitstop = Math.max(m.hitstop, 6);
+            m.fx.dust(wx, this.y - this.H * 0.4, 6); SC.Audio.sfx('heavy', { pitch: 0.7 });
+          }
           if (this.y >= SC.GROUND && this.vy > 0) {
-            this.y = SC.GROUND; this.vy = 0; this.vx = 0;
+            this.y = SC.GROUND;
+            if (this.spiked && !this.bounced && !this.koed) {
+              // cravado no chão: quica alto e pode continuar apanhando
+              this.spiked = false; this.bounced = true; this.y = SC.GROUND - 1;
+              this.vy = -13; this.vx = Math.sign(this.vx || -this.facing) * 0.6; this.airT = 0;
+              m.fx.shockwave(this.x, SC.GROUND, '#ffffff', 1.1); m.fx.dust(this.x, SC.GROUND, 16); m.fx.addShake(12);
+              m.hitstop = Math.max(m.hitstop, 5); SC.Audio.sfx('stomp', { vol: 0.8 });
+              break;
+            }
+            // cai arrastando pelo chão quando vem com velocidade
+            this.slideV = Math.abs(this.vx) > 2.5 ? this.vx * 0.85 : 0;
+            this.vy = 0; this.vx = 0; this.spiked = false;
             m.fx.dust(this.x, SC.GROUND, 10); m.fx.addShake(5); SC.Audio.sfx('land');
             this.setState('knockdown'); this.knockT = this.koed ? 99999 : 36;
           }
           break;
+        }
         case 'knockdown':
-          this.comboHits = 0; this.juggle = 0;
+          this.endCombo();
+          if (this.slideV) {
+            this.x = SC.clamp(this.x + this.slideV, m.bounds.l, m.bounds.r); this.slideV *= 0.88;
+            if (this.stateTime % 3 === 0) m.fx.dust(this.x - Math.sign(this.slideV) * 30, SC.GROUND, 2, -Math.sign(this.slideV));
+            if (Math.abs(this.slideV) < 0.4) this.slideV = 0;
+          }
           if (this.stateTime >= this.knockT && !this.koed) { this.setState('getup'); this.invuln = 30; }
           break;
         case 'getup': if (this.stateTime >= 26) { this.face(opp); this.setState('idle'); this.invuln = 6; } break;
@@ -474,12 +533,22 @@
       this._drawSt = this.state;
     }
 
+    endCombo() { this.comboHits = 0; this.juggle = 0; this.bounced = false; this.wallBounced = false; this.spiked = false; this.floatT = 0; }
+
     neutral(m, opp, slow) {
       const I = this.input, H = I.held;
+      // ainda dá tempo de perseguir o rival lançado com o super pulo
+      if (this.chaseT > 0 && this.upBuf() && SC.Combat.superJump(this, m)) return;
       // agarrão
       if (this.bp('grab') || (I.pressed.lp && H.lk) || (I.pressed.lk && H.lp)) { this.startMove(this.moves.grab); return; }
+      // super golpe (energia cheia)
+      if (this.bp('super') && SC.Combat.startSuper(this, m)) return;
+      // carregar energia (DEFESA + ESPECIAL juntos)
+      if (H.block && H.special && this.energy < 100) { this.vx = 0; this.setState('charge'); SC.Audio.sfx('charge', { pitch: 0.7 }); return; }
+      // passo instantâneo: DEFESA + toque para a frente some e reaparece nas costas do rival (gasta energia)
+      if (this.vanishInput() && SC.Combat.tryVanish(this, m, false)) { this.fwdTap = null; return; }
       // especial
-      if (this.bp('special')) {
+      if (this.bp('special') && !H.block) {
         const key = H.down ? 'down' : this.fwdHeld() ? 'forward' : this.backHeld() ? 'down' : 'neutral';
         if (SC.Combat.trySpecial(this, key, m)) return;
       }
@@ -544,13 +613,13 @@
 
     startJump() {
       this.vy = -17.5; this.vx = this.jumpDir * this.facing * (3.2 + this.def.stats.speed * 0.35);
-      this.flip = this.jumpDir !== 0 ? this.jumpDir : 0; this.airT = 0; this.airTotal = 43; this.airAttackUsed = 0;
+      this.flip = this.jumpDir !== 0 ? this.jumpDir : 0; this.airT = 0; this.airTotal = 43; this.airAttackUsed = 0; this.airDashed = false;
       this.setState('jump'); SC.Audio.sfx('whoosh', { pitch: 0.7 });
     }
     air(m) {
       this.vy += GRAV; this.x += this.vx; this.y += this.vy;
       if (this.y >= SC.GROUND) {
-        this.y = SC.GROUND; this.vy = 0; this.vx = 0; this.flip = 0;
+        this.y = SC.GROUND; this.vy = 0; this.vx = 0; this.flip = 0; this.superJ = false;
         this.setState('land'); m.fx.dust(this.x, SC.GROUND, 4); SC.Audio.sfx('land');
       }
     }
@@ -560,6 +629,7 @@
       if (!this.rig || this.offstage) return;
       // sombra: projetada pela luz da arena (js/lighting.js) ou oval simples fora da luta
       const LC = SC.Light && SC.Light.cur;
+      if (this.hidden && this.state === 'vanish') return;
       if (LC) SC.Light.shadow(ctx, this, LC.lt, LC.lvl);
       else {
         const hgt = SC.GROUND - this.y, sw = this.rig.widthPx * 0.42 * Math.max(0.4, 1 - hgt / 500);
@@ -575,6 +645,8 @@
         const h = this.history[i];
         this.rig.draw(ctx, h.x, h.y, h.facing, h.pose, 'energy', 0.28 * (1 - i / 6));
       }
+      // aura de chamas ao carregar energia (por trás do corpo)
+      if (this.state === 'charge' || this.flameAura > 0) SC.drawFlameAura(ctx, this, this.state === 'charge' ? Math.min(1, this.stateTime / 12) : this.flameAura);
       // aura do chefe / energia cheia
       if (this.boss || this.auraT > 0) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -610,6 +682,34 @@
       if (ab) { ctx.fillStyle = 'rgba(255,30,30,0.35)'; ctx.fillRect(ab.x, ab.y, ab.w, ab.h); ctx.strokeStyle = '#ff2a2a'; ctx.strokeRect(ab.x, ab.y, ab.w, ab.h); }
     }
   }
+  // aura de chamas desenhada por código: línguas de fogo subindo em volta do corpo, na cor de energia do lutador
+  SC.drawFlameAura = (ctx, f, k) => {
+    // várias línguas de fogo (gotas alongadas) em volta do corpo; mais altas no meio, balançando e piscando
+    const t = f.animT, c = f.def.colors.energy, x = f.x, y = f.y + 6;
+    const ww = Math.max(f.bw * 2.1, (f.rig && f.rig.widthPx ? f.rig.widthPx * 0.85 : 0)), hh = f.H * 1.12;
+    const low = SC.Light && SC.Light.level() === 0, N = low ? 7 : 13;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let pass = 0; pass < (low ? 1 : 2); pass++) {
+      const inner = pass === 1;
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) / N, ph = i * 2.39 + (inner ? 1.3 : 0);
+        const bx = x + (u - 0.5) * ww * (inner ? 0.7 : 1);
+        const dome = Math.sin(u * Math.PI);
+        const flick = 0.82 + 0.18 * Math.sin(t * 0.45 + ph) + 0.08 * Math.sin(t * 1.3 + ph * 2);
+        const th = hh * (0.72 + 0.48 * dome) * flick * (inner ? 0.8 : 1);
+        const tw = ww / N * (inner ? 1.3 : 1.9);
+        const sway = Math.sin(t * 0.22 + ph) * tw * 0.6;
+        const g = ctx.createLinearGradient(0, y, 0, y - th);
+        g.addColorStop(0, inner ? 'rgba(255,255,255,0.8)' : c); g.addColorStop(0.7, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = (inner ? 0.3 : 0.45) * k; ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(bx - tw * 0.5, y);
+        ctx.quadraticCurveTo(bx - tw * 0.55 + sway * 0.3, y - th * 0.55, bx + sway, y - th);
+        ctx.quadraticCurveTo(bx + tw * 0.55 + sway * 0.3, y - th * 0.55, bx + tw * 0.5, y);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
   Fighter.AIR_STATES = AIR_STATES;
   Fighter.GRAV = GRAV;
   SC.Fighter = Fighter;

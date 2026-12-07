@@ -212,6 +212,9 @@ table.moves tr.sec td { background: rgba(255, 211, 77, .12); color: #ffd34d; fon
 .tb.lk { grid-area: 3 / 3; background: rgba(255,140,40,.55); } .tb.hk { grid-area: 2 / 4; background: rgba(220,60,30,.6); }
 .tb.block { grid-area: 2 / 1; background: rgba(120,120,140,.6); border-radius: 14px; } .tb.grab { grid-area: 3 / 4; background: rgba(160,90,40,.6); }
 .tb.special { grid-area: 1 / 4; background: rgba(255,63,208,.6); }
+.tb.super { grid-area: 1 / 2; background: rgba(120,90,20,.45); border-color: rgba(255,210,80,.5); color: rgba(255,255,255,.55); }
+.tb.super.ready { background: rgba(255,170,20,.9); color: #fff; border-color: #fff7c0; animation: superReady .5s infinite alternate; }
+@keyframes superReady { from { box-shadow: 0 0 4px #ffcc33; } to { box-shadow: 0 0 22px #ffcc33, 0 0 40px #ff7a00; } }
 .tb.pressed { transform: scale(.9); background: rgba(255,211,77,.85) !important; color: #000; }
 .tb.finish { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); width: 30vh; height: 11vh; border-radius: 14px; font-size: 3.6vh;
   background: rgba(220,20,20,.85); opacity: 1; animation: blink .6s infinite; }

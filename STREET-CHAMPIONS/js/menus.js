@@ -228,7 +228,7 @@
         <div class="logo"><span class="l1">STREET</span><span class="l2">CHAMPIONS</span></div>
         <div class="title-art"></div>
         <div class="press">TOQUE PARA COMEÇAR</div>
-        <div class="foot">Jogo de luta 2D · v2.3</div>`);
+        <div class="foot">Jogo de luta 2D · v2.4</div>`);
       const ta = s.querySelector('.title-art');
       SC.FIGHTERS.forEach((d, i) => { const a = art(d, i < 3); a.style.setProperty('--i', i); ta.appendChild(a); });
       // com mais lutadores a fila pode passar da largura da tela: reduz a altura até caber
@@ -757,13 +757,18 @@
         ['Uppercut (lançador)', '▼ + SOCO FORTE', 'S + U', N.cHP.dmg], ['Rasteira (derruba)', '▼ + CHUTE FORTE', 'S + I', N.cHK.dmg], ['Chute baixo (defender agachado)', '▼ + CHUTE', 'S + K', N.cLK.dmg],
         ['Golpes aéreos (defender em pé)', 'no ar + botão', 'no ar + botão', N.jHK.dmg], ['Agarrão', 'AGARRAR (ou SOCO+CHUTE)', 'H', N.grab.dmg], ['Escapar do agarrão', 'AGARRAR no momento', 'H', '-'],
         ['Defesa alta / baixa', 'DEFESA (+ ▼)', 'L / Espaço', '-'], ['Esquiva com invencibilidade', 'DEFESA + ◀ ou ▶', 'L + A/D', '-'], ['Recuo rápido', '◀ ◀', 'A A', '-'], ['Corrida', '▶ ▶ (segure)', 'D D', '-'],
+        ['Super pulo (persegue o rival lançado)', '▲ logo depois do uppercut', 'W', '-'], ['Dash aéreo', 'no ar: ▶ ▶ ou ◀ ◀', 'no ar: D D', '-'],
+        ['Passo instantâneo (aparece nas costas; também no meio do combo)', 'DEFESA + ▶', 'L + D', '15–25 de energia'],
+        ['Carregar energia (com aura)', 'segure DEFESA + ESPECIAL', 'segure L + O', '-'],
+        ['SUPER GOLPE (rajada de ~20 golpes)', 'SUPER (energia cheia)', 'Y', '~280'],
       ];
       const sp = Object.entries(def.specials).map(([k, x]) => [x.name, { neutral: 'ESPECIAL', forward: '▶ + ESPECIAL', down: '▼ + ESPECIAL' }[k], { neutral: 'O', forward: 'D + O', down: 'S + O' }[k], x.dmg * (x.hits || x.proj && x.proj.hits || 1) + ` · ${x.cost}%`]);
       const tr = (r) => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`;
       return `<table class="moves"><tr><th>Golpe</th><th>Touch</th><th>Teclado</th><th>Dano</th></tr>${rows.map(tr).join('')}
         <tr class="sec"><td colspan="4">ESPECIAIS (consomem energia)</td></tr>${sp.map(tr).join('')}
         <tr class="sec"><td colspan="4">FINALIZAÇÃO: ${esc(def.finisher.name)} — quando aparecer “FINALIZE-O!”, aperte ESPECIAL</td></tr>
-        <tr class="sec"><td colspan="4">COMBOS: Soco → Soco → Soco forte · Soco → Chute → Chute forte · ▼Chute → ▼Soco forte (lança) → pule e golpeie no ar · qualquer golpe que acerte → ESPECIAL</td></tr></table>`;
+        <tr class="sec"><td colspan="4">SUPER: ${esc(SC.SUPER_NAMES[def.id] || 'Super golpe')} — com a energia cheia, aperte SUPER</td></tr>
+        <tr class="sec"><td colspan="4">COMBOS: Soco → Chute → Soco forte → ▼Soco forte (lança) → ▲ super pulo → no ar: Soco → Chute → Soco forte → Chute forte (crava no chão e o rival quica) · no meio do combo: DEFESA + ▶ (passo instantâneo) e continue · qualquer golpe que acerte → ESPECIAL</td></tr></table>`;
     },
 
     // ---------- interface da luta ----------

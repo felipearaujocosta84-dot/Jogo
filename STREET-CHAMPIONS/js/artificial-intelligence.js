@@ -14,6 +14,11 @@
     ['LP', 'LP', 'HP'], ['LP', 'LK', 'HK'], ['LK', 'HP'], ['cLK', 'cHP'], ['cLP', 'cLK', 'cHK'],
     ['LP', 'HP', 'SP_F'], ['LK', 'HK'], ['LP', 'LP', 'SP_N'], ['cLP', 'cHP'], ['HP', 'HK'],
   ];
+  // combos longos (estilo anime): lançador + super pulo (o combo aéreo é feito por reação), passo instantâneo
+  const COMBOS_LONG = [
+    ['LP', 'LK', 'HP', 'cHP', 'UP'], ['cLP', 'cLK', 'cHP', 'UP'], ['LP', 'LK', 'HP', 'HK'],
+    ['LP', 'LK', 'HP', 'VANISH', 'LP', 'LK', 'HP', 'cHP', 'UP'], ['LK', 'HP', 'VANISH', 'HP', 'HK'], ['LP', 'HP', 'cHP', 'UP'],
+  ];
 
   class AI {
     constructor(fighter, level) {
@@ -46,6 +51,9 @@
     pressMove(name, extra = {}) {
       const f = this.f, fwd = f.facing > 0 ? 'right' : 'left';
       const map = { LP: 'lp', LK: 'lk', HP: 'hp', HK: 'hk' };
+      if (name === 'UP') { this.press(Object.assign({ up: true }, extra), 10, 0); return; }
+      if (name === 'SUPER') { this.press(Object.assign({ super: true }, extra), 2, 0); return; }
+      if (name === 'VANISH') { this.press(Object.assign({ block: true, [fwd]: true }, extra), 3, 0); return; }
       if (name.startsWith('SP_')) {
         const k = name[3];
         const b = { special: true }; if (k === 'F') b[fwd] = true; if (k === 'D') b.down = true;
@@ -90,6 +98,17 @@
         return this.apply(want);
       }
       const free = ['idle', 'walk', 'run', 'crouch', 'block', 'crouchBlock', 'land'].includes(f.state);
+      // combo aéreo depois do super pulo: soco, chute, soco forte e a voadora que crava o rival no chão
+      if (f.superJ && (f.state === 'jump' || (f.state === 'attack' && f.move && f.move.air))) {
+        const near = Math.abs(o.y - f.y) < 140 && Math.abs(o.x - f.x) < 190 && o.state === 'airHit';
+        const canNext = f.state === 'jump' ? near && f.airT > 3 : f.moveHit && f.move !== this.airLast;
+        if (canNext && Math.random() < 0.85) {
+          const seq = ['lp', 'lk', 'hp', 'hk'], i = this.airIdx = ((this.airIdx || 0) % 4);
+          want[seq[i]] = true; this.airIdx = i + 1; this.airLast = f.move;
+        }
+        return this.apply(want);
+      }
+      if (!f.superJ) { this.airIdx = 0; this.airLast = null; }
       if (this.wait > 0) { this.wait--; Object.assign(want, this.hold || {}); return this.apply(want); }
       if (!free && f.state !== 'jump') return this.apply(want);
 
@@ -170,10 +189,16 @@
         return this.apply(want);
       }
 
+      // energia cheia: super golpe quando o rival está ao alcance do avanço
+      if (f.energy >= 100 && dist < 420 && o.grounded && !['knockdown', 'getup'].includes(o.state) && Math.random() < 0.05 + P.special * 0.12) {
+        this.pressMove('SUPER'); this.wait = 20; return this.apply(want);
+      }
       if (dist > 320) {
-        // longe: aproxima (andando ou correndo), projétil ou pulo
+        // longe: aproxima (andando ou correndo), projétil, pulo, carrega energia ou passo instantâneo
         const sp = f.moves.sp_neutral;
-        if (sp.type === 'projectile' && f.energy >= sp.cost && Math.random() < P.special * 0.5) { this.pressMove('SP_N'); this.wait = 12; }
+        if (f.energy < 60 && dist > 420 && o.state !== 'special' && !proj && Math.random() < 0.12 + P.special * 0.25) { this.press({ block: true, special: true }, SC.randi(35, 80)); }
+        else if (f.energy >= 40 && dist < 460 && Math.random() < P.combo * 0.08) { this.pressMove('VANISH'); this.queue.push({ btns: {}, hold: 8, after: 0 }); this.combo(['LP', 'LK', 'HP']); }
+        else if (sp.type === 'projectile' && f.energy >= sp.cost && Math.random() < P.special * 0.5) { this.pressMove('SP_N'); this.wait = 12; }
         else if (Math.random() < P.jump * 0.6) this.press({ up: true, [fwd]: true }, 4);
         else if (Math.random() < 0.5) { this.press({ [fwd]: true }, 2); this.press({}, 2); this.move(fwd, SC.randi(18, 30)); }
         else this.move(fwd, SC.randi(16, 30));
@@ -204,7 +229,8 @@
       return this.apply(this.hold || want);
     }
     pickCombo(f) {
-      let c = SC.pick(COMBOS);
+      let c = SC.pick(Math.random() < this.P.combo * 0.7 ? COMBOS_LONG : COMBOS);
+      if (c.includes('VANISH') && f.energy < 25) c = c.slice(0, c.indexOf('VANISH'));
       const needs = c.find((n) => n.startsWith('SP_'));
       if (needs) {
         const sp = f.moves[needs === 'SP_F' ? 'sp_forward' : 'sp_neutral'];

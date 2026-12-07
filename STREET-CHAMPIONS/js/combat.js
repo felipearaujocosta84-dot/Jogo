@@ -8,21 +8,29 @@
      hx: alcance horizontal de reserva (o alcance real vem da ponta do membro na pose de impacto) à frente do centro (px) | hy: faixa de altura (fração da altura do corpo, a partir dos pés)
      level: mid | low (defender agachado) | overhead (defender em pé) */
   const NORMALS = {
-    LP:  { label: 'Soco fraco', lunge: 8, anim: 'jab', startup: 4, active: 3, recovery: 8, dmg: 28, hx: [20, 108], hy: [0.6, 0.84], hitstun: 15, blockstun: 9, push: 5, stun: 6, kind: 'punch', cancel: ['LP', 'LK', 'HP', 'HK'] },
-    HP:  { label: 'Soco forte', lunge: 28, anim: 'straight', startup: 7, active: 4, recovery: 16, dmg: 62, hx: [20, 128], hy: [0.56, 0.84], hitstun: 21, blockstun: 13, push: 11, stun: 14, kind: 'punch', heavy: true, cancel: ['HK'] },
-    LK:  { label: 'Chute fraco', lunge: 12, anim: 'kickLow', startup: 5, active: 3, recovery: 11, dmg: 36, hx: [20, 128], hy: [0.22, 0.52], hitstun: 16, blockstun: 10, push: 6, stun: 7, kind: 'kick', cancel: ['HP', 'HK'] },
-    HK:  { label: 'Chute forte', lunge: 24, anim: 'kickHigh', startup: 9, active: 4, recovery: 19, dmg: 74, hx: [25, 148], hy: [0.5, 0.88], hitstun: 22, blockstun: 14, push: 13, stun: 16, kind: 'kick', heavy: true, launch: { vx: 6, vy: -8 } },
-    cLP: { label: 'Soco agachado', lunge: 5, anim: 'cJab', startup: 4, active: 3, recovery: 7, dmg: 24, hx: [20, 104], hy: [0.3, 0.52], hitstun: 14, blockstun: 8, push: 5, stun: 5, kind: 'punch', crouch: true, cancel: ['cLP', 'cLK', 'cHP'] },
-    cLK: { label: 'Chute baixo', lunge: 12, anim: 'cKick', startup: 5, active: 3, recovery: 10, dmg: 28, hx: [20, 130], hy: [0, 0.18], hitstun: 15, blockstun: 9, push: 6, stun: 6, kind: 'kick', crouch: true, level: 'low', cancel: ['cHP', 'cHK'] },
-    cHP: { label: 'Uppercut (lança)', lunge: 10, anim: 'uppercut', startup: 6, active: 5, recovery: 22, dmg: 82, hx: [0, 92], hy: [0.45, 1.2], hitstun: 24, blockstun: 14, push: 6, stun: 18, kind: 'punch', heavy: true, crouch: true, launch: { vx: 3, vy: -16 } },
+    LP:  { label: 'Soco fraco', lunge: 8, anim: 'jab', startup: 4, active: 3, recovery: 8, dmg: 28, hx: [20, 108], hy: [0.6, 0.84], hitstun: 15, blockstun: 9, push: 5, stun: 6, kind: 'punch', cancel: ['LP', 'LK', 'HP', 'HK', 'cHP', 'cHK'] },
+    HP:  { label: 'Soco forte', lunge: 28, anim: 'straight', startup: 7, active: 4, recovery: 16, dmg: 62, hx: [20, 128], hy: [0.56, 0.84], hitstun: 21, blockstun: 13, push: 11, stun: 14, kind: 'punch', heavy: true, cancel: ['HK', 'cHP', 'cHK'] },
+    LK:  { label: 'Chute fraco', lunge: 12, anim: 'kickLow', startup: 5, active: 3, recovery: 11, dmg: 36, hx: [20, 128], hy: [0.22, 0.52], hitstun: 16, blockstun: 10, push: 6, stun: 7, kind: 'kick', cancel: ['HP', 'HK', 'cHP', 'cHK'] },
+    HK:  { label: 'Chute forte', lunge: 24, anim: 'kickHigh', startup: 9, active: 4, recovery: 19, dmg: 74, hx: [25, 148], hy: [0.5, 0.88], hitstun: 22, blockstun: 14, push: 13, stun: 16, kind: 'kick', heavy: true, launch: { vx: 6, vy: -8 }, cancel: ['cHP'] },
+    cLP: { label: 'Soco agachado', lunge: 5, anim: 'cJab', startup: 4, active: 3, recovery: 7, dmg: 24, hx: [20, 104], hy: [0.3, 0.52], hitstun: 14, blockstun: 8, push: 5, stun: 5, kind: 'punch', crouch: true, cancel: ['cLP', 'cLK', 'cHP', 'cHK', 'HP', 'HK'] },
+    cLK: { label: 'Chute baixo', lunge: 12, anim: 'cKick', startup: 5, active: 3, recovery: 10, dmg: 28, hx: [20, 130], hy: [0, 0.18], hitstun: 15, blockstun: 9, push: 6, stun: 6, kind: 'kick', crouch: true, level: 'low', cancel: ['cHP', 'cHK', 'HP', 'HK'] },
+    cHP: { label: 'Uppercut (lança)', lunge: 10, anim: 'uppercut', startup: 6, active: 5, recovery: 22, dmg: 82, hx: [0, 92], hy: [0.45, 1.2], hitstun: 24, blockstun: 14, push: 6, stun: 18, kind: 'punch', heavy: true, crouch: true, launch: { vx: 2.5, vy: -17 }, launcher: true },
     cHK: { label: 'Rasteira', lunge: 22, anim: 'sweep', startup: 8, active: 4, recovery: 22, dmg: 55, hx: [20, 160], hy: [0, 0.16], hitstun: 20, blockstun: 12, push: 8, stun: 12, kind: 'kick', heavy: true, crouch: true, level: 'low', knockdown: true },
-    jLP: { label: 'Soco aéreo', anim: 'airPunch', startup: 5, active: 6, recovery: 6, dmg: 42, hx: [10, 100], hy: [-0.08, 0.45], hitstun: 17, blockstun: 10, push: 6, stun: 8, kind: 'punch', air: true, level: 'overhead', cancel: ['jLK', 'jHP', 'jHK'] },
-    jHP: { label: 'Soco aéreo forte', anim: 'airPunch', startup: 7, active: 6, recovery: 9, dmg: 62, hx: [10, 112], hy: [-0.12, 0.45], hitstun: 20, blockstun: 12, push: 8, stun: 12, kind: 'punch', air: true, heavy: true, level: 'overhead' },
-    jLK: { label: 'Chute aéreo', anim: 'airKick', startup: 5, active: 7, recovery: 6, dmg: 46, hx: [15, 118], hy: [-0.1, 0.32], hitstun: 17, blockstun: 10, push: 6, stun: 8, kind: 'kick', air: true, level: 'overhead', cancel: ['jHP', 'jHK'] },
+    jLP: { label: 'Soco aéreo', anim: 'airPunch', startup: 5, active: 6, recovery: 6, dmg: 42, hx: [10, 100], hy: [-0.08, 0.45], hitstun: 17, blockstun: 10, push: 6, stun: 8, kind: 'punch', air: true, level: 'overhead', cancel: ['jLP', 'jLK', 'jHP', 'jHK'] },
+    jHP: { label: 'Soco aéreo forte', anim: 'airPunch', startup: 7, active: 6, recovery: 9, dmg: 62, hx: [10, 112], hy: [-0.12, 0.45], hitstun: 20, blockstun: 12, push: 8, stun: 12, kind: 'punch', air: true, heavy: true, level: 'overhead', cancel: ['jHK', 'jLK'] },
+    jLK: { label: 'Chute aéreo', anim: 'airKick', startup: 5, active: 7, recovery: 6, dmg: 46, hx: [15, 118], hy: [-0.1, 0.32], hitstun: 17, blockstun: 10, push: 6, stun: 8, kind: 'kick', air: true, level: 'overhead', cancel: ['jHP', 'jHK', 'jLP'] },
     jHK: { label: 'Voadora', anim: 'airKick', startup: 8, active: 7, recovery: 9, dmg: 70, hx: [15, 132], hy: [-0.15, 0.32], hitstun: 21, blockstun: 12, push: 9, stun: 12, kind: 'kick', air: true, heavy: true, level: 'overhead' },
     grab: { label: 'Agarrão', lunge: 14, anim: 'grab', startup: 5, active: 3, recovery: 22, dmg: 110, hx: [0, 96], hy: [0.4, 0.8], grab: true, kind: 'punch', whiff: false },
   };
   SC.NORMALS = NORMALS;
+
+  // super golpe de cada lutador (nome no anúncio) e a sequência de golpes da rajada: [animação, pose, altura, tipo]
+  const SUPER_NAMES = { kairo: 'Tempestade de Sombras', nayara: 'Nevasca Absoluta', ragnar: 'Fúria Vulcânica', vex: 'Mil Trovões',
+    akuma: 'Dança das Mil Lâminas', golem: 'Avalanche Viva', rosa: 'Ofensiva do Comandante', caua: 'Roda de Fogo' };
+  const RUSH = [['LP', 'jab', 0.66, 'punch'], ['HP', 'straight', 0.62, 'punch'], ['LK', 'kickLow', 0.35, 'kick'], ['HK', 'kickHigh', 0.7, 'kick'],
+    ['cHP', 'uppercut', 0.7, 'punch'], ['jHK', 'airKick', 0.55, 'kick'], ['HP', 'straight', 0.6, 'punch'], ['cHK', 'sweep', 0.15, 'kick']];
+  const SUPER_HIT = { name: 'super', super: true, unblockable: true, dmg: 16, hitstun: 30, hitstop: 2, push: 0, stun: 0, level: 'mid', heavy: false };
+  SC.SUPER_NAMES = SUPER_NAMES;
 
   const Combat = SC.Combat = {
     buildMoves(def) {
@@ -52,9 +60,10 @@
         }
       }
       // o corpo avança junto com o golpe (preparação + impacto), depois freia
-      if (f.grounded && mv.lunge && t < mv.startup + mv.active) {
+      const lunge = (mv.lunge || 0) + (f.chainCount > 0 && !mv.air ? 16 : 0);   // golpe encadeado: o corpo acompanha o rival
+      if (f.grounded && lunge && t < mv.startup + mv.active) {
         const n = mv.startup + mv.active, k = (t + 0.5) / n;
-        f.x += f.facing * mv.lunge * (Math.sin(Math.PI * k) * Math.PI / 2) / n;
+        f.x += f.facing * lunge * (Math.sin(Math.PI * k) * Math.PI / 2) / n;
       }
       // rastro de movimento do membro que golpeia
       if (t >= mv.startup - 1 && t < mv.startup + mv.active && !mv.grab && f.rig && m.fx) {
@@ -75,11 +84,16 @@
           const key = H.down ? 'down' : f.fwdHeld() ? 'forward' : f.backHeld() ? 'down' : 'neutral';
           if (f.grounded && Combat.trySpecial(f, key, m)) return;
         }
+        // DEFESA + frente: some e reaparece nas costas do rival (estende o combo)
+        if (f.vanishInput() && Combat.tryVanish(f, m, true)) { f.fwdTap = null; return; }
+        // lançou o rival: segurar CIMA persegue com um super pulo
+        if (mv.launcher && f.grounded && f.upBuf() && Combat.superJump(f, m)) return;
         if (mv.cancel) {
           let nx = I.hp ? 'HP' : I.hk ? 'HK' : I.lp ? 'LP' : I.lk ? 'LK' : null;
           if (nx) {
-            if (mv.air) nx = 'j' + nx; else if (mv.crouch || f.input.held.down) nx = (f.input.held.down ? 'c' : '') + nx;
-            if (mv.cancel.includes(nx) && f.chainCount < 4) {
+            const dn = f.downNow();
+            if (mv.air) nx = 'j' + nx; else if (mv.crouch || dn) nx = (dn ? 'c' : '') + nx;
+            if (mv.cancel.includes(nx) && f.chainCount < 7) {
               f.chainCount++; f.startMove(f.moves[nx]); return;
             }
           }
@@ -89,6 +103,168 @@
         f.chainCount = 0;
         if (!f.grounded) { f.state = 'jump'; f.stateTime = 0; f.move = null; } else f.setState(mv.crouch && f.input.held.down ? 'crouch' : 'idle');
       }
+    },
+
+    // super pulo de perseguição: sobe até a altura do rival lançado, já de frente para ele
+    superJump(f, m) {
+      const v = m.other(f);
+      if (v.state !== 'airHit' || v.koed || !f.grounded) return false;
+      const G = GRAV, dy = Math.max(140, f.y - (v.y - v.H * 0.35) + 30);
+      const vy = SC.clamp(-Math.sqrt(2 * G * dy), -27, -15), t = -vy / G;
+      f.face(v); f.chaseT = 0;
+      f.setState('jump'); f.vy = vy; f.vx = SC.clamp((v.x + v.vx * t * 0.5 - f.x - f.facing * 70) / t, -14, 14);
+      f.y -= 1; f.flip = 0; f.airT = 4; f.airTotal = 43; f.airAttackUsed = -3; f.superJ = true; f.trail = 22;
+      m.fx.dust(f.x, SC.GROUND, 10); m.fx.shockwave(f.x, SC.GROUND, f.def.colors.energy, 0.6); m.fx.addShake(4);
+      SC.Audio.sfx('whooshHeavy', { pitch: 0.8 });
+      return true;
+    },
+
+    // passo instantâneo (teletransporte para as costas do rival). combo = cancelando um golpe que acertou
+    tryVanish(f, m, combo) {
+      const v = m.other(f), cost = combo ? 25 : 15;
+      if (f.energy < cost && !m.infiniteEnergy) return false;
+      if (!combo && Math.abs(v.x - f.x) > 460) return false;
+      if (!m.infiniteEnergy) f.energy -= cost;
+      const from = { x: f.x, y: f.y };
+      f.setState('vanish'); f.hidden = true; f.invuln = 16; f.vanishCombo = combo; f.vx = 0;
+      // imagem que fica para trás e some
+      (m.ghosts || (m.ghosts = [])).push({ rig: f.rig, x: from.x, y: from.y, facing: f.facing, pose: Object.assign({}, f.pose), t: 0, life: 14, color: f.def.colors.energy });
+      for (let i = 0; i < 6; i++) m.fx.spawn({ type: 'streak', x: from.x + SC.rand(-30, 30), y: from.y - SC.rand(20, f.H), vx: SC.rand(-2, 2), vy: -SC.rand(10, 18), life: 10, width: 3, color: '#ffffff', additive: true, drag: 0.9 });
+      SC.Audio.sfx('teleport');
+      if (combo) {
+        // o rival fica suspenso um instante para o combo continuar
+        if (v.state === 'hit') v.hitstun = Math.max(v.hitstun, 26);
+        else if (v.state === 'airHit') { v.vy = Math.min(v.vy, -3); v.floatT = 26; }
+      }
+      return true;
+    },
+    updateVanish(f, m) {
+      const v = m.other(f);
+      if (f.stateTime < 6) return;
+      if (f.stateTime === 6) {
+        const d = v.x >= f.x ? 1 : -1, L = m.bounds.l + 40, R = m.bounds.r - 40;
+        let tx = v.x + d * (v.bw * 0.5 + 60);
+        if (tx < L || tx > R) tx = SC.clamp(v.x - d * (v.bw * 0.5 + 60), L, R);   // encostado na parede: aparece na frente
+        f.x = tx; f.hidden = false; f.facing = v.x > f.x ? 1 : -1;
+        const inAir = f.vanishCombo && !v.grounded;
+        if (inAir) { f.y = Math.min(SC.GROUND - 1, v.y + 20); f.vy = -3; f.vx = 0; f.airT = 6; f.airAttackUsed = Math.min(f.airAttackUsed || 0, 0); f.superJ = true; }
+        m.fx.energyBurst(f.x, f.y - f.H * 0.5, f.def.colors.energy, 12, 6); f.trail = 6;
+        SC.Audio.sfx('whoosh', { pitch: 1.4 });
+        if (inAir) { f.state = 'jump'; f.stateTime = 0; f.move = null; return; }
+      }
+      if (f.stateTime >= 9) f.setState('idle');
+    },
+    // carregando energia: chamas subindo, poeira nos pés e a arena tremendo de leve
+    chargeFx(f, m) {
+      const c = f.def.colors.energy, t = f.stateTime, low = SC.Light.level() === 0;
+      if (t % (low ? 3 : 1) === 0) {
+        const a = Math.random() * Math.PI * 2, rx = f.bw * 0.75;
+        m.fx.spawn({ type: 'orb', x: f.x + Math.cos(a) * rx * SC.rand(0.4, 1.1), y: f.y - SC.rand(0, f.H * 1.05), vx: SC.rand(-0.4, 0.4), vy: -SC.rand(4, 8), life: SC.randi(14, 24), size: SC.rand(3, 7), grow: -0.15, color: Math.random() < 0.3 ? '#ffffff' : c, additive: true, drag: 0.97 });
+      }
+      if (t % 10 === 0) { m.fx.spawn({ type: 'ellipseRing', x: f.x, y: SC.GROUND, life: 18, size: 30, grow: 6, color: c, width: 4, additive: true }); m.fx.dust(f.x, SC.GROUND, 3); }
+      if (t % 4 === 0) m.fx.spawn({ type: 'debris', x: f.x + SC.rand(-90, 90), y: SC.GROUND - 4, vx: SC.rand(-0.5, 0.5), vy: -SC.rand(2, 5), g: 0.05, life: 30, size: SC.rand(2, 4), color: '#8a7f78', vr: 0.1 });
+      if (t % 24 === 0) SC.Audio.sfx('charge', { pitch: 0.6 + f.energy / 200, vol: 0.6 });
+      m.fx.addShake(1.2);
+      if (f.energy >= 100 && !f.fullFlash) { f.fullFlash = true; m.fx.screenFlash(c, 0.35); m.fx.shockwave(f.x, SC.GROUND, c, 1); m.fx.text('ENERGIA MÁXIMA!', f.x, f.y - f.H - 40, c, 28, 50); SC.Audio.sfx('ring', { pitch: 1.2 }); }
+      if (f.energy < 100) f.fullFlash = false;
+    },
+
+    // ---------- super golpe (energia cheia) ----------
+    // fase 0: a tela escurece e o rival congela | 1: avanço | 2: rajada de golpes | 3: golpe final | 4: recuperação
+    startSuper(f, m) {
+      if (f.energy < 100 && !m.infiniteEnergy) {
+        if (f.isHuman) { m.fx.text('SUPER: ENERGIA CHEIA', f.x, f.y - f.H - 30, '#ffcc33', 24, 40); SC.Audio.sfx('menuBack'); }
+        return false;
+      }
+      if (!m.infiniteEnergy) f.energy = 0;
+      const v = m.other(f);
+      f.setState('super'); f.superPh = 0; f.superT = 0; f.vx = 0; f.invuln = 999; f.rushAnim = 'HP'; f.rushPose = 'straight'; f.rushHold = true; f.rushHits = 0;
+      f.flameAura = 1; f.face(v);
+      m.superOwner = f; m.superFreeze = 46;
+      const name = SUPER_NAMES[f.def.id] || 'SUPER GOLPE';
+      m.fx.screenFlash(f.def.colors.energy, 0.6); m.fx.shockwave(f.x, SC.GROUND, f.def.colors.energy, 1.6); m.fx.addShake(8);
+      m.showBanner && m.showBanner(name.toUpperCase(), 'SUPER', f.def.colors.accent, 60, 64);
+      SC.Audio.sfx('charge', { pitch: 0.8 }); SC.Audio.sfx('ring', { pitch: 0.9 }); SC.Audio.voice('special', f.def.voicePitch);
+      m.onSpecial && m.onSpecial(f, { name, super: true });
+      return true;
+    },
+    updateSuper(f, m) {
+      const v = m.other(f), c = f.def.colors.energy;
+      f.superT++;
+      const reach = (f.bw + v.bw) * 0.5 + 46;
+      if (f.superPh === 0) {
+        // carregando: aura, energia sendo puxada para o corpo
+        if (f.superT % 2 === 0) m.fx.charge(f.x, f.y - f.H * 0.55, c);
+        SC.Combat.chargeFx(f, m);
+        if (f.superT >= 46) { f.superPh = 1; f.superT = 0; f.flameAura = 0; f.rushHold = false; f.rushAnim = 'HP'; f.rushPose = 'straight'; SC.Audio.sfx('whooshHeavy', { pitch: 0.7 }); }
+        return;
+      }
+      if (f.superPh === 1) {
+        // avanço: atravessa a arena rente ao chão
+        f.x += f.facing * 21; f.trail = 4;
+        if (f.superT % 2 === 0) m.fx.trail(f.x - f.facing * 30, f.y - f.H * 0.55, c, 18);
+        const close = Math.abs(v.x - f.x) < reach && v.hurtbox() && !v.hidden && v.grounded && !['knockdown', 'getup', 'defeat_ko'].includes(v.state);
+        if (close) {
+          const blocking = ['block', 'crouchBlock', 'blockstun'].includes(v.state) && v.facing === -f.facing;
+          if (blocking) {
+            const res = Combat.applyHit(f, v, Object.assign({}, SUPER_HIT, { dmg: 60, special: true, blockstun: 26, push: 16, color: c }), m, { x: (f.x + v.x) / 2, y: v.y - v.H * 0.6 });
+            void res; f.superPh = 4; f.superT = 0; f.invuln = 0; return;
+          }
+          f.superPh = 2; f.superT = 0; f.rushX = v.x; m.superFreeze = 0;
+          m.hitstop = Math.max(m.hitstop, 10); m.fx.screenFlash('#ffffff', 0.8); m.fx.explosion(v.x, v.y - v.H * 0.55, 0.8, c);
+          SC.Audio.sfx('heavy'); v.face(f);
+          return;
+        }
+        if (f.superT > 34 || f.x <= m.bounds.l || f.x >= m.bounds.r) { f.superPh = 4; f.superT = 0; f.invuln = 0; f.rushHold = true; }
+        return;
+      }
+      if (f.superPh === 2) {
+        // rajada: some e reaparece em volta do rival, golpe atrás de golpe
+        const T = f.superT, every = 4, n = 18;
+        v.x = SC.approach(v.x, f.rushX, 4); v.vx = 0; v.pushV = 0;
+        if (v.state !== 'hit' && v.state !== 'airHit') { /* nocaute ou fuga: termina */ }
+        if (T % every === 1) {
+          const i = Math.floor(T / every), side = i % 3 === 2 ? -1 : 1, d = (v.x >= f.x ? 1 : -1);
+          // ao trocar de lado, deixa a imagem para trás
+          (m.ghosts || (m.ghosts = [])).push({ rig: f.rig, x: f.x, y: f.y, facing: f.facing, pose: Object.assign({}, f.pose), t: 0, life: 10, color: c });
+          const ang = SC.rand(-0.3, 0.3);
+          if (side < 0) f.x = v.x + d * reach; else f.x = v.x - d * reach;
+          f.y = SC.GROUND - (i % 4 === 3 ? 70 : 0); f.facing = v.x > f.x ? 1 : -1;
+          const R = RUSH[i % RUSH.length]; f.rushAnim = R[0]; f.rushPose = R[1];
+          const hy = v.y - v.H * (R[2] || 0.6);
+          const res = v.koed ? null : Combat.applyHit(f, v, Object.assign({}, SUPER_HIT, { kind: R[3] || 'punch', color: c }), m, { x: v.x - f.facing * 20, y: hy });
+          if (res) {
+            f.rushHits++;
+            if (v.state === 'airHit' && !v.koed) { v.setState('hit'); v.y = SC.GROUND; v.vy = 0; v.vx = 0; }
+            if (v.state === 'hit') { v.hitstun = v.hitstunMax = 30; v.hitHeavy = i % 2 === 0; }
+            m.fx.swipe(v.x - 90 * Math.cos(ang), hy - 90 * Math.sin(ang), v.x + 90 * Math.cos(ang), hy + 90 * Math.sin(ang), 14, '#ffffff');
+            if (i % 3 === 0) m.fx.bubble(v.x, hy, 0.8);
+            m.camKick = Math.max(m.camKick || 0, 0.025);
+          }
+          if (v.koed || i >= n - 1) { f.superPh = 3; f.superT = 0; }
+        }
+        return;
+      }
+      if (f.superPh === 3) {
+        // golpe final: aparece na frente, prepara e explode
+        if (f.superT === 1) {
+          const d = v.x >= f.x ? 1 : -1; f.y = SC.GROUND; f.x = SC.clamp(v.x - d * (reach + 20), m.bounds.l, m.bounds.r); f.facing = v.x > f.x ? 1 : -1;
+          f.rushAnim = f.rig.has('sp_forward') ? 'sp_forward' : 'HK'; f.rushPose = 'straight'; f.rushHold = true;
+          m.fx.charge(f.x + f.facing * 40, f.y - f.H * 0.55, c); SC.Audio.sfx('charge', { pitch: 1.4 });
+          if (v.state === 'hit') v.hitstun = Math.max(v.hitstun, 20);
+        }
+        if (f.superT === 12) {
+          f.rushHold = false; f.rushAnim = f.rig.has('HK') ? 'HK' : 'HP'; f.rushPose = 'kickHigh';
+          if (!v.koed) Combat.applyHit(f, v, Object.assign({}, SUPER_HIT, { dmg: 140, launch: { vx: 13, vy: -15 }, hitstop: 18, kind: 'kick', color: c, special: true }), m, { x: v.x - f.facing * 20, y: v.y - v.H * 0.55 });
+          m.fx.explosion(v.x, v.y - v.H * 0.55, 1.5, c); m.fx.shockwave(v.x, SC.GROUND, c, 2); m.fx.screenFlash('#ffffff', 1); m.fx.addShake(22);
+          m.fx.bubble(v.x, v.y - v.H * 0.55, 2); SC.Audio.sfx('explosion'); SC.Audio.voice('heavy', f.def.voicePitch);
+          if (m.stage && m.stage.react) m.stage.react(v.x, 1.6);
+        }
+        if (f.superT >= 26) { f.superPh = 4; f.superT = 0; f.invuln = 0; }
+        return;
+      }
+      // recuperação
+      if (f.superT >= 24) f.setState('idle');
     },
 
     activeHitbox(f) {
@@ -273,7 +449,7 @@
     // ---------- aplicação de golpe ----------
     applyHit(att, vic, mv, m, point) {
       if (vic.invuln > 0 || vic.hidden || vic.state === 'grabbed' || vic.state === 'knockdown' || vic.koed) return null;
-      if (vic.state === 'airHit' && vic.juggle >= 5) return null;
+      if (vic.state === 'airHit' && vic.juggle >= 14) return null;
       const dir = att.x < vic.x ? 1 : vic.x < att.x ? -1 : att.facing;
       const blocking = ['block', 'crouchBlock', 'blockstun'].includes(vic.state) && vic.grounded && vic.facing === -dir;
       const levelOk = mv.level === 'low' ? vic.crouching : mv.level === 'overhead' ? !vic.crouching : true;
@@ -291,7 +467,7 @@
         return 'block';
       }
       const counter = (vic.state === 'attack' || vic.state === 'special') && vic.move && vic.stateTime <= vic.move.startup;
-      const scaling = Math.max(0.35, 1 - vic.comboHits * 0.1);
+      const scaling = Math.max(mv.super ? 0.6 : 0.35, 1 - vic.comboHits * 0.1);
       let dmg = Math.round(mv.dmg * att.power / vic.defense * scaling * (counter ? 1.25 : 1) * (m.dmgScale || 1));
       if (vic.state === 'dizzy') { vic.finishMe = false; }
       vic.hp -= dmg;
@@ -299,25 +475,40 @@
       vic.comboHits++; vic.comboDmg += dmg;
       att.energy = Math.min(100, att.energy + dmg * 0.11);
       vic.energy = Math.min(100, vic.energy + dmg * 0.07);
-      vic.stun += (mv.stun || 8) * (counter ? 1.5 : 1);
+      vic.stun += (mv.stun != null ? mv.stun : 8) * (counter ? 1.5 : 1);
       att.moveHit = true; att.hitCount = (att.hitCount || 0) + 1; att.lastHitFrame = att.stateTime;
       const air = !vic.grounded || vic.state === 'airHit';
       let launch = mv.launch || (counter && mv.heavy && !mv.special ? { vx: 5, vy: -9 } : null);
       if (mv.hits > 1 && att.hitCount < mv.hits) launch = null; // multi-golpe só lança no último
       const ko = vic.hp <= 0;
       if (ko) { vic.hp = 0; launch = { vx: 8, vy: -13 }; vic.koed = true; }
+      const attAir = !att.grounded && !mv.proj;
+      // voadora forte no fim de um combo aéreo: crava o rival no chão (ele quica e o combo continua)
+      const spike = !ko && air && attAir && mv.name === 'jHK' && !vic.bounced;
       if (launch || air || mv.knockdown) {
         vic.setState('airHit'); vic.airT = 0; vic.forcedPose = null;
         vic.vx = dir * (launch ? launch.vx : mv.knockdown ? 2 : 3.5);
         vic.vy = launch ? launch.vy : mv.knockdown ? -4 : -6.5;
         if (!vic.grounded && air && !launch) vic.vy = Math.min(vic.vy, -5);
+        if (air && !launch && !ko) {
+          // malabarismo: o rival flutua perto de quem bate (no ar, os dois ficam suspensos)
+          if (attAir) { vic.vy = mv.heavy ? -4.2 : -3.2; vic.vx = dir * 1.3; vic.floatT = 16; att.vy = Math.min(att.vy, -2.4); att.vx *= 0.3; }
+          else vic.floatT = 8;
+        }
+        if (spike) {
+          vic.vy = 17; vic.vx = dir * 0.6; vic.spiked = true; vic.floatT = 0; att.vy = -6; att.vx = dir * 2.2;
+          m.fx.shockwave(px, py, '#ffffff', 0.7); m.hitstop = Math.max(m.hitstop, 12);
+        }
         vic.y = Math.min(vic.y, SC.GROUND - 1);
         vic.juggle++; vic.spinHit = !!mv.special || ko;
+        if (mv.launcher && !ko) { att.chaseT = 26; vic.floatT = 0; }
       } else {
         const wasCrouch = vic.crouching;
         vic.setState('hit'); vic.crouching = wasCrouch;
         vic.hitstun = vic.hitstunMax = (mv.hitstun || 15) + (counter ? 5 : 0); vic.hitHeavy = !!mv.heavy;
-        vic.pushV = dir * (mv.push || 6);
+        // dentro de um combo encadeado o rival recua menos, para a sequência continuar alcançando
+        const inChain = att.chainCount > 0 || vic.comboHits > 1;
+        vic.pushV = dir * (mv.push || 6) * (inChain ? 0.45 : 1);
         if (Combat.nearWall(vic, m, dir)) att.pushV = -dir * (mv.push || 6) * 0.7;
       }
       if (!ko && vic.stun >= 100 && !vic.dizzyUsed && vic.state === 'hit' && !m.training) {
@@ -328,6 +519,7 @@
       if (mv.hitSprite) Combat.spriteFx(m, att, mv.hitSprite, vic.x, SC.GROUND + 4, { life: 30, anchor: 'bottom', scale: 0.8 });
       const power = mv.special ? 2 : mv.heavy ? 1.5 : 0.9;
       m.fx.hitSpark(px, py, dir, power, mv.color || (mv.kind === 'kick' ? '#fff0a0' : '#ffe27a'));
+      if ((mv.heavy || launch || counter) && m.fx.bubble) m.fx.bubble(px, py, mv.special || ko ? 1.4 : launch ? 1.15 : 0.9);
       if (SC.MoveFX) SC.MoveFX.onHit(att, vic, mv, m, px, py, !!launch || air, ko);
       m.fx.addShake(mv.special ? 9 : mv.heavy ? 6 : 2.5);
       if (ko) { m.fx.screenFlash('#fff', 0.9); }
