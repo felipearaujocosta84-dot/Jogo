@@ -32,9 +32,9 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- selecao ---------- */
 #select { background: radial-gradient(ellipse at 50% 0%, #3a2a5a, #0c0a12 75%); padding: 14px; justify-content: flex-start; overflow-y: auto; }
 #select h2 { font-family: Georgia, serif; color: var(--gold); margin: 6px 0 10px; text-shadow: 0 2px 6px #000; }
-.chars { display: grid; grid-template-columns: repeat(4, minmax(0, 150px)); gap: 10px; }
-@media (max-width: 720px), (max-height: 500px) { .chars { grid-template-columns: repeat(8, minmax(0, 92px)); gap: 6px; } }
-@media (max-width: 520px) { .chars { grid-template-columns: repeat(4, minmax(0, 92px)); } }
+.chars { display: grid; grid-template-columns: repeat(5, minmax(0, 132px)); gap: 10px; }
+@media (max-width: 720px), (max-height: 500px) { .chars { grid-template-columns: repeat(9, minmax(0, 84px)); gap: 5px; } }
+@media (max-width: 520px) { .chars { grid-template-columns: repeat(5, minmax(0, 88px)); } }
 .card { background: linear-gradient(180deg, #2e2142, #1d1428); border: 2px solid #4a3666; border-radius: 14px; padding: 6px; text-align: center; cursor: pointer; transition: transform .12s, border-color .12s; position: relative; overflow: hidden; }
 .card:hover { transform: translateY(-3px); } .card.sel { border-color: var(--gold); box-shadow: 0 0 0 2px #ffd24d55, 0 0 24px #ffd24d55; }
 .card .face { width: 100%; aspect-ratio: 88/100; border-radius: 10px; background-size: cover; background-position: center top; image-rendering: auto; }

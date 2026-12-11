@@ -162,7 +162,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       duel: (npc, qid, i) => this.startDuel(npc, qid, i),
       inv: () => { RPG.Quests.onInv(); this.player.refreshStats(); },
       stats: () => this.player.refreshStats(),
-      levelup: () => { this.player.refreshStats(); this.fx.ring(this.player.x, this.player.y - 20, 120, 0xffd84d); this.fx.burst(this.player.x, this.player.y - 40, 'spark', 10); },
+      used: () => this.player.playAction('item', 640),
+      levelup: () => { this.player.refreshStats(); this.player.playAction('jump', 450); this.fx.ring(this.player.x, this.player.y - 20, 120, 0xffd84d); this.fx.burst(this.player.x, this.player.y - 40, 'spark', 10); },
       rest: () => this.rest(),
       escortDone: (id) => { const n = this.npcById(id); if (n) { n.follow = false; n.say('Obrigado(a)!... zzz', 2500); } },
     };
@@ -174,7 +175,11 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
   update(time, delta) {
     let dt = Math.min(delta, 50);
     const s = RPG.state;
-    if (RPG.UI.paused()) { return; }
+    if (RPG.UI.paused()) {
+      // mundo parado na conversa, mas o personagem com quem se fala reage (quadros de emocao, se tiver)
+      for (const n of this.npcs) if (n.talking && n.isChar) { n.playAnim('emote'); n.updateAnim(Math.min(delta, 50)); }
+      return;
+    }
     if (this.hitstopT > 0) { this.hitstopT -= dt; dt *= 0.08; }
     const sec = dt / 1000;
     s.playtime += sec;
@@ -490,6 +495,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       this.area = 'world'; this.player.x = town[0] * 48 + 24; this.player.y = town[1] * 48 + 24;
       s.hp = st.maxHp; s.energy = st.maxEnergy; s.time = (s.time + 6 * 60) % (24 * 60);
       this.player.state = 'normal'; this.player.iframes = 2000; this.player.playAnim('idle');
+      this.player.playAction('knock', 700, true); // quem tem quadros de queda/recuperacao se levanta
       for (const e of this.enemies) if (e.group && !e.boss) { } // grupos de missao permanecem
       this.applyBounds(); this.cameras.main.centerOn(this.player.x, this.player.y); this.cull(true);
       RPG.events.emit('toast', `Você acordou em segurança. Perdeu ${lost} moedas.`, 'warn');

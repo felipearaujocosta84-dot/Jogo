@@ -1,4 +1,4 @@
-// Os 8 personagens da imagem de referencia. Sprites em assets/sprites/<id>.png
+// Os 8 personagens da imagem de referencia + Lumi (folha de sprites propria). Sprites em assets/sprites/<id>.png
 // Cada um tem atributos, especial, passiva, personalidade e falas proprias.
 RPG.CHARACTERS = {
   hero: {
@@ -73,16 +73,31 @@ RPG.CHARACTERS = {
     passive: 'Filha da Floresta: +10% de velocidade.',
     passiveKey: 'spd10',
   },
+  // Importada da folha de sprites oficial (assets/reference/lumi_referencia.png) por tools/import_sheet.py
+  lumi: {
+    id: 'lumi', name: 'Lumi', title: 'Maga Lunar (Ovelha)', color: '#cfd8ff', fx: 0xa9c4ff,
+    desc: 'Pequena maga de cabelos brancos, chifres enrolados e rabinho de algodão. Guarda a luz da lua numa varinha de estrela.',
+    personality: 'curiosa, educada e um pouco tímida; fala com carinho e se empolga com estrelas',
+    base: { hp: 100, atk: 11, def: 8, spd: 106, energy: 120 },
+    special: { id: 'lunarwave', name: 'Lua de Algodão', cost: 32, desc: 'Ergue a varinha e lança uma lua crescente que atravessa os inimigos.' },
+    passive: 'Barreira de Luar: ao defender, recebe só 12% do dano e gasta menos energia.',
+    passiveKey: 'moonguard',
+  },
 };
-RPG.CHAR_ORDER = ['hero', 'rosa', 'rosaboy', 'sasifu', 'samurai', 'zombie', 'sheep', 'elf'];
+RPG.CHAR_ORDER = ['hero', 'rosa', 'rosaboy', 'sasifu', 'samurai', 'zombie', 'sheep', 'elf', 'lumi'];
 
 // Quadros da spritesheet (gerada por tools/build_sprites.py)
 // Animacoes geradas por tools/animate_sprites.py: cada uma tem quadros por direcao
 // (f = frente, s = lado (olhando para a direita; espelhado para a esquerda), b = costas).
 RPG.ANIMS = (RPG.SPRITE_LAYOUT && RPG.SPRITE_LAYOUT.anims) || {};
 // quadros de uma animacao para a direcao em que o ator olha
-RPG.animFrames = function (name, facing) {
-  const A = RPG.ANIMS[name]; if (!A) return null;
+// Personagens importados de folha pronta (tools/import_sheet.py) tem tabela propria em charAnims.
+RPG.animDef = function (name, cid) {
+  const C = RPG.SPRITE_LAYOUT && RPG.SPRITE_LAYOUT.charAnims && RPG.SPRITE_LAYOUT.charAnims[cid];
+  return (C ? C[name] : RPG.ANIMS[name]) || null;
+};
+RPG.animFrames = function (name, facing, cid) {
+  const A = RPG.animDef(name, cid); if (!A) return null;
   const d = facing === 'up' ? 'b' : facing === 'left' || facing === 'right' ? 's' : 'f';
   return A[d] || (d === 'b' ? A.s : null) || A.f || A.s;
 };

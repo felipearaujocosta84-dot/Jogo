@@ -42,7 +42,7 @@ RPG.NPC = class NPC extends RPG.Actor {
       else if (d > 60) this.stepToward(p.x, p.y, Math.min(170, d * 2), sec);
       this.finish(dt, time); return;
     }
-    if (this.talking) { this.faceTo(p.x); this.finish(dt, time); return; }
+    if (this.talking) { this.moving = false; this.faceTo(p.x); this.finish(dt, time); return; }
     const goalKey = goal.tx + ',' + goal.ty;
     if (goalKey !== this.goalKey) { this.goalKey = goalKey; this.path = null; this.arrived = false; this.hidden = false; }
     const far = Math.hypot(p.x - this.x, p.y - this.y) > 1100 || this.areaOf(this.x) !== sc.area;
@@ -138,6 +138,7 @@ RPG.NPC = class NPC extends RPG.Actor {
       if (!['work'].includes(this.activity) || this.moving) {
         if (this.moving) this.playAnim('walk');
         else if (this.activity === 'sleep' && this.arrived) this.playAnim('fall');
+        else if (this.talking) this.playAnim('emote'); // quem tem quadros de emocao reage na conversa
         else if (!(this.activity === 'work' && this.arrived)) this.playAnim('idle');
       }
     } else if (this.kind === 'critter') { if (this.moving) { this.animT += dt; this.spr.setTexture(this.def.critter + '_' + (Math.floor(this.animT / 200) % 2)); } this.spr.setFlipX(this.facing === 'right'); }

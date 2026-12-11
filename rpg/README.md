@@ -29,9 +29,12 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 
 ## O que já está pronto (versão 0.1 — Capítulo 1)
 
-- **8 personagens jogáveis** tirados da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira), com tela de seleção animada.
+- **9 personagens jogáveis**: os 8 da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira) + **Lumi**, a maga lunar ovelha da folha de sprites própria, com tela de seleção animada.
   Cada um tem atributos, especial e passiva próprios. Os não escolhidos continuam no mundo como NPCs com rotina, falas e missões.
 - **Animações dos personagens** (geradas por `tools/animate_sprites.py` a partir da arte da referência, com cabeça, tronco, braços e pernas animados separadamente): parado, andar e correr em 3 direções (frente, lado, costas, 6 quadros cada), 3 golpes de combo diferentes com arma e rastro (5–6 quadros), especial com aura, defesa, esquiva rolando, dano, queda, pulo e interação. Cada personagem tem a sua arma: espada (Ren), varinha de coração (Momo), adaga (Piko), garras (Sasifu), katana (Kuro), punhos (Zeca), cajado de pastor (Nuvem) e lâmina de folha (Lira).
+- **Lumi (folha de pixel art oficial)**: importada por `tools/import_sheet.py` direto de `assets/reference/lumi_referencia.png`, **quadro a quadro, em escala 1:1** (sem esticar, sem redesenhar; só a paleta é reduzida a 256 cores para o arquivo ficar leve). Cada quadro é ancorado pelos pés (linha de chão da seção da folha, para manter os quiques do pulo/corrida) e pelo centro da cabeça. Animações usadas no jogo:
+  parado (frente/lado/costas), andar (5 quadros), correr (4), ataques 1-2-3 do combo (quadros do "Ataque Básico"; o chute voador foi espelhado para olhar para o mesmo lado dos outros), especial/magia (varinha + habilidade + lua crescente), defesa, esquiva (rolamento), dano, morte, queda e recuperação (ao reviver), pulo (ao subir de nível), interação, uso de item (ao beber poção), emoções (quando alguém conversa com ela como NPC) e expressões (quando fica parada por um tempo).
+  A **lua crescente** da folha foi separada e virou o projétil do especial *Lua de Algodão* e a barreira da passiva *Barreira de Luar*.
 - **Mundo aberto do Vale de Aurora** (150×120 tiles): Cidade Real de Aurélia (muralhas, 3 portões, castelo, mercado com bancas, ferreiro, taverna, clínica, casas, estábulo, quartel, praça com chafariz, postes de luz), Vila Trigal (fazendas, moinho, pasto), floresta densa, rio com ponte de madeira e de pedra, lago, cascata, montanhas, caverna com masmorra, Ruínas de Elúvia, acampamento de caçadores, acampamento de bandidos, arena, cais.
 - **Interiores acessíveis:** taverna, forja, casas, clínica, castelo e a Caverna do Eco (masmorra).
 - **Ambiente vivo:** árvores balançando, folhas caindo, borboletas, pássaros, coelhos, cervos, ovelhas, vagalumes à noite, partículas de luz, ciclo dia/noite com iluminação dinâmica (lampiões, fogueiras, janelas), nuvens, chuva com respingos, água animada. A vegetação não some ao mover a câmera (culling por blocos com margem).
@@ -48,7 +51,8 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 
 - **Missões: 21 de 70 implementadas** (5 principais, 6 secundárias, 4 de exploração, 4 de personagens, 2 desafios). O diário mostra a contagem por categoria. As outras 49 dependem das próximas regiões.
 - **Regiões e cidades:** só existe a 1ª região (Vale de Aurora) com 1 cidade grande (Aurélia) e 1 vila. As outras 2 cidades grandes e as regiões seguintes (ex.: Montes Cinzentos) ainda não foram feitas.
-- **Personagens:** a imagem enviada tem **8** personagens (não 10). Se houver mais 2, envie a imagem que eles entram no mesmo sistema.
+- **Personagens:** a imagem enviada tem **8** personagens (não 10) + a Lumi, que veio numa folha separada. Se houver mais, envie a folha que eles entram no mesmo sistema (`tools/import_sheet.py`).
+- **Limites da Lumi:** a folha só tem uma vista de costas parada (`idle_3`), então andar/correr para cima usa a vista de lado; andar para baixo usa os quadros 3/4 da caminhada (a folha não tem caminhada de frente). A esquerda é a direita espelhada. Os quadros "Habilidade" 3 a 5 da folha não foram usados porque os efeitos azuis cobrem o corpo e não dá para separá-los sem apagar cabelo; o especial usa os quadros 1 e 2 dessa seção. O quadro 3 da Defesa (com a barreira) também ficou de fora: a barreira é desenhada por cima no jogo. A folha tem ~145px de altura por personagem, então a Lumi fica um pouco menor que os outros (é o tamanho original dela).
 - **Limites das animações:** elas são feitas animando partes recortadas de um único desenho de frente de cada personagem. A **vista de lado** é esse desenho de frente levemente virado (não existe arte de perfil na referência) e a **vista de costas** foi gerada cobrindo o rosto com a cor do cabelo. As armas são desenhos originais provisórios. Tudo pode ser trocado por quadros desenhados à mão no mesmo formato de atlas.
 - **Arte do cenário, inimigos e moradores** é original e procedural (desenhada por código), feita para ser substituída por arte final.
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
@@ -67,7 +71,8 @@ rpg/
 ├── tools/
 │   ├── extract_frames.py   recorta os quadros da imagem de referência
 │   ├── build_sprites.py    gera os retratos
-│   └── animate_sprites.py  gera todas as animações (rig de partes) e js/data/spriteData.js
+│   ├── animate_sprites.py  gera todas as animações (rig de partes) e js/data/spriteData.js
+│   └── import_sheet.py     importa a Lumi da folha de pixel art (quadros 1:1, tabela de animações própria)
 └── js/
     ├── core/namespace.js   utilidades, ruído, eventos
     ├── data/               personagens, itens, inimigos, habilidades, NPCs, diálogos, missões, sprites embutidos
@@ -88,6 +93,7 @@ rpg/
   ```
   Para usar quadros desenhados à mão: monte `assets/sprites/<id>.png` com os mesmos nomes de quadro (`walk_s0`, `attack1_f2`...) e as posições em `assets/sprites/atlas.json` (`[x, y, largura, altura, deslocX, deslocY]` dentro da célula de 220×196, pés a 3px do fundo) e rode `python3 tools/animate_sprites.py --embed-only`, que regenera `js/data/spriteData.js` (embutido para abrir até via `file://`).
 - **Retratos:** substitua `assets/portraits/<id>.png` e rode `python3 tools/animate_sprites.py --embed-only`.
+- **Personagem vinda de folha de sprites pronta (como a Lumi):** ajuste as seções/quadros no topo de `tools/import_sheet.py` (`SECT`, `ANIMS`) e rode `python3 tools/import_sheet.py --preview /tmp/previa`. Ele grava `assets/sprites/<id>.png`, os quadros em `atlas.json` (`frames.<id>`) e a tabela de animações própria (`charAnims.<id>`), que o jogo usa no lugar da tabela comum. Rodar `animate_sprites.py` de novo preserva esses personagens.
 - **Cenário/inimigos/moradores:** são gerados em `js/world/textures.js` com chaves como `tree_oak0`, `enemy_slime_0`, `npc_bento`. Para usar uma imagem, na `BootScene`, depois de `RPG.Textures.generate`, remova a procedural (`this.textures.remove('tree_oak0')`) e adicione a sua com a mesma chave (`this.textures.addBase64(...)` ou `addImage`).
 - **Efeitos sonoros:** `RPG.Audio.loadFile('hit', 'assets/audio/hit.ogg')` troca um efeito sintetizado por um arquivo (precisa de servidor local, não funciona em `file://`). Trocar as **músicas** por arquivos ainda não está implementado.
 

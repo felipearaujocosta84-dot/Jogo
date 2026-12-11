@@ -35,6 +35,11 @@ RPG.FX = class FX {
     const i = this.s.add.image(a.x, a.y - 30, 'glow').setTint(tint).setScale(3).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD).setDepth(a.y + 40);
     this.s.tweens.add({ targets: i, scale: 5, alpha: 0, duration: 450, onComplete: () => i.destroy() });
   }
+  // barreira de luar da Lumi (mesma lua crescente da folha), virada para quem atacou
+  moonShield(a, ang) {
+    const i = this.s.add.image(a.x + Math.cos(ang) * 22, a.y - 30 + Math.sin(ang) * 10, 'lumi_moon').setScale(0.3).setRotation(ang).setAlpha(0.95).setDepth(a.y + 45);
+    this.s.tweens.add({ targets: i, scale: 0.38, alpha: 0, duration: 320, onComplete: () => i.destroy() });
+  }
   burst(x, y, tex, n = 8) {
     for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; const i = this.s.add.image(x, y, tex).setDepth(y + 80); this.s.tweens.add({ targets: i, x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 50 - 20, alpha: 0, duration: 800, ease: 'Cubic.easeOut', onComplete: () => i.destroy() }); }
   }

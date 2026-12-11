@@ -6,7 +6,8 @@ RPG.Actor = class Actor {
     this.texKey = opts.tex; this.facing = 'down'; this.radius = opts.radius || 11;
     this.scaleBase = opts.scale || 0.5;
     this.shadow = scene.add.image(x, y, 'shadow').setScale(this.scaleBase * 1.2, this.scaleBase * 1.3).setAlpha(0.9);
-    this.spr = scene.add.sprite(x, y, opts.tex, opts.frame !== undefined ? opts.frame : (this.kind === 'char' ? 'idle_f0' : this.kind === 'villager' ? 0 : undefined));
+    this.charId = this.kind === 'char' ? String(opts.tex).replace(/^char_/, '') : null;
+    this.spr = scene.add.sprite(x, y, opts.tex, opts.frame !== undefined ? opts.frame : (this.kind === 'char' ? RPG.animFrames('idle', 'down', this.charId)[0] : this.kind === 'villager' ? 0 : undefined));
     if (this.kind === 'char') { const L = RPG.SPRITE_LAYOUT; this.spr.setOrigin(0.5, (L.cellH - 3) / L.cellH); }
     else this.spr.setOrigin(0.5, 0.95);
     this.spr.setScale(this.scaleBase);
@@ -16,18 +17,20 @@ RPG.Actor = class Actor {
   }
   playAnim(name, force) {
     if (this.kind !== 'char') { this.anim = name; return; }
+    // animacao que este personagem nao tem -> equivalente mais proximo
+    if (!RPG.animDef(name, this.charId)) name = ({ knock: 'fall', item: 'interact', emote: 'idle', expr: 'idle' })[name] || 'idle';
     if (this.anim === name && !force) return;
     this.anim = name; this.animT = 0; this.animI = 0; this.animDone = false;
     this.applyFrame();
   }
   applyFrame() {
-    const fr = RPG.animFrames(this.anim, this.facing); if (!fr) return;
+    const fr = RPG.animFrames(this.anim, this.facing, this.charId); if (!fr) return;
     this.spr.setFrame(fr[Math.min(this.animI, fr.length - 1)]);
   }
   updateAnim(dt, speedMul = 1) {
     if (this.kind === 'char') {
-      const A = RPG.ANIMS[this.anim]; if (!A) return;
-      const n = RPG.animFrames(this.anim, this.facing).length;
+      const A = RPG.animDef(this.anim, this.charId); if (!A) return;
+      const n = RPG.animFrames(this.anim, this.facing, this.charId).length;
       this.animT += dt * speedMul;
       const fd = 1000 / A.rate;
       while (this.animT >= fd) {

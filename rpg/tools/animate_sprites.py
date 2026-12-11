@@ -660,6 +660,14 @@ def build(frames_dir, preview=None):
                 sheet.alpha_composite(fd[nm].resize((CW // 2, CH // 2), Image.LANCZOS), ((i % cols) * CW // 2, (i // cols) * CH // 2))
             sheet.save(f'{preview}/{ch}_sheet.png')
     layout = {'cellW': CW, 'cellH': CH, 'frames': all_meta, 'anims': anim_table, 'version': 2}
+    # preserva personagens importados de folhas prontas (tools/import_sheet.py)
+    ap = os.path.join(ROOT, 'assets/sprites/atlas.json')
+    if os.path.exists(ap):
+        prev = json.load(open(ap))
+        for ch, fr in prev.get('frames', {}).items():
+            if ch not in all_meta: layout['frames'][ch] = fr
+        for k in ('charAnims', 'fx'):
+            if prev.get(k): layout[k] = prev[k]
     json.dump(layout, open(os.path.join(ROOT, 'assets/sprites/atlas.json'), 'w'))
     old = os.path.join(ROOT, 'assets/sprites/layout.json')
     if os.path.exists(old): os.remove(old)
@@ -673,11 +681,14 @@ def embed(layout=None):
            '// Atlas de animacao dos personagens + retratos em base64 (abre ate via file://)',
            'window.RPG = window.RPG || {};',
            'RPG.SPRITE_LAYOUT = ' + json.dumps(layout, separators=(',', ':')) + ';',
-           'RPG.SPRITE_DATA = {};', 'RPG.PORTRAIT_DATA = {};']
-    for ch in CHARS:
+           'RPG.SPRITE_DATA = {};', 'RPG.PORTRAIT_DATA = {};', 'RPG.FX_DATA = {};']
+    for ch in layout['frames']:
         for kind, folder in (('SPRITE_DATA', 'sprites'), ('PORTRAIT_DATA', 'portraits')):
             b = open(os.path.join(ROOT, f'assets/{folder}/{ch}.png'), 'rb').read()
             out.append(f'RPG.{kind}.{ch} = "data:image/png;base64,{base64.b64encode(b).decode()}";')
+    for key, rel in layout.get('fx', {}).items():   # texturas de efeito vindas de folhas importadas
+        b = open(os.path.join(ROOT, rel), 'rb').read()
+        out.append(f'RPG.FX_DATA.{key} = "data:image/png;base64,{base64.b64encode(b).decode()}";')
     open(os.path.join(ROOT, 'js/data/spriteData.js'), 'w').write('\n'.join(out) + '\n')
 
 

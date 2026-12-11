@@ -24,7 +24,7 @@ RPG.UI = (() => {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(im, f[0], f[1], f[2], f[3], f[4] * scale, f[5] * scale, f[2] * scale, f[3] * scale);
   }
-  const animSeq = (id, name, dir) => RPG.SPRITE_LAYOUT.anims[name][dir];
+  const animSeq = (id, name, dir) => RPG.animFrames(name, dir === 'b' ? 'up' : dir === 's' ? 'right' : 'down', id) || RPG.animFrames('idle', 'down', id);
 
   function toggleFs() {
     try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; const r = !document.fullscreenElement ? f && f.call(el) : document.exitFullscreen(); if (r && r.catch) r.catch(() => toast('Tela cheia indisponível aqui.', 'warn')); } catch (e) { toast('Tela cheia indisponível aqui.', 'warn'); }

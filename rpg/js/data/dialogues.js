@@ -56,7 +56,7 @@ RPG.CHAR_DIALOGUE = {
     chat: ['Eu cuido das ovelhas da vila... às vezes elas cuidam de mim...', 'Minha canção faz qualquer um dormir... até monstro... até eu...', 'Os chifres? Nasceram assim... a Dita disse que são fofos...', 'Uma vez dormi no pasto e acordei na Floresta... ninguém sabe como... nem eu...', 'Sabia que nuvens de verdade são feitas de água? ...eu sou feita de sono...'],
     ambient: ['*boceja*', 'Zzz...', 'Bééé...'],
     likes: ['flor_aurora', 'pao', 'doce_mel'], likeReply: 'Pra mim...? Vou dormir abraçando... obrigada...',
-    about: { zombie: ['Zeca é quentinho... perto da fogueira dele...'], rosa: ['Momo grita muito... mas é um grito fofo...'] },
+    about: { lumi: ['Lumi... você brilha igual à lua... dá sono bom...'], zombie: ['Zeca é quentinho... perto da fogueira dele...'], rosa: ['Momo grita muito... mas é um grito fofo...'] },
   },
   elf: {
     greet: [['Pare. Você está pisando num cogumelo de 200 anos. ...Brincadeira. São 180.', 'Sou Lira, guardiã desta floresta. Diga o que quer e não corte nada.'], ['Ah, o(a) humano(a) educado(a). Raridade.'], ['A floresta fala bem de você. Eu concordo... um pouco.'], ['Você é parte da floresta agora. Isso é o maior elogio que um elfo pode fazer.']],
@@ -64,7 +64,15 @@ RPG.CHAR_DIALOGUE = {
     chat: ['Humanos cortam árvores para fazer casas. Depois reclamam que não há sombra.', 'A Árvore Anciã tem mais de mil anos. Ela viu o reino nascer e vai ver o reino passar.', 'Algo está envenenando a floresta. Cristais escuros. Sinto o gosto nas raízes.', 'Os animais confiam em quem caminha devagar. Tente.', 'Já ouviu a floresta à noite? Ela sussurra. Por isso o nome, gênio.'],
     ambient: ['Shh. Ouça.', 'As folhas estão inquietas.', 'Hmph, humanos.'],
     likes: ['flor_aurora', 'erva_lua'], likeReply: 'Uma flor... colhida com respeito, espero. ...Obrigada.',
-    about: { zombie: ['Morto-vivo. Tecnicamente você é adubo ambulante. Respeito isso.'], hero: ['Você... cheira a poeira de estrela. Interessante.'], rosaboy: ['Piko, a planta ali se chama Língua-de-Sapo. Não lamba.'] },
+    about: { lumi: ['Lumi. Sua magia de luar faz as flores noturnas abrirem cedo. Pare. ...Ou não, ficou bonito.'], zombie: ['Morto-vivo. Tecnicamente você é adubo ambulante. Respeito isso.'], hero: ['Você... cheira a poeira de estrela. Interessante.'], rosaboy: ['Piko, a planta ali se chama Língua-de-Sapo. Não lamba.'] },
+  },
+  lumi: {
+    greet: [['Ah! B-boa noite... quer dizer, bom dia! Eu sou a Lumi.', 'Desculpa, eu estava contando estrelas. De dia elas se escondem, mas eu sei onde estão.'], ['Oi de novo! Hoje a lua vai nascer cheia, sabia?'], ['Guardei um pouquinho de luar pra você. Tá aqui... na minha varinha.'], ['Quando você está perto, minha magia brilha mais. Acho que é porque fico feliz.']],
+    night: ['Olha, olha! Aquela estrela piscou pra gente!', 'À noite minha varinha fica quentinha. É a lua dizendo oi.'],
+    chat: ['Minha avó dizia que as ovelhas guardam sonhos na lã. Por isso eu durmo tão bem!', 'A lua crescente é a minha favorita. Ela parece um sorriso de lado.', 'Eu ainda erro alguns feitiços... ontem fiz chover purpurina na padaria.', 'Se você se machucar, me chama. Barreira de luar! ...Ela é pequenininha, mas funciona.', 'Meus chifres crescem em espiral. Toda primavera dou uma voltinha a mais!'],
+    ambient: ['Brilha, brilha...', 'Hmm, cadê a lua?', '*ajeita o macacão*'],
+    likes: ['erva_lua', 'flor_aurora', 'doce_mel'], likeReply: 'P-pra mim?! Vou guardar perto da janela, onde a lua bate. Obrigada!',
+    about: { sheep: ['Nuvem! Outra ovelhinha! Vamos contar estrelas juntas hoje? ...Você já dormiu, né?'], elf: ['Lira, a erva-da-lua cresceu de novo no meu jardim! Você me ensina a secar?'], rosaboy: ['Piko, eu li no seu livro que as estrelas são sóis distantes. Que medo... e que lindo!'] },
   },
 };
 
@@ -75,6 +83,8 @@ RPG.NPC_CHATS = [
   { a: 'sasifu', b: 'tico', lines: [['b', 'Sasifu, você vai pagar por esse peixe?'], ['a', '...que peixe?...']] },
   { a: 'zombie', b: 'g4', lines: [['a', 'Posso entrar só pra comprar sal?'], ['b', 'Regras são regras, Zeca.'], ['a', 'Sal é uma regra também!']] },
   { a: 'sheep', b: 'zombie', lines: [['a', 'Zeca... posso cochilar aqui?'], ['b', 'Claro! Eu cuido da fogueira!']] },
+  { a: 'lumi', b: 'sheep', lines: [['a', 'Nuvem, olha a lua!'], ['b', '...zzz... que bonita...'], ['a', 'Você nem abriu o olho!']] },
+  { a: 'lumi', b: 'elf', lines: [['b', 'Sua magia assustou os vagalumes de novo.'], ['a', 'Desculpa! Eles ficaram brilhando mais forte, pelo menos?']] },
   { a: 'elf', b: 'hero', lines: [['a', 'Você pisa como um javali.'], ['b', 'Obrigado...?']] },
   { a: 'isolda', b: 'g1', lines: [['a', 'Relatório.'], ['b', 'Nada a relatar, capitã!'], ['a', 'Então relate isso mais alto.']] },
   { a: 'rosalva', b: 'brom', lines: [['a', 'Brom, a ópera volta mês que vem.'], ['b', '...Não estou chorando. É fuligem.']] },

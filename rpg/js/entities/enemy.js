@@ -9,7 +9,7 @@ RPG.Enemy = class Enemy {
     this.stunT = 0; this.hitBy = {}; this.group = opts.group; this.qid = opts.qid; this.spawner = opts.spawner;
     this.duel = opts.duel; // personagem principal como duelista
     if (this.duel) {
-      this.spr = scene.add.sprite(x, y, 'char_' + this.duel, 'idle_s0'); const L = RPG.SPRITE_LAYOUT; this.spr.setOrigin(0.5, (L.cellH - 3) / L.cellH).setScale(0.5);
+      this.spr = scene.add.sprite(x, y, 'char_' + this.duel, RPG.animFrames('idle', 'right', this.duel)[0]); const L = RPG.SPRITE_LAYOUT; this.spr.setOrigin(0.5, (L.cellH - 3) / L.cellH).setScale(0.5);
       this.maxHp = this.hp = 380 + RPG.state.level * 30; this.radius = 11;
     } else {
       this.spr = scene.add.image(x, y, type === 'boneco' ? 'dummy' : `enemy_${type}_0`).setOrigin(0.5, 0.94);
@@ -211,9 +211,9 @@ RPG.Enemy = class Enemy {
     if (this.duel) {
       const A = this.state === 'windup' ? 'attack3' : this.state === 'attack' ? (this.combo % 2 ? 'attack1' : 'attack2') : this.state === 'dash' ? 'dodge' : this.moving ? 'run' : 'idle';
       if (A !== this.duelAnim) { this.duelAnim = A; this.frameT = 0; }
-      const fr = RPG.animFrames(A, 'right'), rate = RPG.ANIMS[A].rate, k = Math.floor(this.frameT / (1000 / rate));
+      const AD = RPG.animDef(A, this.duel), fr = RPG.animFrames(A, 'right', this.duel), rate = AD.rate, k = Math.floor(this.frameT / (1000 / rate));
       // preparacao segura nos 2 primeiros quadros (aviso do golpe)
-      const idx = A === 'attack3' ? Math.min(k, 1) : RPG.ANIMS[A].loop ? k % fr.length : Math.min(k, fr.length - 1);
+      const idx = A === 'attack3' ? Math.min(k, 1) : AD.loop ? k % fr.length : Math.min(k, fr.length - 1);
       this.spr.setFrame(fr[idx]);
       if (this.face !== undefined) this.spr.setFlipX(this.face < 0);
     } else if (this.type !== 'boneco') {

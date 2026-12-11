@@ -113,4 +113,5 @@ RPG.CHAR_NPC = {
   zombie: { schedule: [[0, 24, [118, 72], 'wander']] },
   sheep: { schedule: [[6, 19, [84, 109], 'wander'], [19, 6, [86, 110], 'sleep']] },
   elf: { schedule: [[0, 24, [53, 33], 'wander']] },
+  lumi: { schedule: [[7, 18, [110, 52], 'wander'], [18, 24, [117, 47], 'stand'], [0, 7, [165, 10], 'sleep']] },
 };

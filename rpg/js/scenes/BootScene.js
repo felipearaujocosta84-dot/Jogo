@@ -12,6 +12,8 @@ RPG.BootScene = class BootScene extends Phaser.Scene {
     };
     this.textures.on('addtexture', onAdd);
     for (const id of ids) this.textures.addBase64('char_' + id, RPG.SPRITE_DATA[id]);
+    // efeitos extraidos de folhas importadas (ex.: lua crescente da Lumi)
+    for (const k in (RPG.FX_DATA || {})) this.textures.addBase64(k, RPG.FX_DATA[k]);
   }
   async buildAll(step) {
     try {

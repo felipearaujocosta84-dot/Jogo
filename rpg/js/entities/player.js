@@ -28,15 +28,21 @@ RPG.Player = class Player extends RPG.Actor {
       case 'special': this.updateSpecial(dt); break;
       case 'dodge': this.updateDodge(dt); break;
       case 'hurt': if (this.stateT > 260) this.toNormal(); else this.move(this.knock[0] * sec, this.knock[1] * sec); break;
-      case 'interact': if (this.stateT > 300) this.toNormal(); break;
+      case 'interact': if (this.stateT > (this.interactDur || 300)) { this.interactDur = 0; this.toNormal(); } break;
       case 'dead': break;
     }
     this.spr.setAlpha(this.invisT > 0 ? 0.35 : (this.iframes > 0 && this.state !== 'dodge' && Math.floor(time / 60) % 2 ? 0.55 : 1));
     this.updateAnim(dt, this.running ? 1.2 : 1);
     this.sync(time);
   }
-  toNormal() { this.state = 'normal'; this.stateT = 0; this.combo = 0; this.playAnim('idle'); }
+  toNormal() { this.state = 'normal'; this.stateT = 0; this.combo = 0; this.idleT = 0; this.playAnim('idle'); }
   aimDir() { return [Math.cos(this.aim), Math.sin(this.aim)]; }
+  // acao curta que trava o movimento (beber pocao, comemorar, levantar). only: so se o personagem tiver a animacao
+  playAction(name, dur, only) {
+    if (only && !RPG.animDef(name, this.charId)) return;
+    if (!['normal', 'defend', 'interact'].includes(this.state)) return;
+    this.state = 'interact'; this.stateT = 0; this.interactDur = dur; this.playAnim(name, true);
+  }
   updateNormal(dt, time, blocked) {
     const I = RPG.Input, st = this.stats, sec = dt / 1000;
     let mx = I.mx, my = I.my;
@@ -52,10 +58,16 @@ RPG.Player = class Player extends RPG.Actor {
       this.running = run;
       const dir = Math.abs(mx) > Math.abs(my) * 0.8 ? (mx < 0 ? 'left' : 'right') : (my < 0 ? 'up' : 'down');
       this.setFacing(dir);
-      this.lean = 0;
+      this.lean = 0; this.idleT = 0;
       if (this.state !== 'defend') this.playAnim(run ? 'run' : 'walk');
       this.stepT += dt; if (this.stepT > (run ? 230 : 330)) { this.stepT = 0; RPG.Audio.sfx('step'); if (run) this.scene.fx.dust(this.x, this.y); }
-    } else if (this.state !== 'defend') this.playAnim('idle');
+    } else if (this.state !== 'defend') {
+      // parada por muito tempo: quem tem quadros de expressao (Lumi) brinca com elas
+      this.idleT = (this.idleT || 0) + dt;
+      if (this.idleT > 8000 && RPG.animDef('expr', this.charId)) {
+        if (this.anim !== 'expr') this.playAnim('expr'); else if (this.animDone) { this.idleT = 0; this.playAnim('idle'); }
+      } else this.playAnim('idle');
+    }
     if (blocked) return;
     if (I.take('attack')) return this.startAttack();
     if (I.take('special')) return this.startSpecial();
@@ -168,6 +180,19 @@ RPG.Player = class Player extends RPG.Actor {
       if (t > 480) this.toNormal();
       return;
     }
+    if (id === 'lunarwave') {
+      // Lumi: ergue a varinha (quadros 1-3 da folha) e solta a lua crescente no ultimo quadro
+      if (!this.specialFired && t > 250 && t < 270) sc.fx.ring(this.x, this.y - 30, 46, 0xa9c4ff);
+      if (!this.specialFired && t > 360) {
+        this.specialFired = true;
+        const moon = (a, sc2, dmg) => sc.fx.projectile({ owner: 'player', tex: 'lumi_moon', x: this.x + Math.cos(a) * 26, y: this.y - 30, angle: a, speed: 520, life: 850, dmg, pierce: true, scale: sc2 });
+        moon(this.aim, 0.5, D * 2.1);
+        if (plus) { moon(this.aim - 0.42, 0.34, D * 0.9); moon(this.aim + 0.42, 0.34, D * 0.9); }
+        sc.fx.burst(this.x, this.y - 40, 'spark', 6); RPG.Audio.sfx('magic');
+      }
+      if (t > 620) this.toNormal();
+      return;
+    }
     // especiais de disparo unico
     if (!this.specialFired && t > 160) {
       this.specialFired = true;
@@ -205,7 +230,9 @@ RPG.Player = class Player extends RPG.Actor {
         if (opts.source && opts.source.stun) { opts.source.stun(1200); if (RPG.Prog.skillEffects().parry) this.scene.damageEnemy(opts.source, st.atk * 1.2, { knock: 200, from: this }); }
         return false;
       }
-      dmg *= 0.25; s.energy = Math.max(0, s.energy - 6); RPG.Audio.sfx('block'); this.scene.fx.spark(this.x + Math.cos(a) * 14, this.y - 30, 0x9fd0ff);
+      const moonGuard = this.ch.passiveKey === 'moonguard';
+      dmg *= moonGuard ? 0.12 : 0.25; s.energy = Math.max(0, s.energy - (moonGuard ? 4 : 6));
+      if (moonGuard) this.scene.fx.moonShield(this, a); RPG.Audio.sfx('block'); this.scene.fx.spark(this.x + Math.cos(a) * 14, this.y - 30, 0x9fd0ff);
       if (s.energy <= 0) { this.state = 'normal'; RPG.events.emit('toast', 'Guarda quebrada!', 'warn'); }
     }
     const def = st.def * (this.buffDef > 0 ? 1.4 : 1);
