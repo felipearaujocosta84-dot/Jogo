@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d1424">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Crônicas de Aurora — RPG</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- carregamento -->
+<div id="loading" class="screen">
+  <div class="logo">Crônicas de Aurora<small>UM RPG DE FANTASIA</small></div>
+  <div class="bar"><div class="fill" id="loadfill"></div></div>
+  <div class="msg" id="loadmsg">Carregando...</div>
+</div>
+
+<!-- titulo -->
+<div id="title" class="screen hidden">
+  <div class="logo">Crônicas de Aurora<small>A SOMBRA SOBRE O VALE</small></div>
+  <div class="parade" id="parade"></div>
+  <div class="menu">
+    <button class="btn gold" id="btn-continue">Continuar</button>
+    <button class="btn" id="btn-new">Novo jogo</button>
+    <button class="btn" id="btn-load">Carregar jogo</button>
+    <button class="btn small" id="btn-fs">Tela cheia</button>
+  </div>
+  <div class="ver">v0.1 — Capítulo 1</div>
+</div>
+<div id="loadlist" class="overlay hidden"></div>
+
+<!-- selecao -->
+<div id="select" class="screen hidden">
+  <h2>Escolha seu herói</h2>
+  <div class="chars" id="chars"></div>
+  <div class="detail" id="detail"></div>
+  <div class="row" style="margin:12px 0 20px">
+    <button class="btn" id="btn-back">Voltar</button>
+    <button class="btn gold" id="btn-start">Começar aventura</button>
+  </div>
+  <p style="font-size:12px;opacity:.65;max-width:600px;text-align:center">Os personagens não escolhidos continuam vivendo no mundo como NPCs, com rotinas, amizades e missões próprias.</p>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="tl">
+    <div class="portrait" id="hportrait"><span class="lv" id="hlv">1</span></div>
+    <div class="bars" id="hbars">
+      <div class="bar2 hp"><div class="lag" id="hplag"></div><i id="hp"></i><span id="hpt"></span></div>
+      <div class="bar2 en"><i id="en"></i><span id="ent"></span></div>
+      <div class="bar2 xp"><i id="xp"></i></div>
+      <div class="gold" id="hgold">◉ 0</div>
+    </div>
+  </div>
+  <button class="btn small" id="menu-btn">☰ Menu</button>
+  <div class="tr">
+    <canvas id="minimap"></canvas>
+    <div class="clock" id="clock"></div>
+    <div id="tracker" class="hidden"></div>
+  </div>
+  <div id="bossbar" class="hidden"><div class="n" id="bossn"></div><div class="bar2"><i id="bossf"></i></div></div>
+  <div id="toasts"></div>
+  <div id="banner"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="savedot" class="hidden">💾 salvo</div>
+  <div class="kbhint">WASD mover • Shift correr • J/Espaço atacar • K especial • L esquivar • F defender<br>E interagir • 1/2 habilidades • Q poção • I inventário • U missões • M mapa • Esc menu</div>
+  <div id="fps"></div>
+</div>
+
+<!-- controles de toque -->
+<div id="touch" class="hidden">
+  <div id="stickzone"><div id="stick"><div id="knob"></div></div></div>
+  <div class="tbtn" id="b-attack" data-act="attack"><span class="ic">⚔</span></div>
+  <div class="tbtn" id="b-dodge" data-act="dodge"><span class="ic">💨</span></div>
+  <div class="tbtn" id="b-special" data-act="special"><span class="ic">✦</span><span class="cd" id="cd-special"></span></div>
+  <div class="tbtn" id="b-defend" data-act="defend"><span class="ic">🛡</span></div>
+  <div class="tbtn off" id="b-interact" data-act="interact"><span class="ic">✋</span></div>
+  <div class="tbtn" id="b-skill1" data-act="skill1"><span class="ic">·</span><span class="cd"></span></div>
+  <div class="tbtn" id="b-skill2" data-act="skill2"><span class="ic">·</span><span class="cd"></span></div>
+  <div class="tbtn" id="b-potion" data-act="potion"><span class="ic">🧪</span></div>
+  <div class="tbtn" id="b-menu" data-act="menu"><span class="ic">☰</span></div>
+</div>
+
+<!-- dialogo -->
+<div id="dialog" class="hidden"><div class="box"><div class="pt"></div><div class="nm"></div><div class="tx"></div><div class="ch"></div><div class="nx">▼</div></div></div>
+
+<div id="menu" class="overlay hidden"></div>
+<div id="fade"></div>
+<div id="death" class="screen hidden">
+  <h1>Você caiu...</h1>
+  <p>Alguém de bom coração levou você até um lugar seguro.</p>
+  <button class="btn gold" id="btn-revive">Levantar-se</button>
+</div>
+
+<script src="vendor/phaser.min.js"></script>
+<script src="js/core/namespace.js"></script>
+<script src="js/data/spriteData.js"></script>
+<script src="js/data/characters.js"></script>
+<script src="js/data/items.js"></script>
+<script src="js/data/enemies.js"></script>
+<script src="js/data/skills.js"></script>
+<script src="js/data/npcs.js"></script>
+<script src="js/data/dialogues.js"></script>
+<script src="js/data/quests.js"></script>
+<script src="js/systems/save.js"></script>
+<script src="js/systems/audio.js"></script>
+<script src="js/systems/progression.js"></script>
+<script src="js/systems/quests.js"></script>
+<script src="js/systems/input.js"></script>
+<script src="js/world/textures.js"></script>
+<script src="js/world/mapgen.js"></script>
+<script src="js/world/terrain.js"></script>
+<script src="js/world/pathfinding.js"></script>
+<script src="js/world/fx.js"></script>
+<script src="js/world/ambient.js"></script>
+<script src="js/entities/actor.js"></script>
+<script src="js/entities/player.js"></script>
+<script src="js/entities/enemy.js"></script>
+<script src="js/entities/npc.js"></script>
+<script src="js/scenes/BootScene.js"></script>
+<script src="js/scenes/WorldScene.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
