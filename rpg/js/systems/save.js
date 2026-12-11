@@ -42,20 +42,20 @@ RPG.Save = {
     } catch (e) { console.warn('Save corrompido', e); return null; }
   },
   meta(slot) { try { return JSON.parse(localStorage.getItem(this.KEY + slot + '_meta')); } catch (e) { return null; } },
-  has(slot) { return !!localStorage.getItem(this.KEY + slot); },
+  has(slot) { try { return !!localStorage.getItem(this.KEY + slot); } catch (e) { return false; } },
   any() { return this.slots.some((s) => this.has(s)); },
   latest() {
     let best = null, bt = 0;
     for (const s of this.slots) { const m = this.meta(s); if (m && m.when > bt) { bt = m.when; best = s; } }
     return best;
   },
-  remove(slot) { localStorage.removeItem(this.KEY + slot); localStorage.removeItem(this.KEY + slot + '_meta'); },
+  remove(slot) { try { localStorage.removeItem(this.KEY + slot); localStorage.removeItem(this.KEY + slot + '_meta'); } catch (e) { } },
 };
 
 RPG.Settings = {
   KEY: 'aurora_rpg_settings',
   data: { music: 0.5, sfx: 0.7, quality: 'auto', showFps: false, touch: 'auto', autosave: true, textSpeed: 2, shake: true },
   load() { try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e) { } return this.data; },
-  save() { localStorage.setItem(this.KEY, JSON.stringify(this.data)); RPG.events.emit('settings'); },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { } RPG.events.emit('settings'); },
 };
 RPG.Settings.load();

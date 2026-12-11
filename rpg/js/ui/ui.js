@@ -20,6 +20,9 @@ RPG.UI = (() => {
     el.style.width = L.cellW * scale + 'px'; el.style.height = L.cellH * scale + 'px';
   }
 
+  function toggleFs() {
+    try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; const r = !document.fullscreenElement ? f && f.call(el) : document.exitFullscreen(); if (r && r.catch) r.catch(() => toast('Tela cheia indisponível aqui.', 'warn')); } catch (e) { toast('Tela cheia indisponível aqui.', 'warn'); }
+  }
   // ================= TELAS =================
   function loading(p, msg) { $('loadfill').style.width = Math.round(p * 100) + '%'; if (msg) $('loadmsg').textContent = msg; }
   function showTitle() {
@@ -34,7 +37,7 @@ RPG.UI = (() => {
     $('btn-continue').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); const st = RPG.Save.load(latest); if (st) startGame(st); };
     $('btn-new').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); showSelect(); };
     $('btn-load').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); openLoadList(); };
-    $('btn-fs').onclick = () => { const el = document.documentElement; if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen || (() => { })).call(el); else document.exitFullscreen(); };
+    $('btn-fs').onclick = toggleFs;
     document.addEventListener('pointerdown', () => { RPG.Audio.init(); if (!RPG.scene) RPG.Audio.music('title'); }, { once: true });
   }
   function openLoadList() {
@@ -308,7 +311,7 @@ RPG.UI = (() => {
     b.querySelectorAll('select[data-s]').forEach((el) => { el.value = S[el.dataset.s]; el.onchange = () => { S[el.dataset.s] = el.value; RPG.Settings.save(); if (el.dataset.s === 'touch') enterGame(); if (el.dataset.s === 'quality') toast('A qualidade muda ao reiniciar o jogo.', 'info'); }; });
     b.querySelectorAll('input[type=range]').forEach((el) => el.oninput = () => { S[el.dataset.s] = parseFloat(el.value); RPG.Settings.save(); });
     b.querySelectorAll('input[type=checkbox]').forEach((el) => el.onchange = () => { S[el.dataset.s] = el.checked; RPG.Settings.save(); if (el.dataset.s === 'showFps') $('fps').textContent = ''; });
-    $('fsbtn').onclick = () => { const el = document.documentElement; if (!document.fullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen).call(el); else document.exitFullscreen(); };
+    $('fsbtn').onclick = toggleFs;
     $('titlebtn').onclick = () => { RPG.scene.savePos(); RPG.Save.save('auto'); location.reload(); };
     const slots = $('slots');
     for (const sl of RPG.Save.slots) {
