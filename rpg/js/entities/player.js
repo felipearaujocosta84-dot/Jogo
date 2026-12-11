@@ -35,7 +35,7 @@ RPG.Player = class Player extends RPG.Actor {
     this.updateAnim(dt, this.running ? 1.2 : 1);
     this.sync(time);
   }
-  toNormal() { this.state = 'normal'; this.stateT = 0; this.combo = 0; this.playAnim(this.facing === 'up' ? 'backidle' : 'idle'); }
+  toNormal() { this.state = 'normal'; this.stateT = 0; this.combo = 0; this.playAnim('idle'); }
   aimDir() { return [Math.cos(this.aim), Math.sin(this.aim)]; }
   updateNormal(dt, time, blocked) {
     const I = RPG.Input, st = this.stats, sec = dt / 1000;
@@ -52,10 +52,10 @@ RPG.Player = class Player extends RPG.Actor {
       this.running = run;
       const dir = Math.abs(mx) > Math.abs(my) * 0.8 ? (mx < 0 ? 'left' : 'right') : (my < 0 ? 'up' : 'down');
       this.setFacing(dir);
-      this.lean = Phaser.Math.Clamp(mx * (run ? 0.09 : 0.05), -0.1, 0.1);
-      if (this.state !== 'defend') this.playAnim(dir === 'up' ? 'back' : run ? 'run' : 'walk');
+      this.lean = 0;
+      if (this.state !== 'defend') this.playAnim(run ? 'run' : 'walk');
       this.stepT += dt; if (this.stepT > (run ? 230 : 330)) { this.stepT = 0; RPG.Audio.sfx('step'); if (run) this.scene.fx.dust(this.x, this.y); }
-    } else if (this.state !== 'defend') this.playAnim(this.facing === 'up' ? 'backidle' : 'idle');
+    } else if (this.state !== 'defend') this.playAnim('idle');
     if (blocked) return;
     if (I.take('attack')) return this.startAttack();
     if (I.take('special')) return this.startSpecial();
@@ -73,7 +73,7 @@ RPG.Player = class Player extends RPG.Actor {
     this.combo = chain && this.combo < max ? this.combo + 1 : 1;
     this.state = 'attack'; this.stateT = 0; this.hitDone = false; this.comboQueued = false;
     this.autoAim();
-    this.playAnim('attack', true);
+    this.playAnim(['attack1', 'attack1', 'attack2', 'attack3', 'attack2'][this.combo] || 'attack1', true);
     RPG.Audio.sfx(this.combo >= 3 ? 'swing2' : 'swing');
   }
   autoAim() {

@@ -167,7 +167,14 @@ def embed(layout=None):
 
 
 if __name__ == '__main__':
+    # As animacoes do jogo agora vem de tools/animate_sprites.py (atlas.json).
+    # Este script fica para gerar os retratos e as folhas antigas (quadros crus da referencia).
     if len(sys.argv) > 1 and sys.argv[1] == '--embed-only':
-        embed()
+        if os.path.exists(os.path.join(ROOT, 'assets/sprites/atlas.json')):
+            from animate_sprites import embed as embed2
+            embed2()
+        else:
+            embed()
     else:
         build(sys.argv[1])
+        print('Retratos gerados. Agora rode: python3 tools/animate_sprites.py', sys.argv[1])

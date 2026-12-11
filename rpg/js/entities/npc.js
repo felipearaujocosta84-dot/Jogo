@@ -120,7 +120,7 @@ RPG.NPC = class NPC extends RPG.Actor {
     } else if (act === 'patrol') {
       if (this.waitT <= 0) this.arrived = false;
     } else if (act === 'work' && this.isChar) {
-      if (Math.floor(time / 900) % 3 === 0) this.playAnim('attack'); else this.playAnim('idle');
+      if (Math.floor(time / 900) % 3 === 0) this.playAnim('attack1'); else this.playAnim('idle');
     } else if (act === 'sleep' && !this.hidden && Math.random() < 0.01) this.scene.fx.float(this.x + 10, this.y - 60, 'zzz');
   }
   faceTo(x) { if (Math.abs(x - this.x) > 6) this.setFacing(x < this.x ? 'left' : 'right'); if (this.facing === 'up') this.facing = 'down'; }
@@ -136,9 +136,9 @@ RPG.NPC = class NPC extends RPG.Actor {
     this.setVisible(vis); this.marker.setVisible(vis); this.nameTag.setVisible(vis);
     if (this.isChar) {
       if (!['work'].includes(this.activity) || this.moving) {
-        if (this.moving) this.playAnim(this.facing === 'up' ? 'back' : 'walk');
+        if (this.moving) this.playAnim('walk');
         else if (this.activity === 'sleep' && this.arrived) this.playAnim('fall');
-        else if (!(this.activity === 'work' && this.arrived)) this.playAnim(this.facing === 'up' ? 'backidle' : 'idle');
+        else if (!(this.activity === 'work' && this.arrived)) this.playAnim('idle');
       }
     } else if (this.kind === 'critter') { if (this.moving) { this.animT += dt; this.spr.setTexture(this.def.critter + '_' + (Math.floor(this.animT / 200) % 2)); } this.spr.setFlipX(this.facing === 'right'); }
     this.updateAnim(dt);

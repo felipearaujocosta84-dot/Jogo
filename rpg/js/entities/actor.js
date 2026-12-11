@@ -6,7 +6,7 @@ RPG.Actor = class Actor {
     this.texKey = opts.tex; this.facing = 'down'; this.radius = opts.radius || 11;
     this.scaleBase = opts.scale || 0.5;
     this.shadow = scene.add.image(x, y, 'shadow').setScale(this.scaleBase * 1.2, this.scaleBase * 1.3).setAlpha(0.9);
-    this.spr = scene.add.sprite(x, y, opts.tex, opts.frame !== undefined ? opts.frame : (this.kind === 'char' ? 'idle0' : this.kind === 'villager' ? 0 : undefined));
+    this.spr = scene.add.sprite(x, y, opts.tex, opts.frame !== undefined ? opts.frame : (this.kind === 'char' ? 'idle_f0' : this.kind === 'villager' ? 0 : undefined));
     if (this.kind === 'char') { const L = RPG.SPRITE_LAYOUT; this.spr.setOrigin(0.5, (L.cellH - 3) / L.cellH); }
     else this.spr.setOrigin(0.5, 0.95);
     this.spr.setScale(this.scaleBase);
@@ -21,17 +21,18 @@ RPG.Actor = class Actor {
     this.applyFrame();
   }
   applyFrame() {
-    const A = RPG.ANIMS[this.anim]; if (!A) return;
-    this.spr.setFrame(A.frames[Math.min(this.animI, A.frames.length - 1)]);
+    const fr = RPG.animFrames(this.anim, this.facing); if (!fr) return;
+    this.spr.setFrame(fr[Math.min(this.animI, fr.length - 1)]);
   }
   updateAnim(dt, speedMul = 1) {
     if (this.kind === 'char') {
       const A = RPG.ANIMS[this.anim]; if (!A) return;
+      const n = RPG.animFrames(this.anim, this.facing).length;
       this.animT += dt * speedMul;
       const fd = 1000 / A.rate;
       while (this.animT >= fd) {
         this.animT -= fd; this.animI++;
-        if (this.animI >= A.frames.length) { if (A.loop) this.animI = 0; else { this.animI = A.frames.length - 1; this.animDone = true; } }
+        if (this.animI >= n) { if (A.loop) this.animI = 0; else { this.animI = n - 1; this.animDone = true; } }
       }
       this.applyFrame();
     } else if (this.kind === 'villager') {
@@ -43,7 +44,9 @@ RPG.Actor = class Actor {
     }
   }
   setFacing(dir) {
+    const changed = this.facing !== dir;
     this.facing = dir;
+    if (changed && this.kind === 'char' && this.anim) this.applyFrame();
     if (dir === 'left') this.spr.setFlipX(true); else if (dir === 'right') this.spr.setFlipX(false);
   }
   // movimento com colisao; retorna true se moveu
@@ -61,7 +64,8 @@ RPG.Actor = class Actor {
     return moved;
   }
   sync(time) {
-    const bobY = this.moving ? Math.abs(Math.sin(time * 0.012 * (this.running ? 1.5 : 1))) * 3 : Math.sin(time * 0.003) * 0.6;
+    // personagens principais ja tem o balanço desenhado nos quadros
+    const bobY = this.kind === 'char' ? 0 : this.moving ? Math.abs(Math.sin(time * 0.012 * (this.running ? 1.5 : 1))) * 3 : Math.sin(time * 0.003) * 0.6;
     this.spr.x = this.x; this.spr.y = this.y - this.z - bobY;
     this.spr.rotation = this.lean;
     this.shadow.x = this.x; this.shadow.y = this.y + 1;
@@ -80,9 +84,14 @@ RPG.Actor = class Actor {
 
 // Registra a spritesheet de cada personagem principal com quadros nomeados
 RPG.registerCharTextures = function (scene) {
+  // atlas recortado: cada quadro guarda o retangulo e o deslocamento dentro da celula fixa
   const L = RPG.SPRITE_LAYOUT;
   for (const id of RPG.CHAR_ORDER) {
-    const tex = scene.textures.get('char_' + id);
-    L.frames.forEach((name, i) => tex.add(name, 0, (i % L.cols) * L.cellW, Math.floor(i / L.cols) * L.cellH, L.cellW, L.cellH));
+    const tex = scene.textures.get('char_' + id), F = L.frames[id];
+    for (const name in F) {
+      const [x, y, w, h, ox, oy] = F[name];
+      const fr = tex.add(name, 0, x, y, w, h);
+      fr.setTrim(L.cellW, L.cellH, ox, oy, w, h);
+    }
   }
 };

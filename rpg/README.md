@@ -31,7 +31,7 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 
 - **8 personagens jogáveis** tirados da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira), com tela de seleção animada.
   Cada um tem atributos, especial e passiva próprios. Os não escolhidos continuam no mundo como NPCs com rotina, falas e missões.
-- **Animações dos personagens** (da referência): parado, andar, correr, ataque em 3 quadros, especial, defesa, esquiva, dano, queda/morte, pulo, interagir.
+- **Animações dos personagens** (geradas por `tools/animate_sprites.py` a partir da arte da referência, com cabeça, tronco, braços e pernas animados separadamente): parado, andar e correr em 3 direções (frente, lado, costas, 6 quadros cada), 3 golpes de combo diferentes com arma e rastro (5–6 quadros), especial com aura, defesa, esquiva rolando, dano, queda, pulo e interação. Cada personagem tem a sua arma: espada (Ren), varinha de coração (Momo), adaga (Piko), garras (Sasifu), katana (Kuro), punhos (Zeca), cajado de pastor (Nuvem) e lâmina de folha (Lira).
 - **Mundo aberto do Vale de Aurora** (150×120 tiles): Cidade Real de Aurélia (muralhas, 3 portões, castelo, mercado com bancas, ferreiro, taverna, clínica, casas, estábulo, quartel, praça com chafariz, postes de luz), Vila Trigal (fazendas, moinho, pasto), floresta densa, rio com ponte de madeira e de pedra, lago, cascata, montanhas, caverna com masmorra, Ruínas de Elúvia, acampamento de caçadores, acampamento de bandidos, arena, cais.
 - **Interiores acessíveis:** taverna, forja, casas, clínica, castelo e a Caverna do Eco (masmorra).
 - **Ambiente vivo:** árvores balançando, folhas caindo, borboletas, pássaros, coelhos, cervos, ovelhas, vagalumes à noite, partículas de luz, ciclo dia/noite com iluminação dinâmica (lampiões, fogueiras, janelas), nuvens, chuva com respingos, água animada. A vegetação não some ao mover a câmera (culling por blocos com margem).
@@ -49,7 +49,7 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 - **Missões: 21 de 70 implementadas** (5 principais, 6 secundárias, 4 de exploração, 4 de personagens, 2 desafios). O diário mostra a contagem por categoria. As outras 49 dependem das próximas regiões.
 - **Regiões e cidades:** só existe a 1ª região (Vale de Aurora) com 1 cidade grande (Aurélia) e 1 vila. As outras 2 cidades grandes e as regiões seguintes (ex.: Montes Cinzentos) ainda não foram feitas.
 - **Personagens:** a imagem enviada tem **8** personagens (não 10). Se houver mais 2, envie a imagem que eles entram no mesmo sistema.
-- **Animações provisórias:** a imagem de referência só mostra os personagens de frente/lado. A **vista de costas** (andar para cima) foi gerada automaticamente cobrindo o rosto com a cor do cabelo, e a vista lateral é o mesmo sprite espelhado. Estão marcadas como provisórias para serem trocadas por desenhos definitivos.
+- **Limites das animações:** elas são feitas animando partes recortadas de um único desenho de frente de cada personagem. A **vista de lado** é esse desenho de frente levemente virado (não existe arte de perfil na referência) e a **vista de costas** foi gerada cobrindo o rosto com a cor do cabelo. As armas são desenhos originais provisórios. Tudo pode ser trocado por quadros desenhados à mão no mesmo formato de atlas.
 - **Arte do cenário, inimigos e moradores** é original e procedural (desenhada por código), feita para ser substituída por arte final.
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
 
@@ -62,11 +62,12 @@ rpg/
 ├── vendor/phaser.min.js    Phaser 3.90 (licença MIT em vendor/PHASER_LICENSE.md)
 ├── assets/
 │   ├── reference/          imagem de referência original dos personagens
-│   ├── sprites/<id>.png    folhas de sprites (166×196 por quadro) + layout.json
+│   ├── sprites/<id>.png    atlas de animação de cada personagem + atlas.json
 │   └── portraits/<id>.png  retratos para diálogos e seleção
 ├── tools/
 │   ├── extract_frames.py   recorta os quadros da imagem de referência
-│   └── build_sprites.py    monta as folhas de sprites e gera js/data/spriteData.js
+│   ├── build_sprites.py    gera os retratos
+│   └── animate_sprites.py  gera todas as animações (rig de partes) e js/data/spriteData.js
 └── js/
     ├── core/namespace.js   utilidades, ruído, eventos
     ├── data/               personagens, itens, inimigos, habilidades, NPCs, diálogos, missões, sprites embutidos
@@ -80,12 +81,13 @@ rpg/
 
 ## Como trocar assets provisórios
 
-- **Sprites dos personagens:** substitua `assets/sprites/<id>.png` mantendo o layout de `assets/sprites/layout.json` (8 colunas, quadros de 166×196, na ordem listada em `frames`; `back0..back2` são a vista de costas). Depois rode:
+- **Animações dos personagens:** para gerar de novo (ou depois de ajustar poses em `anim_defs`):
   ```bash
-  python3 tools/build_sprites.py --embed-only
+  python3 tools/extract_frames.py assets/reference/personagens_referencia.png /tmp/frames
+  python3 tools/animate_sprites.py /tmp/frames --preview /tmp/previa   # GIFs de cada animação para conferir
   ```
-  Isso regenera `js/data/spriteData.js` (os sprites ficam embutidos para o jogo abrir até via `file://`).
-- **Retratos:** substitua `assets/portraits/<id>.png` e rode o mesmo comando.
+  Para usar quadros desenhados à mão: monte `assets/sprites/<id>.png` com os mesmos nomes de quadro (`walk_s0`, `attack1_f2`...) e as posições em `assets/sprites/atlas.json` (`[x, y, largura, altura, deslocX, deslocY]` dentro da célula de 220×196, pés a 3px do fundo) e rode `python3 tools/animate_sprites.py --embed-only`, que regenera `js/data/spriteData.js` (embutido para abrir até via `file://`).
+- **Retratos:** substitua `assets/portraits/<id>.png` e rode `python3 tools/animate_sprites.py --embed-only`.
 - **Cenário/inimigos/moradores:** são gerados em `js/world/textures.js` com chaves como `tree_oak0`, `enemy_slime_0`, `npc_bento`. Para usar uma imagem, na `BootScene`, depois de `RPG.Textures.generate`, remova a procedural (`this.textures.remove('tree_oak0')`) e adicione a sua com a mesma chave (`this.textures.addBase64(...)` ou `addImage`).
 - **Efeitos sonoros:** `RPG.Audio.loadFile('hit', 'assets/audio/hit.ogg')` troca um efeito sintetizado por um arquivo (precisa de servidor local, não funciona em `file://`). Trocar as **músicas** por arquivos ainda não está implementado.
 

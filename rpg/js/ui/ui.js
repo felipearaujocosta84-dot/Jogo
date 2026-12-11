@@ -11,14 +11,20 @@ RPG.UI = (() => {
     if (t) return RPG.Textures.npcPortrait('look_' + t.look, RPG.EXTRA_LOOKS[t.look]);
     return RPG.Textures.npcPortrait(id);
   };
-  // quadro de sprite como fundo CSS (para animar personagens na interface)
+  // desenha um quadro do atlas recortado num canvas (titulo e selecao)
+  const imgCache = {};
+  function sheetImg(id) { if (!imgCache[id]) { imgCache[id] = new Image(); imgCache[id].src = RPG.SPRITE_DATA[id]; } return imgCache[id]; }
   function spriteCss(el, id, frame, scale) {
-    const L = RPG.SPRITE_LAYOUT, i = L.frames.indexOf(frame);
-    el.style.backgroundImage = `url(${RPG.SPRITE_DATA[id]})`;
-    el.style.backgroundSize = `${L.cols * L.cellW * scale}px auto`;
-    el.style.backgroundPosition = `${-(i % L.cols) * L.cellW * scale}px ${-Math.floor(i / L.cols) * L.cellH * scale}px`;
-    el.style.width = L.cellW * scale + 'px'; el.style.height = L.cellH * scale + 'px';
+    const L = RPG.SPRITE_LAYOUT, f = L.frames[id][frame]; if (!f) return;
+    if (el.tagName !== 'CANVAS') return;
+    const w = Math.round(L.cellW * scale), h = Math.round(L.cellH * scale);
+    if (el.width !== w) { el.width = w; el.height = h; el.style.width = w + 'px'; el.style.height = h + 'px'; }
+    const g = el.getContext('2d'), im = sheetImg(id); g.clearRect(0, 0, w, h);
+    if (!im.complete) { im.onload = () => spriteCss(el, id, frame, scale); return; }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(im, f[0], f[1], f[2], f[3], f[4] * scale, f[5] * scale, f[2] * scale, f[3] * scale);
   }
+  const animSeq = (id, name, dir) => RPG.SPRITE_LAYOUT.anims[name][dir];
 
   function toggleFs() {
     try { const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; const r = !document.fullscreenElement ? f && f.call(el) : document.exitFullscreen(); if (r && r.catch) r.catch(() => toast('Tela cheia indisponível aqui.', 'warn')); } catch (e) { toast('Tela cheia indisponível aqui.', 'warn'); }
@@ -28,10 +34,10 @@ RPG.UI = (() => {
   function showTitle() {
     $('loading').classList.add('hidden'); $('title').classList.remove('hidden');
     const par = $('parade'); par.innerHTML = '';
-    const els = RPG.CHAR_ORDER.map((id) => { const d = document.createElement('div'); par.appendChild(d); return { d, id }; });
+    const els = RPG.CHAR_ORDER.map((id) => { const d = document.createElement('canvas'); par.appendChild(d); return { d, id }; });
     let f = 0;
-    const tick = () => { f++; els.forEach((e, k) => spriteCss(e.d, e.id, ['walk0', 'walk1', 'walk2', 'walk1'][(f + k) % 4], 0.42)); };
-    tick(); clearInterval(paradeTimer); paradeTimer = setInterval(tick, 160);
+    const tick = () => { f++; els.forEach((e, k) => { const seq = animSeq(e.id, 'walk', 'f'); spriteCss(e.d, e.id, seq[(f + k) % seq.length], 0.5); }); };
+    tick(); clearInterval(paradeTimer); paradeTimer = setInterval(tick, 100);
     const latest = RPG.Save.latest();
     $('btn-continue').disabled = !latest;
     $('btn-continue').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); const st = RPG.Save.load(latest); if (st) startGame(st); };
@@ -71,11 +77,12 @@ RPG.UI = (() => {
     const c = RPG.CHARACTERS[selChar], b = c.base;
     const max = { hp: 140, atk: 16, def: 11, spd: 125, energy: 130 };
     const row = (n, k) => `<div class="stat-row"><span>${n}</span><span class="b"><i style="width:${Math.round(b[k] / max[k] * 100)}%"></i></span><span>${b[k]}</span></div>`;
-    $('detail').innerHTML = `<div class="anim" id="selanim"></div><div><h3>${c.name} <small style="font-size:13px;color:#cdb8f0">— ${c.title}</small></h3><p>${c.desc}</p>
+    $('detail').innerHTML = `<canvas class="anim" id="selanim"></canvas><div><h3>${c.name} <small style="font-size:13px;color:#cdb8f0">— ${c.title}</small></h3><p>${c.desc}</p>
       <div class="tag">Especial: ${c.special.name}</div><div class="tag">${c.passive}</div><p style="font-size:12px;opacity:.75">${c.special.desc}</p>
       ${row('Vida', 'hp')}${row('Força', 'atk')}${row('Defesa', 'def')}${row('Velocid.', 'spd')}${row('Energia', 'energy')}</div>`;
-    const el = $('selanim'); let f = 0; const seq = ['idle0', 'idle1', 'idle2', 'idle1', 'idle0', 'attack0', 'attack1', 'attack2', 'idle0', 'special0', 'special1', 'special1', 'idle0', 'idle1'];
-    clearInterval(detailTimer); const tick = () => { spriteCss(el, selChar, seq[f++ % seq.length], 0.82); }; tick(); detailTimer = setInterval(tick, 260);
+    const el = $('selanim'); let f = 0; const A = (n, d) => animSeq(selChar, n, d);
+    const seq = [].concat(A('idle', 'f'), A('idle', 'f'), A('walk', 's'), A('walk', 's'), A('attack1', 's'), A('attack2', 's'), A('attack3', 's'), A('idle', 's'), A('special', 'f'), A('idle', 'f'), A('run', 'f'), A('run', 'f'));
+    clearInterval(detailTimer); const tick = () => { spriteCss(el, selChar, seq[f++ % seq.length], 0.66); }; tick(); detailTimer = setInterval(tick, 95);
   }
   function startGame(state) {
     clearInterval(paradeTimer); clearInterval(detailTimer);

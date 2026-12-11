@@ -77,18 +77,12 @@ RPG.CHARACTERS = {
 RPG.CHAR_ORDER = ['hero', 'rosa', 'rosaboy', 'sasifu', 'samurai', 'zombie', 'sheep', 'elf'];
 
 // Quadros da spritesheet (gerada por tools/build_sprites.py)
-RPG.ANIMS = {
-  idle: { frames: ['idle0', 'idle1', 'idle2', 'idle1'], rate: 3, loop: true },
-  walk: { frames: ['walk0', 'walk1', 'walk2', 'walk1'], rate: 7, loop: true },
-  run: { frames: ['run0', 'run1', 'run2', 'run1'], rate: 11, loop: true },
-  back: { frames: ['back1', 'back0', 'back2', 'back0'], rate: 7, loop: true },
-  backidle: { frames: ['back0'], rate: 1, loop: true },
-  attack: { frames: ['attack0', 'attack1', 'attack2'], rate: 16, loop: false },
-  special: { frames: ['special0', 'special1', 'special1'], rate: 9, loop: false },
-  defend: { frames: ['defend0', 'defend1'], rate: 4, loop: true },
-  dodge: { frames: ['dodge0', 'dodge1', 'dodge2'], rate: 14, loop: false },
-  hurt: { frames: ['hurt0', 'hurt1'], rate: 8, loop: false },
-  fall: { frames: ['fall0', 'fall1'], rate: 4, loop: false },
-  jump: { frames: ['jump0', 'jump1'], rate: 6, loop: false },
-  interact: { frames: ['attack0', 'idle1'], rate: 5, loop: false },
+// Animacoes geradas por tools/animate_sprites.py: cada uma tem quadros por direcao
+// (f = frente, s = lado (olhando para a direita; espelhado para a esquerda), b = costas).
+RPG.ANIMS = (RPG.SPRITE_LAYOUT && RPG.SPRITE_LAYOUT.anims) || {};
+// quadros de uma animacao para a direcao em que o ator olha
+RPG.animFrames = function (name, facing) {
+  const A = RPG.ANIMS[name]; if (!A) return null;
+  const d = facing === 'up' ? 'b' : facing === 'left' || facing === 'right' ? 's' : 'f';
+  return A[d] || (d === 'b' ? A.s : null) || A.f || A.s;
 };
