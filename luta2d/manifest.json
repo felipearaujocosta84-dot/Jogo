@@ -1,0 +1,15 @@
+{
+  "name": "Arena Ki: Fúria Celeste",
+  "short_name": "Arena Ki",
+  "description": "Jogo de luta 2D em pixel art com voo livre, rajadas de ki e transformações.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07040f",
+  "theme_color": "#120a24",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

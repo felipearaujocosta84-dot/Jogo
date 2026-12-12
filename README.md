@@ -1,5 +1,8 @@
 # STREET FOOTBALL 3D
 
+> Este repositório também contém **Arena Ki: Fúria Celeste**, um jogo de luta 2D em pixel art,
+> na pasta [`luta2d/`](luta2d/README.md) (independente do projeto de futebol).
+
 Futebol de rua 3D (3 contra 3) feito com **Babylon.js + JavaScript + Vite**, pensado para rodar no navegador de celulares Android.
 
 ## Estado atual — ETAPA 2 concluída

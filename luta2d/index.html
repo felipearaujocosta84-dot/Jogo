@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120a24">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<title>Arena Ki: Fúria Celeste</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07040f; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; touch-action: none; }
+  #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: #07040fee; color: #ffe08a; font: bold 18px monospace; text-align: center; z-index: 2; pointer-events: none; }
+  #rotate span { font-size: 48px; display: block; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="rotate"><div><span>⟳</span>Gire o celular para a horizontal</div></div>
+<script>
+  // largura lógica acompanha a proporção da tela (16:9 até ~20:9), altura fixa 270
+  window.KA = { H: 270 };
+  (function () { var a = Math.max(innerWidth, innerHeight) / Math.min(innerWidth, innerHeight); KA.W = Math.round(Math.min(Math.max(270 * a, 480), 660) / 2) * 2; })();
+</script>
+<script src="js/sprites.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/fighter.js"></script>
+<script src="js/shots.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/menus.js"></script>
+<script>KA.Input.attach(document.getElementById('game'));</script>
+<script src="js/main.js"></script>
+</body>
+</html>
