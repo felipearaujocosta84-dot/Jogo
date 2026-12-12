@@ -5,9 +5,8 @@ choques de raios, transformações e golpes supremos cinematográficos** — ins
 jogabilidade dos jogos de luta aérea em arena. Feito em JavaScript puro (Canvas 2D), sem
 dependências, roda no navegador do PC e do Android e pode ser instalado como app (PWA).
 
-> **Personagens e arte originais.** Os cinco lutadores, as animações, os efeitos e as arenas são
-> desenhados pelo próprio código (sprites em pixel art gerados a partir de esqueletos/poses).
-> Nenhum personagem ou sprite de franquias existentes é usado.
+> Os lutadores, as animações, os efeitos e as arenas são desenhados pelo próprio código
+> (sprites em pixel art gerados a partir de esqueletos/poses), com base nos designs enviados.
 
 ## Como jogar
 
@@ -27,7 +26,7 @@ dependências, roda no navegador do PC e do Android e pode ser instalado como ap
 
 | Modo | Descrição |
 |---|---|
-| História | 5 capítulos com diálogos (a jornada de Kaien até o chefe final Vex na forma ABISMO). Progresso salvo. |
+| História | 5 capítulos com diálogos (a jornada de Shin até o chefe final Valdrak na forma DESPERTAR). Progresso salvo. |
 | Contra CPU | Escolha seu lutador, o adversário e a arena. 3 níveis de dificuldade. |
 | Versus | 2 jogadores no mesmo aparelho (teclado/gamepads). |
 | Treinamento | Ki infinito, boneco parado/defendendo/CPU, hitboxes visíveis, vida recarregável, lista de comandos. |
@@ -55,13 +54,19 @@ dependências, roda no navegador do PC e do Android e pode ser instalado como ap
 
 ## Lutadores
 
-| Lutador | Estilo | Especial | Supremo | Transformações |
+Os seis lutadores foram reconstruídos em pixel art animada a partir dos designs enviados
+(cavaleiro sombrio, samurai rubro, guerreiro alado, samurai das lâminas, maga do fogo e ronin).
+Cada um tem armadura, chapéu ou capuz, capa, asas ou casaco e arma próprios, e todas as
+animações (andar, voar, golpes, dano, carga, raios, vitória…) são geradas a partir do esqueleto.
+
+| Lutador | Arma / estilo | Especial | Supremo | Transformação |
 |---|---|---|---|---|
-| **Kaien** — O Punho de Brasa | equilibrado | Lança Solar (raio) | Sol Nascente (mega-raio) | Brasa → Brasa Solar |
-| **Ryuka** — A Corrente Veloz | rápida, frágil | Cometas Gêmeos (rajada múltipla) | Chuva de Estrelas (meteoros) | Maré |
-| **Gorran** — O Colosso | lento, muito forte | Terremoto (onda pelo chão) / esfera no ar | Esmaga-Planetas (esfera gigante) | Fúria (cresce) |
-| **Vex** — Príncipe do Vazio | agressivo | Lança do Vazio (projétil perfurante) | Canhão Eclipse (raio sombrio) | Abismo |
-| **Tenji** — Sombra Relâmpago | ninja | Passo Fantasma (teleporte + chute) | Mil Sombras (sequência de teletransportes) | Relâmpago |
+| **Shin** — O Ronin do Chapéu de Palha | katana, equilibrado | Corte Relâmpago (teleporte + corte) | Mil Cortes do Vento | Tempestade |
+| **Valdrak** — O Cavaleiro do Abismo | espada gigante, lento e forte | Lâmina Lunar (meia-lua de energia) | Ruína do Abismo (mega-raio) | Despertar |
+| **Akagane** — O Samurai Rubro | lança, resistente | Lança Sísmica (onda pelo chão) | Chuva de Lanças | Oni |
+| **Seraph** — O Anjo Caído | espada negra e asas | Lança de Luz | Juízo Celeste (raio) | Arcanjo |
+| **Kagero** — O Samurai das Lâminas | katana, muito rápido | Corte Gélido (meia-lua) | Dança das Sete Lâminas | Lâmina Gélida |
+| **Rubi** — A Maga Escarlate | magia de fogo | Chamas Gêmeas (rajada de bolas de fogo) | Sol Carmesim (esfera gigante) | Fênix |
 
 ## Arenas (com destruição)
 

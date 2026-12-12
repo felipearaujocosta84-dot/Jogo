@@ -319,26 +319,26 @@
     }
   }
   function victoryLine(id) {
-    return { kaien: 'Minha brasa ainda nem esquentou!', ryuka: 'Rápida demais para você?', gorran: 'HAHAHA! Força é tudo!', vex: 'Ajoelhe-se diante do vazio.', tenji: '...você nem me viu chegar.' }[id] || 'Vitória!';
+    return { shin: 'O vento escolheu o vencedor.', valdrak: 'Ajoelhe-se diante do abismo.', akagane: 'A ordem foi cumprida.', seraph: 'Nem o céu me deteve.', kagero: 'Sete lâminas, nenhuma piedade.', rubi: 'Queimou? Era só o aquecimento!' }[id] || 'Vitória!';
   }
 
   // =====================================================================
   KA.STORY = [
-    { p2: 'ryuka', stage: 'sky', level: 'easy', title: 'CAPÍTULO 1 — O TORNEIO DOS CÉUS',
-      pre: [['kaien', 'Então este é o Templo Celeste... dizem que só os mais fortes chegam até aqui.'], ['ryuka', 'E dizem que os mais lentos caem lá de cima. Vamos ver qual é o seu caso!'], ['kaien', 'Hehe. Mostre do que é capaz!']],
-      post: [['ryuka', 'Você é forte... mas cuidado. Um ninja tem seguido os participantes.'], ['kaien', 'Um ninja? Melhor ainda!']] },
-    { p2: 'tenji', stage: 'ruins', level: 'normal', title: 'CAPÍTULO 2 — SOMBRAS NA CIDADE',
-      pre: [['kaien', 'Esta cidade... foi destruída por alguém muito poderoso.'], ['tenji', '...Volte para casa, lutador. O que está por vir não é para você.'], ['kaien', 'Ninguém me diz o que fazer. Lute!']],
-      post: [['tenji', 'Hm. Talvez você tenha chance. Procure o Colosso no planalto. Ele sabe o caminho.']] },
-    { p2: 'gorran', stage: 'canyon', level: 'normal', title: 'CAPÍTULO 3 — O COLOSSO',
-      pre: [['gorran', 'HAHAHA! Um nanico veio me desafiar?!'], ['kaien', 'Quero saber quem destruiu aquela cidade.'], ['gorran', 'Me vença e eu te conto! Mas ninguém nunca venceu GORRAN!']],
-      post: [['gorran', 'Ugh... foi o Príncipe do Vazio, VEX. Ele foi para a Geleira Eterna... atrás do poder do Abismo.']] },
-    { p2: 'vex', stage: 'glacier', level: 'normal', title: 'CAPÍTULO 4 — O PRÍNCIPE DO VAZIO',
-      pre: [['vex', 'Um verme que chegou longe. Admirável... e inútil.'], ['kaien', 'Por que destruiu aquela cidade?!'], ['vex', 'Porque eu posso. E logo poderei muito mais.']],
-      post: [['vex', 'Grr... Você me forçou a isso. Encontre-me no Templo... e conheça o ABISMO!'], ['kaien', 'Espere!']] },
-    { p2: 'vex', stage: 'sky', level: 'hard', p2Form: 1, p2HpMul: 1.35, title: 'CAPÍTULO FINAL — ABISMO',
-      pre: [['vex', 'Sinta! Este é o poder que destrói mundos!'], ['kaien', '(Que energia absurda... preciso ir além dos meus limites!)'], ['kaien', 'Minha chama não vai se apagar aqui! VAMOS, VEX!']],
-      post: [['vex', 'Impossível... derrotado por... uma simples chama...'], ['kaien', 'Não existe chama simples. Existe quem nunca desiste.'], ['ryuka', 'Kaien! Você conseguiu! O Torneio dos Céus é seu!']] }
+    { p2: 'rubi', stage: 'sky', level: 'easy', title: 'CAPÍTULO 1 — A MAGA DO TEMPLO',
+      pre: [['shin', 'O Templo Celeste... dizem que o cavaleiro sombrio passou por aqui.'], ['rubi', 'Ninguém entra no templo sem passar pelo meu fogo, espadachim!'], ['shin', 'Então terei que atravessar as chamas.']],
+      post: [['rubi', 'Sua lâmina é rápida... O cavaleiro que você procura? Um samurai de lâminas o enfrentou na cidade.'], ['shin', 'Obrigado. Guarde esse fogo para ele.']] },
+    { p2: 'kagero', stage: 'ruins', level: 'normal', title: 'CAPÍTULO 2 — SETE LÂMINAS',
+      pre: [['kagero', 'Um ronin com uma única espada? Eu carrego sete.'], ['shin', 'Uma basta, se for a certa.'], ['kagero', 'Palavras bonitas. Mostre com o aço!']],
+      post: [['kagero', 'Hah... minha oitava derrota. O cavaleiro esmagou esta cidade e seguiu para o planalto. O general rubro guarda o caminho.']] },
+    { p2: 'akagane', stage: 'canyon', level: 'normal', title: 'CAPÍTULO 3 — O GENERAL RUBRO',
+      pre: [['akagane', 'Alto. Minhas ordens são: ninguém passa.'], ['shin', 'Ordens de quem? Seu exército não existe mais.'], ['akagane', 'Então lutarei por todos eles!']],
+      post: [['akagane', 'Você... tem razão. Lutei por fantasmas. O cavaleiro foi para a Geleira, guiado por um anjo de asa negra.']] },
+    { p2: 'seraph', stage: 'glacier', level: 'normal', title: 'CAPÍTULO 4 — A ASA NEGRA',
+      pre: [['seraph', 'Volte, humano. O que dorme no abismo não pode ser vencido.'], ['shin', 'Você o ajudou?'], ['seraph', 'Eu o libertei... e preciso saber se alguém é digno de detê-lo.']],
+      post: [['seraph', 'Digno. Ele espera por você no Templo Celeste. Que sua lâmina não trema.'], ['shin', 'Ela nunca tremeu.']] },
+    { p2: 'valdrak', stage: 'sky', level: 'hard', p2Form: 1, p2HpMul: 1.35, title: 'CAPÍTULO FINAL — O DESPERTAR DO ABISMO',
+      pre: [['valdrak', 'O ronin da vila queimada. Veio morrer junto dos seus.'], ['shin', '(Que pressão absurda... a espada dele engole a luz!)'], ['shin', 'Vim terminar o que você começou. VALDRAK!']],
+      post: [['valdrak', 'Impossível... uma lâmina comum... partiu o abismo...'], ['shin', 'Não existe lâmina comum. Existe quem nunca desiste.'], ['rubi', 'Shin! Você conseguiu! O céu está limpo de novo!']] }
   ];
 
   class StoryMenu {
@@ -353,7 +353,7 @@
     }
     draw(ctx) {
       menuBack(ctx, 0.55);
-      T(ctx, 'MODO HISTÓRIA — A JORNADA DE KAIEN', W / 2, 24, 11, '#ffe08a', 'center');
+      T(ctx, 'MODO HISTÓRIA — A JORNADA DE SHIN', W / 2, 24, 11, '#ffe08a', 'center');
       T(ctx, 'Capítulos liberados: ' + Math.min(KA.STORY.length, KA.settings.story + 1) + '/' + KA.STORY.length, W / 2, 42, 7, '#ffffff', 'center');
       const items = KA.STORY.map((c, i) => (i <= KA.settings.story ? c.title : '???  (bloqueado)'));
       drawList(ctx, items, this.sel, 70, 24, 300, 8);
@@ -378,7 +378,7 @@
         if (this.line >= this.lines.length) {
           if (this.part === 'pre') {
             const c = this.chap;
-            startBattle({ mode: 'story', story: true, chapter: this.ch, p1: 'kaien', p2: c.p2, stage: c.stage, level: c.level, p2Form: c.p2Form, p2HpMul: c.p2HpMul, rounds: 2, cpu: [false, true] });
+            startBattle({ mode: 'story', story: true, chapter: this.ch, p1: 'shin', p2: c.p2, stage: c.stage, level: c.level, p2Form: c.p2Form, p2HpMul: c.p2HpMul, rounds: 2, cpu: [false, true] });
           } else {
             if (this.ch + 1 >= KA.STORY.length) KA.Game.go(new Ending());
             else KA.Game.go(new Dialogue(this.ch + 1, 'pre'));
@@ -393,10 +393,10 @@
       T(ctx, this.chap.title, W / 2, 16, 10, '#ffe08a', 'center');
       const [who, text] = this.lines[this.line];
       const ch = KA.charById(who);
-      const left = who === 'kaien';
+      const left = who === 'shin';
       const form = who === this.chap.p2 && this.chap.p2Form ? this.chap.p2Form : 0;
-      drawSprite(ctx, KA.charById('kaien'), 0, left ? 'idle' : 'intro', this.t, 110, 190, 2.4, false);
-      if (who !== 'kaien') drawSprite(ctx, ch, form, 'idle', this.t, W - 110, 190, 2.4, true);
+      drawSprite(ctx, KA.charById('shin'), 0, left ? 'idle' : 'intro', this.t, 110, 190, 2.4, false);
+      if (who !== 'shin') drawSprite(ctx, ch, form, 'idle', this.t, W - 110, 190, 2.4, true);
       else if (this.chap.p2) drawSprite(ctx, KA.charById(this.chap.p2), form, 'intro', this.t, W - 110, 190, 2.4, true);
       // caixa de texto
       ctx.fillStyle = 'rgba(8,6,20,0.88)'; ctx.fillRect(20, 196, W - 40, 66);
@@ -447,9 +447,9 @@
     draw(ctx) {
       menuBack(ctx, 0.4);
       logo(ctx, 50, this.t);
-      KA.ROSTER.forEach((ch, i) => drawSprite(ctx, ch, ch.forms.length - 1, 'win', this.t + i * 7, W / 2 - 170 + i * 85, 200, 1.8, i > 2));
+      KA.ROSTER.forEach((ch, i) => drawSprite(ctx, ch, ch.forms.length - 1, 'win', this.t + i * 7, W / 2 - 185 + i * 74, 200, 1.6, i > 2));
       T(ctx, 'FIM — OBRIGADO POR JOGAR!', W / 2, 104, 13, '#ffffff', 'center');
-      T(ctx, 'Kaien venceu o Torneio dos Céus.', W / 2, 122, 8, '#ffe08a', 'center');
+      T(ctx, 'Shin derrotou o Cavaleiro do Abismo.', W / 2, 122, 8, '#ffe08a', 'center');
     }
   }
 

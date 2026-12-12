@@ -175,7 +175,10 @@
     }
     s_atk(inp) {
       const A = this.atkDef;
-      if (this.st === A.act[0]) this.vx = this.facing * A.lunge * this.spd;
+      if (this.st === A.act[0]) {
+        this.vx = this.facing * A.lunge * this.spd;
+        if (this.ch.weapon) { const c = this.center(); KA.FX.add({ k: 'slash', x: c.x + this.facing * 8 * this.sc, y: c.y + 4, z: this.z + 0.6, life: 9, size: (16 + A.hb[2] * 0.6) * (this.ch.reach || 1) * this.sc, flip: this.facing < 0, heavy: A.heavy, color: this.fd.glow || this.ch.colors.glow || '#ffffff', up: this.atkName === 'launch' ? 1 : this.atkName === 'spike' ? -1 : 0 }); }
+      }
       this.vx *= 0.82; this.vz *= 0.8;
       if (this.flying) this.vy *= 0.8;
       if (this.st >= A.canc) {
@@ -525,6 +528,18 @@
           }
           break;
         }
+        case 'crescent': {
+          if (this.st === 1) this.setAnim(this.airborne() ? 'spike' : 'heavy', true);
+          if (this.st < 10) this.gatherFx(sp.color);
+          if (this.st === 12) {
+            const c = this.center();
+            KA.Shots.fire(this.battle, this, { kind: 'crescent', x: c.x + this.facing * 16, y: c.y + 2, z: this.z, speed: 8.5, r: 11, dmg: sp.dmg * this.pow, color: sp.color, core: sp.core, homing: 0.025, life: 110 });
+            KA.FX.add({ k: 'slash', x: c.x + this.facing * 10, y: c.y + 4, z: this.z + 0.6, life: 10, size: 40 * this.sc, flip: this.facing < 0, heavy: 1, color: sp.color });
+            KA.Audio.play('beamFire'); KA.Cam.shake(4);
+          }
+          if (this.st > 30) this.endMove(0);
+          break;
+        }
         case 'spear': {
           if (this.st < 16) this.gatherFx(sp.color);
           if (this.st === 16) {
@@ -704,6 +719,13 @@
         ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, r * 0.4, 0, 6.3); ctx.fill();
       }
+      if (this.ch.handFire && !this.ballR) { // chama na mão da maga
+        const h = this.hand(), [hx, hy] = cam.proj(h.x + this.facing * 2, h.y + 3, h.z);
+        const col = this.fd.aura || this.ch.ki.color, r = (5 + Math.sin(this.battle.tick * 0.5)) * sc;
+        ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(KA.glow(col), hx - r * 2, hy - r * 2, r * 4, r * 4); ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#fff4c0'; ctx.fillRect(Math.round(hx - sc), Math.round(hy - sc), Math.ceil(2 * sc), Math.ceil(2 * sc));
+        if (this.battle.tick % 4 === 0) KA.FX.flame(h.x + this.facing * 2 - this.x + this.x, h.y - 6, h.z, col, '#ffe080', 0.15);
+      }
       if (this.ballR > 0) {
         const col = (this.state === 'super' ? this.sup : this.spec || this.ch.special);
         const [bx, by] = cam.proj(this.x, this.y + 52 * this.sc + this.ballR, this.z);
@@ -724,7 +746,8 @@
 
   KA.hitbox = function (f) {
     const A = f.atkDef, s = f.sc;
-    const xa = f.x + f.facing * A.hb[0] * s, xb = f.x + f.facing * (A.hb[0] + A.hb[2]) * s;
+    const rw = A.hb[2] * (f.ch.reach || 1);
+    const xa = f.x + f.facing * A.hb[0] * s, xb = f.x + f.facing * (A.hb[0] + rw) * s;
     return { x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: f.y + (A.hb[1] - A.hb[3] / 2) * s, y1: f.y + (A.hb[1] + A.hb[3] / 2) * s };
   };
   KA.hurtbox = function (f) {

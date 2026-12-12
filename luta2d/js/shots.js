@@ -3,7 +3,7 @@
   'use strict';
   const KA = window.KA = window.KA || {};
   const clamp = KA.clamp, rnd = KA.rnd;
-  const EXP = { blast: 9, big: 16, ball: 32, spear: 20, meteor: 26, giant: 95, wave: 20 };
+  const EXP = { blast: 9, big: 16, ball: 32, spear: 20, meteor: 26, giant: 95, wave: 20, crescent: 22 };
 
   const Shots = {
     fire(B, owner, o) {
@@ -77,6 +77,7 @@
           if (s.kind === 'meteor') { info.stun = 24; info.push = 0.5; }
           if (s.kind === 'giant') { info.kb = [9, 6]; info.knockT = 40; }
           if (s.kind === 'wave') { info.kb = [2, 9]; }
+          if (s.kind === 'crescent') { info.kb = [6.5, 2.5]; }
           const r = tgt.takeHit(s.owner, info);
           if (r !== 'miss' && r !== 'vanish') {
             if (r === 'hit') B.onHit(s.owner, tgt, s.kind === 'blast' ? 1 : 2);
@@ -269,6 +270,14 @@
           }
           ctx.globalAlpha = 0.7; ctx.drawImage(KA.glow(s.color), sx - 24 * sc, sy - 30 * sc, 48 * sc, 40 * sc);
           ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        } else if (s.kind === 'crescent') { // lâmina de energia em meia-lua
+          const ang = Math.atan2(-s.vy, s.vx);
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(KA.glow(s.color), -r * 2.2, -r * 2.4, r * 3.6, r * 4.8);
+          for (let i = 0; i < 3; i++) { ctx.strokeStyle = i ? s.color : s.core; ctx.lineWidth = Math.max(1, (4 - i) * sc); ctx.globalAlpha = 1 - i * 0.3; ctx.beginPath(); ctx.arc(-r * (0.6 + i * 0.35), 0, r * 1.3, -1.15, 1.15); ctx.stroke(); }
+          ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+          if (B.tick % 2 === 0) KA.FX.add({ k: 'spark', x: s.x - Math.sign(s.vx) * 6, y: s.y + KA.rnd(-s.r, s.r), z: s.z, vx: -s.vx * 0.2, vy: KA.rnd(-0.5, 0.5), life: 12, color: s.color, size: 1 });
         } else if (s.kind === 'spear') {
           const ang = Math.atan2(-s.vy, s.vx);
           ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);

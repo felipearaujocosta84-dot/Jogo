@@ -244,6 +244,20 @@
             ctx.restore();
             break;
           }
+          case 'slash': { // rastro de espada
+            ctx.globalCompositeOperation = 'lighter';
+            const r = p.size * sc, k = p.t / p.life;
+            ctx.save(); ctx.translate(sx, sy); if (p.flip) ctx.scale(-1, 1);
+            const a0 = p.up > 0 ? 1.2 : p.up < 0 ? -2.2 : -1.9, a1 = p.up > 0 ? -1.6 : p.up < 0 ? 1.0 : 1.1;
+            const span = a0 + (a1 - a0) * Math.min(1, k * 2.5);
+            for (let i = 0; i < 3; i++) {
+              ctx.globalAlpha = a * (0.9 - i * 0.25); ctx.strokeStyle = i ? p.color : '#ffffff';
+              ctx.lineWidth = Math.max(1, (p.heavy ? 5 : 3) * sc * (1 - i * 0.3) * a);
+              ctx.beginPath(); ctx.arc(-r * 0.35, 0, r * (1 - i * 0.12), Math.min(a0, span), Math.max(a0, span)); ctx.stroke();
+            }
+            ctx.restore();
+            break;
+          }
           case 'line': {
             ctx.globalCompositeOperation = 'lighter';
             ctx.strokeStyle = p.color; ctx.globalAlpha = a; ctx.lineWidth = 1;

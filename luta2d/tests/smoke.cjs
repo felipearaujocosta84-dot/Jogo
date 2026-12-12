@@ -20,7 +20,7 @@ require('fs').mkdirSync(out, { recursive: true });
 
   const roster = await page.evaluate(() => KA.ROSTER.map((c) => c.id));
   const stages = await page.evaluate(() => KA.STAGES.map((s) => s.id));
-  check(roster.length === 5 && stages.length === 4, 'elenco e arenas carregados');
+  check(roster.length === 6 && stages.length === 4, 'elenco e arenas carregados');
 
   // lutas CPU x CPU em todas as combinações de personagens (rápido)
   for (let i = 0; i < roster.length; i++) {

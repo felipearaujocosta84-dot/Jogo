@@ -70,7 +70,7 @@
 
   // ganchos de teste/depuração
   KA.debug = {
-    battle(cfg) { KA.startBattle(Object.assign({ mode: 'cpu', p1: 'kaien', p2: 'vex', stage: 'canyon' }, cfg)); return Game.scene; },
+    battle(cfg) { KA.startBattle(Object.assign({ mode: 'cpu', p1: 'shin', p2: 'valdrak', stage: 'canyon' }, cfg)); return Game.scene; },
     run(n) { for (let i = 0; i < n; i++) Game.step(); Game.render(); },
     game: Game
   };
