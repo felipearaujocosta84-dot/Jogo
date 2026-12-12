@@ -73,6 +73,17 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 - **Arte do cenário, inimigos e moradores** é original e procedural (desenhada por código), feita para ser substituída por arte final.
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
 
+## APK para Android
+
+`android/` tem um app Android mínimo: uma WebView em tela cheia, deitada (paisagem), com o jogo dentro do APK (`assets/www`). Os saves ficam no armazenamento do app, e o botão **voltar** abre ou fecha o menu do jogo. Funciona sem internet.
+
+```bash
+sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk python3-pil
+android/build_apk.sh saida.apk
+```
+
+A primeira execução cria a chave de assinatura `android/release.keystore` (senha padrão `aurora123`; dá para trocar com as variáveis `KEYSTORE` e `KS_PASS`). **Guarde essa chave**: para instalar uma versão nova por cima da antiga, sem perder os saves, o APK tem que ser assinado com a mesma chave. Ela não vai para o git. Para lançar uma versão nova, aumente `versionCode` em `android/AndroidManifest.xml`.
+
 ## Estrutura
 
 ```
@@ -85,6 +96,7 @@ rpg/
 │   ├── sprites/<id>.png    atlas de animação de cada personagem + atlas.json
 │   ├── portraits/<id>.png  retratos para diálogos e seleção
 │   └── npcs/<id>.png       folhas originais dos 30 NPCs (embutidas em js/data/npcSheets.js)
+├── android/              app Android (WebView), build_apk.sh e make_icon.py (ícone)
 ├── tools/
 │   ├── extract_frames.py   recorta os quadros da imagem de referência
 │   ├── build_sprites.py    gera os retratos
