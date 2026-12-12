@@ -9,6 +9,7 @@
     luz: ['#ffffff', '#fff6d6', '#f1d98a', '#c9a85a'],
     agua: ['#ffffff', '#bfe4ff', '#4aa0ff', '#1e4fd0'],
     sombra: ['#ffffff', '#e2ccff', '#a36bff', '#5a20c0'],
+    natureza: ['#ffffff', '#e4ffb8', '#7ee05a', '#1f8a3a'],
     neutro: ['#ffffff', '#fff1c4', '#ffc66b', '#ff8a3a']
   };
   P.TEMAS = TEMAS;

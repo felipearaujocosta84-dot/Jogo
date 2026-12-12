@@ -26,8 +26,8 @@ SENHA = os.environ.get('LAMINAS_SENHA', 'laminas-eclipse')
 ALIAS = 'laminas'
 
 PACOTE = 'com.laminas.eclipse'
-VERSAO_CODIGO = 1
-VERSAO_NOME = '1.0'
+VERSAO_CODIGO = 2
+VERSAO_NOME = '1.1'
 MIN_SDK, ALVO_SDK = 24, 34   # Android 7.0+ (assinatura v2)
 
 MAVEN = 'https://repo1.maven.org/maven2/'

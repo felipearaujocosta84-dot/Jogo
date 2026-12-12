@@ -1,7 +1,8 @@
 /* HUD da luta: barras de vida e ki, tempo, rounds, combos, anúncios e faixa cinematográfica dos supers. */
 (function () {
   const U = G.util;
-  const ROSTO = { cavaleiro: [0.42, 0.16], samurai: [0.4, 0.17], anjo: [0.58, 0.15], ronin: [0.46, 0.18], bruxa: [0.5, 0.21], sombra: [0.47, 0.18] };
+  const ROSTO = { cavaleiro: [0.42, 0.16], samurai: [0.4, 0.17], anjo: [0.58, 0.15], ronin: [0.46, 0.18], bruxa: [0.5, 0.21], sombra: [0.47, 0.18],
+    elfa: [0.7, 0.3], sombrio: [0.64, 0.14], lendario: [0.62, 0.12] };
   const FONTE = 'Trebuchet MS, Segoe UI, sans-serif';
 
   function rosto(ctx, id, x, y, tam, espelhar) {

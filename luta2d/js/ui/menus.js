@@ -60,10 +60,10 @@
   }
 
   /* ---------- Seleção de personagens ---------- */
-  const SEL = { cursor: [0, 5], travado: [false, false], etapa: 0 };
+  const SEL = { cursor: [0, 8], travado: [false, false], etapa: 0 };
   function abrirSelecao() {
     const modo = M.fluxo.modo;
-    SEL.cursor = [0, 5]; SEL.travado = [false, false]; SEL.etapa = 0;
+    SEL.cursor = [0, ORDEM().length - 1]; SEL.travado = [false, false]; SEL.etapa = 0;
     SEL.doisJogadores = modo === 'versus-2p';
     SEL.precisaP2 = modo === 'versus-cpu' || modo === 'versus-2p' || modo === 'treino';
     const grade = $('#grade-personagens');
@@ -96,8 +96,10 @@
   function moverCursor(j, dx, dy) {
     if (SEL.travado[j]) return;
     let c = SEL.cursor[j];
+    const n = ORDEM().length, linhas = Math.ceil(n / 3);
     const col = c % 3, lin = Math.floor(c / 3);
-    c = ((lin + dy + 2) % 2) * 3 + (col + dx + 3) % 3;
+    c = ((lin + dy + linhas) % linhas) * 3 + (col + dx + 3) % 3;
+    if (c >= n) c = n - 1;
     SEL.cursor[j] = c; G.audio.tocar('menu'); atualizarSelecao();
   }
   function confirmarSelecao(j) {
@@ -106,7 +108,7 @@
     const id = ORDEM()[SEL.cursor[j]];
     const carta = $$('.carta')[SEL.cursor[j]];
     carta.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 250 });
-    if (!SEL.doisJogadores && SEL.precisaP2 && j === 0) { SEL.etapa = 1; SEL.cursor[1] = (SEL.cursor[0] + 1) % 6; }
+    if (!SEL.doisJogadores && SEL.precisaP2 && j === 0) { SEL.etapa = 1; SEL.cursor[1] = (SEL.cursor[0] + 1) % ORDEM().length; }
     atualizarSelecao();
     const pronto = SEL.precisaP2 ? SEL.travado[0] && SEL.travado[1] : SEL.travado[0];
     if (pronto) {
@@ -320,7 +322,7 @@
     const f = M.fluxo, H = window.HISTORIA;
     const chefe = f.p1 === H.chefe.padrao ? H.chefe.alternativo : H.chefe.padrao;
     const outros = U.embaralhar(ORDEM().filter((id) => id !== f.p1 && id !== chefe));
-    f.fila = outros.concat([chefe]); f.indice = 0; f.chefe = chefe;
+    f.fila = outros.slice(0, 4).concat([chefe]); /* 4 rivais + o chefe */ f.indice = 0; f.chefe = chefe;
     const eu = P()[f.p1];
     G.fundoMenu.arena = eu.arenaCasa;
     const falas = H.prologo.map((x) => ({ texto: x.texto, nome: 'Narrador' }))
@@ -382,7 +384,7 @@
   function iniciarArcade() {
     const f = M.fluxo;
     const outros = U.embaralhar(ORDEM().filter((id) => id !== f.p1));
-    f.fila = outros.concat([U.escolher(ORDEM())]); f.indice = 0; f.pontos = 0; f.continues = 0;
+    f.fila = outros.slice(0, 6).concat([U.escolher(ORDEM())]); /* 6 rivais + luta final */ f.indice = 0; f.pontos = 0; f.continues = 0;
     proximaLutaArcade();
   }
   function proximaLutaArcade() {
@@ -463,7 +465,7 @@
     const k = (t) => t.split(' ').map((x) => `<kbd>${x}</kbd>`).join(' ');
     $('#comandos-conteudo').innerHTML = `
       <section><h4>JOGADOR 1 (TECLADO)</h4><table>
-        <tr><td>${k('A D')}</td><td>Andar (toque duplo = correr)</td></tr>
+        <tr><td>${k('A D')}</td><td>Andar para frente / recuar de frente para o rival (toque duplo = correr, também para trás)</td></tr>
         <tr><td>${k('W')} / ${k('Espaço')}</td><td>Pular (pulo duplo no ar)</td></tr>
         <tr><td>${k('S')} (segurar)</td><td>Carregar ki</td></tr>
         <tr><td>${k('J')}</td><td>Ataque: soco → chute → arma</td></tr>
@@ -486,7 +488,7 @@
         <tr><td>Analógico / direcional</td><td>Mover, pular, carregar ki</td></tr>
         <tr><td>A · X · B · Y</td><td>Ataque · Pesado · Especial · Super</td></tr>
         <tr><td>LB/RB · LT/RT</td><td>Defesa · Esquiva</td></tr>
-        <tr><td>Tela de toque</td><td>Joystick à esquerda (empurre até o fim para correr); botões ATQ, ARMA, ESP, DEF, ESQ e SUPER à direita. Em 2 jogadores, cada um usa uma metade da tela.</td></tr></table></section>
+        <tr><td>Tela de toque</td><td>Joystick à esquerda (empurre até o fim para correr, para frente ou para trás — o lutador recua sem dar as costas); botões ATQ, ARMA, ESP, DEF, ESQ e SUPER à direita. Em 2 jogadores, cada um usa uma metade da tela.</td></tr></table></section>
       <section><h4>COMBOS E TÉCNICAS</h4><table>
         <tr><td>ATQ, ATQ, ATQ</td><td>Combo básico de 3 golpes</td></tr>
         <tr><td>ATQ ×3 → ARMA → ESP</td><td>Combo longo (cancela no especial)</td></tr>
@@ -495,7 +497,7 @@
         <tr><td>ESQ no momento exato</td><td>Esquiva perfeita: câmera lenta + contra-ataque (ATQ teleporta para as costas do rival)</td></tr>
         <tr><td>ESQ ao cair no chão</td><td>Recuperação rápida</td></tr>
         <tr><td>Segurar ↓</td><td>Carregar ki (aura)</td></tr></table></section>
-      <section><h4>KI</h4><p>Barra de 3 níveis. Especial custa 50 (Bruxa: 35), Investida custa 100 e o Golpe Supremo custa 200. Ganhe ki acertando, sendo atingido ou carregando.</p></section>`;
+      <section><h4>KI</h4><p>Barra de 3 níveis. Especial custa 50 (Bruxa: 35, Elfa: 40), Investida custa 100 e o Golpe Supremo custa 200. Ganhe ki acertando, sendo atingido ou carregando.</p></section>`;
   }
 
   /* ---------- Pausa ---------- */

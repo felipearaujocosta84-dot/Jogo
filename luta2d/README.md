@@ -25,6 +25,24 @@ Também abre com dois cliques no `index.html`, sem servidor. No Android, use o m
 | Ronin Mestre (Mestre Jinsei) | Velocidade | Onda Cortante | Corte da Correnteza | Dragão da Maré Azul |
 | Bruxa do Caos (Vermília) | Ataque à distância (ki mais barato) | Estrela do Caos | Anel Carmesim | Cataclismo Carmesim |
 | Ronin das Sombras (Kagetora) | Esquivas longas | Meia-Lua Violeta | Passo Fantasma | Lua Violeta Cortante |
+| Elfa da Floresta (Lyrael) | Velocidade e pulo alto | Lâmina de Folhas | Dança das Folhas | Fúria da Árvore Ancestral |
+| Cavaleiro Sombrio (Morvane) | Tanque, golpes pesados | Espinhos do Vazio (surgem sob o rival) | Meia-Lua do Juramento | Coroa de Chamas Negras |
+| Guerreiro Lendário (Aldren) | Equilibrado, muito poder | Esfera Celeste | Mil Lâminas | Maré das Mil Lâminas |
+
+Os três últimos vêm da folha rotulada `sheet_d_rotulada_7.png` (idle, caminhada, corrida, pulo, defesa, ataque
+leve, ataque pesado, combo, habilidade especial, dano, derrota e vitória). As outras linhas dessa folha
+(Samurai, Anjo, Ronin, Bruxa) já estavam no jogo, vindas da primeira folha, e foram mantidas como estavam.
+
+### Movimentação
+
+- **Andar para frente** e **correr** (toque duplo na direção, ou joystick de toque empurrado até o fim).
+- **Recuar** (andar para trás): o lutador continua **olhando para o rival** e recua com um ciclo próprio de
+  passos (a caminhada tocada ao contrário, com o tronco inclinado para trás). Nos três personagens novos o
+  ciclo de recuo também intercala a pose de guarda.
+- **Correr para trás** (toque duplo para trás): recuo rápido, ainda de frente para o rival, com inclinação maior,
+  poeira à frente dos pés e imagens residuais.
+- Os quadros de andar, recuar e correr avançam pela **distância percorrida**, não pelo tempo:
+  os passos ficam sincronizados com o deslocamento em qualquer velocidade.
 
 ## Sistema de combate
 
@@ -45,18 +63,19 @@ Também abre com dois cliques no `index.html`, sem servidor. No Android, use o m
 
 - **História** — "O Eclipse Carmesim": prólogo, cenas com diálogos entre cada luta, 4 rivais e um chefe final
   (Arauto do Eclipse) e um epílogo diferente para cada personagem.
-- **Arcade** — 6 lutas com dificuldade crescente, pontuação e recorde salvo.
+- **Arcade** — 7 lutas com dificuldade crescente, pontuação e recorde salvo.
 - **Jogador × CPU** — escolha seu lutador, o da CPU e a arena.
 - **2 Jogadores** — no mesmo teclado, com dois controles ou no mesmo celular (cada um usa metade da tela).
 - **Treino** — boneco parado ou defendendo, vida e ki se recuperam sozinhos.
-- 6 arenas: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida.
+- 9 personagens e 6 arenas: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida.
 
 ## Controles
 
 | Ação | Jogador 1 | Jogador 2 | Controle | Toque |
 |---|---|---|---|---|
 | Mover / pular / carregar ki | A D / W / S | Setas | Analógico | Joystick |
-| Correr | toque duplo na direção | toque duplo | — | joystick até o fim |
+| Andar / recuar (sempre de frente para o rival) | A D | ← → | Analógico | Joystick |
+| Correr (para frente ou para trás) | toque duplo na direção | toque duplo | — | joystick até o fim |
 | Ataque (soco/chute/arma) | J | Num1 / Delete | A | ATQ |
 | Golpe pesado | K | Num2 / End | X | ARMA |
 | Especial (frente + = investida) | L | Num3 / PgDn | B | ESP |
@@ -78,9 +97,11 @@ luta2d/
 │   ├── source/              folhas de sprites originais enviadas
 │   ├── personagens/<id>/    sprites.png (atlas de quadros) e retrato.png de cada personagem
 │   └── icones/              ícones do app
-├── tools/extrair_sprites.py recorta as folhas originais e gera os atlas + js/data/sprites-data.js
+├── tools/extrair_sprites.py recorta a primeira folha e gera os atlas + js/data/sprites-data.js
+├── tools/extrair_sprites_folha2.py  recorta Elfa, Cavaleiro Sombrio e Guerreiro Lendário da folha rotulada
+│                            (sheet_d) e gera os atlas + js/data/sprites-data-2.js
 └── js/
-    ├── data/                sprites-data.js (gerado), personagens.js, arenas.js, historia.js
+    ├── data/                sprites-data.js e sprites-data-2.js (gerados), personagens.js, arenas.js, historia.js
     ├── core/                base (config), audio (sons e música sintetizados), entrada (teclado/controle/toque),
     │                        sprites, particulas, camera
     ├── game/                lutador (estados e golpes), projeteis, ia (CPU), batalha (rounds e regras),
@@ -110,6 +131,12 @@ vitória). Essas animações foram montadas com os quadros mais parecidos de cad
 escudo de energia na defesa, imagens residuais na esquiva, inclinação e esticada no pulo, brilho no impacto,
 aura na vitória. O mapa quadro → animação de cada personagem fica em `js/data/personagens.js` e pode ser
 ajustado ali. As outras duas folhas (rotulada e com nomes) ficam em `assets/source` como referência.
+
+A folha `sheet_d_rotulada_7.png` é tratada por `tools/extrair_sprites_folha2.py` (mesmo uso, com `--preview`).
+Cada quadro é recortado da sua coluna rotulada e recebe um nome pela animação (`idle0`, `andar2`, `combo3`...).
+As linhas divisórias da folha e os rótulos de nome são apagados, e cada personagem ganha um atlas próprio
+(sem misturar personagens). Como esses personagens foram desenhados menores na folha, `escalaSprite`
+em `personagens.js` os ajusta à altura dos demais.
 
 ## Otimização para celular
 

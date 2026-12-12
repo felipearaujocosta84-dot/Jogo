@@ -40,7 +40,7 @@
 
     mudar(estado) { this.estado = estado; this.t = 0; }
 
-    podeAgir() { return ['idle', 'andar', 'correr', 'defesa', 'carregar'].includes(this.estado); }
+    podeAgir() { return ['idle', 'andar', 'recuar', 'correr', 'correrTras', 'defesa', 'carregar'].includes(this.estado); }
 
     caixaCorpo() {
       if (this.estado === 'caido' || this.estado === 'derrota') return { x: this.x - 30, y: this.y - 20, w: 60, h: 20 };
@@ -74,13 +74,15 @@
         if (this.y >= G.CHAO) { this.y = G.CHAO; this.aterrissar(); }
       }
       this.x += this.vx;
+      // distância percorrida: comanda o ciclo de passos (pernas sincronizadas com o deslocamento)
+      if (this.noChao) this.passo = (this.passo || 0) + Math.abs(this.vx);
       // atrito
-      if (this.noChao && !['andar', 'correr', 'esquiva', 'ataque', 'teleporte'].includes(this.estado)) this.vx *= 0.8;
+      if (this.noChao && !['andar', 'recuar', 'correr', 'correrTras', 'esquiva', 'ataque', 'teleporte'].includes(this.estado)) this.vx *= 0.8;
       if (this.estado === 'ataque' && this.noChao && !(this.atk && this.atk.g.mov && this.atk.fase === 'a')) this.vx *= 0.82;
       this.x = U.clamp(this.x, 24, G.LARGURA_ARENA - 24);
 
       // rastro (imagens residuais)
-      const rapido = ['esquiva', 'correr', 'teleporte'].includes(this.estado) || (this.atk && this.atk.g.mov && this.atk.fase === 'a') || this.superAtivo > 0;
+      const rapido = ['esquiva', 'correr', 'correrTras', 'teleporte'].includes(this.estado) || (this.atk && this.atk.g.mov && this.atk.fase === 'a') || this.superAtivo > 0;
       if (rapido && this.t % 3 === 0) {
         const q = this.quadroAtual();
         this.rastro.push({ q: q.q, x: this.x, y: this.y, lado: this.lado, vida: 14, op: q.op });
@@ -126,9 +128,15 @@
 
     e_idle(c, r) { this.controleChao(c, r); }
     e_andar(c, r) { this.controleChao(c, r); }
+    e_recuar(c, r) { this.controleChao(c, r); }
     e_correr(c, r) {
       this.controleChao(c, r);
       if (this.estado === 'correr' && this.t % 10 === 0) G.particulas.poeira(this.x - this.lado * 10, this.y, 2, -this.lado);
+    }
+    e_correrTras(c, r) {
+      this.controleChao(c, r);
+      // recua correndo: a poeira sobe à frente dos pés, no sentido do rival
+      if (this.estado === 'correrTras' && this.t % 9 === 0) G.particulas.poeira(this.x + this.lado * 8, this.y, 2, this.lado);
     }
     e_defesa(c, r) { this.controleChao(c, r); }
     e_carregar(c, r) {
@@ -169,10 +177,14 @@
 
       const dir = (c.seg('direita') ? 1 : 0) - (c.seg('esquerda') ? 1 : 0);
       if (dir !== 0) {
-        const corre = c.correndo && dir === this.lado;
-        const vel = corre ? this.st.correr : this.st.andar * (dir === this.lado ? 1 : 0.85);
+        // para trás o lutador continua de frente para o rival (virarParaRival acima) e usa
+        // as animações próprias de recuo: 'recuar' (andando) e 'correrTras' (correndo)
+        const frenteDir = dir === this.lado;
+        const corre = c.correndo;
+        const vel = frenteDir ? (corre ? this.st.correr : this.st.andar)
+          : (corre ? this.st.correr * 0.72 : this.st.andar * 0.82);
         this.vx = dir * vel;
-        const novo = corre ? 'correr' : 'andar';
+        const novo = frenteDir ? (corre ? 'correr' : 'andar') : (corre ? 'correrTras' : 'recuar');
         if (this.estado !== novo) this.mudar(novo);
       } else if (this.estado !== 'idle') this.mudar('idle');
       // não atravessa o rival
@@ -376,11 +388,29 @@
     quadroAtual() {
       const a = this.def.anim, t = this.t;
       const ciclo = (lista, vel) => lista[Math.floor(t / vel) % lista.length];
+      // ciclo por distância: cada quadro avança após 'px' pixels percorridos
+      const passos = (lista, px) => lista[Math.floor((this.passo || 0) / px) % lista.length];
+      const fase = (px, n) => ((this.passo || 0) / (px * n)) * Math.PI * 2;
       let q, op = {};
       switch (this.estado) {
         case 'idle': q = ciclo(a.idle, 14); op.sy = 1 + Math.sin(this.quadroTotal * 0.09) * 0.012; break;
-        case 'andar': q = ciclo(a.andar, 8); op.dy = Math.abs(Math.sin(t * 0.39)) * -1.5; break;
-        case 'correr': q = ciclo(a.correr, 6); op.rot = 0.05; break;
+        case 'andar': q = passos(a.andar, 10); op.dy = -Math.abs(Math.sin(fase(10, a.andar.length) * a.andar.length / 2)) * 1.5; break;
+        case 'correr': q = passos(a.correr, 20); op.rot = 0.05; break;
+        case 'recuar': {
+          // recuo: ciclo próprio (anim.recuar, ou a caminhada tocada ao contrário), passos mais
+          // curtos, tronco inclinado para trás e guarda baixa; o olhar continua no rival
+          const lista = a.recuar;
+          q = passos(lista, 9);
+          op.dy = -Math.abs(Math.sin(fase(9, lista.length) * lista.length / 2)) * 1.1;
+          op.rot = -0.045; op.dx = -1; op.sx = 0.98;
+          break;
+        }
+        case 'correrTras': {
+          const lista = a.correrTras;
+          q = passos(lista, 16);
+          op.rot = -0.08; op.dx = -2; op.dy = -Math.abs(Math.sin(fase(16, lista.length) * lista.length / 2)) * 1.6;
+          break;
+        }
         case 'pulo': q = a.pulo[0]; op.sy = 1.05; op.sx = 0.96; break;
         case 'queda': q = a.queda[0]; break;
         case 'defesa': case 'bloqueando': q = a.defesa[0]; op.dx = -2; break;

@@ -12,7 +12,7 @@
       this.cor = dono.def.cor; this.corClara = dono.def.corClara;
       if (this.quadro) {
         const f = G.sprites.quadro(dono.id, this.quadro);
-        if (f) { this.fw = f[2] * this.escala * G.ESCALA_SPRITE; this.fh = f[3] * this.escala * G.ESCALA_SPRITE; }
+        if (f) { const e = this.escala * G.sprites.escala(dono.id); this.fw = f[2] * e; this.fh = f[3] * e; }
       }
     }
     get ativo() { return this.t >= this.atraso && !this.morto; }
@@ -107,8 +107,8 @@
           ctx.fillStyle = brilho; ctx.fillRect(this.x - 30, this.y - 30, 60, 60);
           ctx.globalCompositeOperation = 'source-over';
           const f = G.sprites.quadro(this.dono.id, this.quadro);
-          const cy = this.y + (f ? (f[5] - f[3] * 0.5) * this.escala * G.ESCALA_SPRITE : 0);
-          S.desenhar(ctx, this.dono.id, this.quadro, this.x - this.lado * (f ? (f[2] / 2 - f[4]) * this.escala * G.ESCALA_SPRITE : 0), cy, { lado: this.lado, escala: this.escala, sy: 1 + Math.sin(t * 0.5) * 0.05 });
+          const cy = this.y + (f ? (f[5] - f[3] * 0.5) * this.escala * G.sprites.escala(this.dono.id) : 0);
+          S.desenhar(ctx, this.dono.id, this.quadro, this.x - this.lado * (f ? (f[2] / 2 - f[4]) * this.escala * G.sprites.escala(this.dono.id) : 0), cy, { lado: this.lado, escala: this.escala, sy: 1 + Math.sin(t * 0.5) * 0.05 });
           break;
         }
         case 'crescente': {
@@ -133,7 +133,7 @@
           ctx.fillStyle = brilho; ctx.fillRect(this.x - 120, G.CHAO - 160, 240, 170);
           ctx.globalCompositeOperation = 'source-over';
           const f = G.sprites.quadro(this.dono.id, this.quadro);
-          const off = f ? (f[2] / 2 - f[4]) * this.escala * G.ESCALA_SPRITE : 0;
+          const off = f ? (f[2] / 2 - f[4]) * this.escala * G.sprites.escala(this.dono.id) : 0;
           S.desenhar(ctx, this.dono.id, this.quadro, this.x - off * this.lado, G.CHAO + 4, { lado: this.lado, escala: this.escala, sy: sub, sx: 1 + Math.sin(lt * 0.6) * 0.03, alfa });
           break;
         }

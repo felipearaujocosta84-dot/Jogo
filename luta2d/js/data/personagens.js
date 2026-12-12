@@ -182,6 +182,111 @@
     frases: { vitoria: 'Você nem viu a lâmina. Ninguém vê.', entrada: 'As sombras já escolheram seu fim.' }
   };
 
+  /* ---- Personagens da folha "sheet_d_rotulada_7" (quadros nomeados por animação:
+   *      idle0, andar2, combo3...; ver tools/extrair_sprites_folha2.py) ---- */
+
+  P.elfa = {
+    id: 'elfa', nome: 'Elfa da Floresta', nomeProprio: 'Lyrael',
+    titulo: 'Fúria da Floresta Ancestral', arenaCasa: 'bambuzal', escalaSprite: 1.2,
+    descricao: 'Guardiã élfica ágil que corta com lâminas de folhas e invoca a árvore ancestral.',
+    cor: '#5fd46a', corClara: '#dcffb4', corEscura: '#0f3a1a', faisca: 'natureza',
+    atributos: { forca: 3, velocidade: 5, defesa: 2, poder: 4 },
+    stats: { andar: 2.0, correr: 4.9, pulo: 8.0, pulosAereos: 1, forca: 0.97, defesa: 1.08, peso: 0.85, kiEspecial: 40 },
+    anim: {
+      idle: ['idle0', 'idle1', 'idle2', 'idle1'], andar: ['andar0', 'andar1', 'andar2', 'andar3'],
+      // recuo próprio: passos da caminhada em ordem inversa (pés recuando) com guarda alta
+      recuar: ['andar3', 'andar2', 'defesa0', 'andar1', 'andar0', 'defesa0'],
+      correr: ['correr0', 'correr1', 'correr2'], correrTras: ['correr2', 'correr1', 'correr0'],
+      pulo: ['pulo0'], queda: ['pulo1'], defesa: ['defesa0'], esquiva: ['defesa1'], carregar: ['vitoria1'],
+      dano: ['dano0', 'dano1'], danoAr: ['dano1'], caido: ['derrota1'], levantar: ['derrota0', 'idle0'],
+      vitoria: ['vitoria0', 'vitoria1'], derrota: ['derrota1'], entrada: ['vitoria0', 'idle0'], provocar: ['vitoria1']
+    },
+    golpes: {
+      soco: { s: ['idle2'], a: ['combo0'], r: ['combo0'] },
+      chute: { s: ['combo1'], a: ['combo2'], r: ['combo1'] },
+      arma: { s: ['leve0'], a: ['leve1'], r: ['leve0'] },
+      aereo: { s: ['pulo1'], a: ['combo3'], r: ['pulo1'] },
+      pesado: { s: ['leve0'], a: ['pesado0'], r: ['pesado0'] },
+      especial: { s: ['defesa1'], a: ['leve1'], r: ['leve0'] },
+      investida: { s: ['correr2'], a: ['combo0', 'combo2', 'combo3'], r: ['combo3'] },
+      superPose: ['vitoria1']
+    },
+    projetil: { tipo: 'crescente', escala: 1.0, velocidade: 6.2, nome: 'Lâmina de Folhas' },
+    investida: { nome: 'Dança das Folhas' },
+    super: { nome: 'Fúria da Árvore Ancestral', tipo: 'erupcao', quadro: 'especial0', escala: 0.95, golpes: 7 },
+    frases: { vitoria: 'A floresta lembra de cada passo seu. E nunca perdoa.', entrada: 'Pise com cuidado. Estas raízes são minhas.' }
+  };
+
+  P.sombrio = {
+    id: 'sombrio', nome: 'Cavaleiro Sombrio', nomeProprio: 'Morvane',
+    titulo: 'Coroa de Chamas Negras', arenaCasa: 'cidadela', escalaSprite: 1.22,
+    descricao: 'Cavaleiro de juramento partido. Espada negra, meias-luas do vazio e espinhos de sombra.',
+    cor: '#8a5cff', corClara: '#dccbff', corEscura: '#1a0b33', faisca: 'sombra',
+    atributos: { forca: 5, velocidade: 2, defesa: 5, poder: 4 },
+    stats: { andar: 1.55, correr: 3.9, pulo: 7.3, pulosAereos: 1, forca: 1.14, defesa: 0.86, peso: 1.18 },
+    anim: {
+      idle: ['idle0', 'idle1', 'idle2'], andar: ['andar0', 'andar1', 'andar2', 'andar3'],
+      recuar: ['andar3', 'andar2', 'defesa0', 'andar1', 'andar0', 'defesa0'],
+      correr: ['correr0', 'correr1'], correrTras: ['correr1', 'correr0'],
+      pulo: ['pulo0'], queda: ['pulo1'], defesa: ['defesa0'], esquiva: ['defesa1'], carregar: ['vitoria0'],
+      dano: ['dano0', 'dano1'], danoAr: ['dano1'], caido: ['derrota1'], levantar: ['derrota0', 'idle0'],
+      vitoria: ['vitoria0'], derrota: ['derrota1'], entrada: ['vitoria0', 'idle0'], provocar: ['vitoria0']
+    },
+    golpes: {
+      soco: { s: ['idle2'], a: ['combo0'], r: ['idle2'] },
+      chute: { s: ['combo0'], a: ['combo1'], r: ['combo0'] },
+      arma: { s: ['defesa1'], a: ['leve0'], r: ['defesa1'] },
+      aereo: { s: ['pulo1'], a: ['leve0'], r: ['pulo1'] },
+      pesado: { s: ['combo1'], a: ['pesado0'], r: ['pesado0'] },
+      especial: { s: ['defesa1'], a: ['vitoria0'], r: ['vitoria0'] },
+      investida: { s: ['correr0'], a: ['correr1', 'combo2'], r: ['combo2'] },
+      superPose: ['vitoria0']
+    },
+    projetil: { tipo: 'erupcao', quadro: 'especial0', escala: 0.75, nome: 'Espinhos do Vazio' },
+    investida: { nome: 'Meia-Lua do Juramento' },
+    super: { nome: 'Coroa de Chamas Negras', tipo: 'erupcao', quadro: 'especial1', escala: 1.45, golpes: 6 },
+    frases: { vitoria: 'Meu juramento morreu. Minha espada, não.', entrada: 'Mais um nome para a lista dos que caíram.' }
+  };
+
+  P.lendario = {
+    id: 'lendario', nome: 'Guerreiro Lendário', nomeProprio: 'Aldren',
+    titulo: 'Maré das Mil Lâminas', arenaCasa: 'santuario', escalaSprite: 0.98,
+    descricao: 'Andarilho de chapéu de palha e capa rasgada. Cortes em meia-lua azul e um maremoto de energia.',
+    cor: '#4a8dff', corClara: '#cfe4ff', corEscura: '#0e1f55', faisca: 'agua',
+    atributos: { forca: 4, velocidade: 4, defesa: 3, poder: 5 },
+    stats: { andar: 1.85, correr: 4.5, pulo: 7.7, pulosAereos: 1, forca: 1.06, defesa: 0.98, peso: 1.0 },
+    anim: {
+      idle: ['idle0', 'idle1', 'idle2'], andar: ['andar0', 'andar1', 'andar2', 'andar1'],
+      recuar: ['andar2', 'andar1', 'defesa0', 'andar0', 'andar1', 'defesa0'],
+      correr: ['correr0', 'correr1', 'correr2'], correrTras: ['correr2', 'correr1', 'correr0'],
+      pulo: ['pulo0'], queda: ['pulo1'], defesa: ['defesa0'], esquiva: ['defesa1'], carregar: ['vitoria0'],
+      dano: ['dano0', 'dano1'], danoAr: ['dano1'], caido: ['derrota0'], levantar: ['dano1', 'idle0'],
+      vitoria: ['vitoria0'], derrota: ['derrota0'], entrada: ['vitoria0', 'idle0'], provocar: ['vitoria0']
+    },
+    golpes: {
+      soco: { s: ['idle2'], a: ['defesa1'], r: ['idle2'] },
+      chute: { s: ['defesa1'], a: ['combo0'], r: ['defesa1'] },
+      arma: { s: ['correr2'], a: ['leve0'], r: ['correr2'] },
+      aereo: { s: ['pulo1'], a: ['pulo0'], r: ['pulo1'] },
+      pesado: { s: ['defesa1'], a: ['pesado0'], r: ['pesado0'] },
+      especial: { s: ['idle2'], a: ['leve0'], r: ['idle2'] },
+      investida: { s: ['correr0'], a: ['correr1', 'combo0', 'leve0'], r: ['leve0'] },
+      superPose: ['vitoria0']
+    },
+    projetil: { tipo: 'bola', quadro: 'combo1', escala: 1.0, velocidade: 5.6, nome: 'Esfera Celeste' },
+    investida: { nome: 'Mil Lâminas' },
+    super: { nome: 'Maré das Mil Lâminas', tipo: 'erupcao', quadro: 'especial0', escala: 0.95, golpes: 7 },
+    frases: { vitoria: 'Lendas não nascem. São talhadas, golpe a golpe.', entrada: 'Já ouvi falar de você. Mostre se é verdade.' }
+  };
+
+  // Recuo (andar/correr para trás olhando para o rival) dos personagens que não definem
+  // um ciclo próprio: a caminhada/corrida tocada ao contrário (pés recuando).
+  for (const k in P) {
+    const a = P[k].anim;
+    if (!a.recuar) a.recuar = a.andar.slice().reverse();
+    if (!a.correrTras) a.correrTras = a.correr.slice().reverse();
+  }
+
   window.PERSONAGENS = P;
-  window.ORDEM_PERSONAGENS = ['cavaleiro', 'samurai', 'anjo', 'ronin', 'bruxa', 'sombra'];
+  window.ORDEM_PERSONAGENS = ['cavaleiro', 'samurai', 'anjo', 'ronin', 'bruxa', 'sombra', 'elfa', 'sombrio', 'lendario'];
 })();

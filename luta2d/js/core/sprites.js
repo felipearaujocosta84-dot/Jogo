@@ -42,6 +42,10 @@
 
   S.quadro = (id, q) => S.atlas[id].quadros[q];
 
+  // escala final de um personagem: a global dos sprites × a da folha de origem do personagem
+  // (os personagens da segunda folha foram desenhados menores e são ajustados à mesma altura)
+  S.escala = (id) => G.ESCALA_SPRITE * ((window.PERSONAGENS[id] && window.PERSONAGENS[id].escalaSprite) || 1);
+
   /**
    * Desenha um quadro do personagem com a âncora (pés) em (x, y).
    * op: { lado (1/-1), escala, alfa, modo: 'normal'|'branco'|'cor'|'escuro', rot, sx, sy, deitado }
@@ -51,7 +55,7 @@
     const f = a && a.quadros[q];
     if (!f) return;
     op = op || {};
-    const lado = op.lado || 1, esc = (op.escala || 1) * G.ESCALA_SPRITE;
+    const lado = op.lado || 1, esc = (op.escala || 1) * S.escala(id);
     const img = op.modo === 'branco' ? a.branco : op.modo === 'cor' ? a.cor : op.modo === 'escuro' ? a.escuro : a.img;
     ctx.save();
     ctx.translate(x, y);

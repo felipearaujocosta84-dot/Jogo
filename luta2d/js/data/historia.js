@@ -1,9 +1,9 @@
 /* Roteiro do Modo História: "O Eclipse Carmesim". */
 window.HISTORIA = {
   prologo: [
-    { quem: null, texto: 'Há mil anos, a Coroa do Eclipse foi partida em seis fragmentos para que ninguém pudesse dominá-la.' },
+    { quem: null, texto: 'Há mil anos, a Coroa do Eclipse foi partida em nove fragmentos para que ninguém pudesse dominá-la.' },
     { quem: null, texto: 'Esta noite, a lua sangra. Os fragmentos despertaram... e chamaram seus portadores.' },
-    { quem: null, texto: 'Seis guerreiros. Um único trono. Quem reunir os fragmentos decidirá o destino do mundo.' }
+    { quem: null, texto: 'Nove guerreiros. Um único trono. Quem reunir os fragmentos decidirá o destino do mundo.' }
   ],
   motivacao: {
     cavaleiro: 'Meu reino caiu na escuridão. Com a Coroa, eu o reergo — ou o enterro de vez.',
@@ -11,7 +11,10 @@ window.HISTORIA = {
     anjo: 'Fui exilado do céu por tocar este poder. Vou terminar o que comecei.',
     ronin: 'Jurei proteger o selo da Coroa. Se ele se rompeu, a culpa também é minha.',
     bruxa: 'Ordem, reis, deuses... tudo arde igual. A Coroa será o meu fósforo.',
-    sombra: 'Uma voz me chama pelo nome desde o eclipse. Preciso descobrir de quem ela é.'
+    sombra: 'Uma voz me chama pelo nome desde o eclipse. Preciso descobrir de quem ela é.',
+    elfa: 'O eclipse está secando a floresta ancestral. Se a Coroa é a causa, eu a arranco do mundo.',
+    sombrio: 'Quebrei meu juramento para salvar um rei que me traiu. Com a Coroa, nenhum juramento me prenderá.',
+    lendario: 'Dizem que só uma lenda pode carregar a Coroa sem se perder. Vim descobrir se as histórias sobre mim são verdade.'
   },
   // falas antes de cada luta: [desafiante, oponente]
   confronto: {
@@ -20,7 +23,10 @@ window.HISTORIA = {
     anjo: 'Não tenho prazer em ferir você. Mas também não vou hesitar.',
     ronin: 'Respire. Concentre-se. E então tente me acertar.',
     bruxa: 'Ah, que olhar sério! Vamos ver se ele derrete.',
-    sombra: '...Você fala demais para quem vai cair em silêncio.'
+    sombra: '...Você fala demais para quem vai cair em silêncio.',
+    elfa: 'Cada árvore que caiu esta noite pede justiça. Comece a correr.',
+    sombrio: 'Ajoelhe-se ou seja quebrado. Para mim, tanto faz.',
+    lendario: 'Sem truques, sem pressa. Só a sua lâmina e a minha.'
   },
   chefe: {
     padrao: 'sombra',
@@ -38,6 +44,9 @@ window.HISTORIA = {
     anjo: 'Seraphiel devolveu a luz da Coroa ao céu. As portas se abriram... e ele escolheu ficar na Terra.',
     ronin: 'Mestre Jinsei selou a Coroa no fundo do rio. Voltou a caminhar, um pouco mais leve.',
     bruxa: 'Vermília colocou a Coroa... e riu. O mundo não acabou. Ainda. Ela tem planos melhores.',
-    sombra: 'Kagetora arrancou o Eclipse de dentro de si. A voz se calou. Pela primeira vez, a sombra era só dele.'
+    sombra: 'Kagetora arrancou o Eclipse de dentro de si. A voz se calou. Pela primeira vez, a sombra era só dele.',
+    elfa: 'Lyrael plantou a Coroa sob a árvore ancestral. As raízes a envolveram, e a floresta voltou a respirar.',
+    sombrio: 'Morvane quebrou a Coroa sobre o joelho. Sem juramento e sem rei, ele finalmente escolheu a quem servir: ninguém.',
+    lendario: 'Aldren deixou a Coroa no altar do santuário e seguiu caminhando. A lenda ganhou mais um capítulo — e ele, um pouco de paz.'
   }
 };
