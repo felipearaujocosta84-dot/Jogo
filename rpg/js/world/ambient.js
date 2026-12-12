@@ -15,6 +15,8 @@ RPG.Ambient = class Ambient {
     this.splashes = []; for (let i = 0; i < (RPG.LOW ? 8 : 20); i++) this.splashes.push(scene.add.image(0, 0, 'splash').setDepth(-5000).setVisible(false));
     this.tintRect = scene.add.rectangle(0, 0, 10, 10, 0xff8040, 0).setOrigin(0).setDepth(98000).setBlendMode(Phaser.BlendModes.MULTIPLY);
     this.glows = scene.add.layer().setDepth(98600);
+    // escurecimento barato do clima de dia (sem luzes recortadas): um retangulo em vez da textura de luz
+    this.dimRect = scene.add.rectangle(0, 0, 10, 10, 0x0b1030, 0).setOrigin(0).setDepth(98500);
     this.glowPool = [];
   }
   hour() { return (RPG.state.time / 60) % 24; }
@@ -40,21 +42,30 @@ RPG.Ambient = class Ambient {
     const area = s.area, inCave = area === 'cave', interior = area !== 'world';
     const zone = s.zone;
     let dark = interior ? (inCave ? 0.92 : 0.15) : this.darkness();
-    const raining = RPG.state.weather === 'rain' && !interior;
-    if (raining) dark = Math.max(dark, 0.3);
+    const W = RPG.Weather, P = interior ? null : W.precipAt(zone || W.zoneOf(s.player.tx, s.player.ty));
+    const raining = !!(P && P.type === 'rain'), lv = P ? P.lv : 0;
+    if (P) dark = Math.max(dark, P.storm ? 0.5 : P.type === 'rain' ? [0, 0.18, 0.3, 0.42][lv] : [0, 0.08, 0.16, 0.3][lv]);
     else if (RPG.state.weather === 'cloudy' && !interior) dark = Math.max(dark, 0.12);
+    else if (RPG.state.weather === 'fog' && !interior) dark = Math.max(dark, 0.1);
+    // relampago clareia tudo por um instante
+    const fl = s.wfx ? s.wfx.flash : 0; if (fl > 0) dark = Math.max(0, dark - fl * 0.6);
     this.dark = dark;
     // tom do entardecer/amanhecer
     const h = this.hour();
     let tint = 0xffffff, tA = 0;
     if (!interior && h >= 16.5 && h < 20) { tint = 0xff9a5a; tA = Math.sin((h - 16.5) / 3.5 * Math.PI) * 0.5; }
     else if (!interior && h >= 5 && h < 7.5) { tint = 0xffb0d0; tA = Math.sin((h - 5) / 2.5 * Math.PI) * 0.4; }
+    if (s.atmos) tA *= 0.55; // o shader ja faz parte do tom do entardecer
     this.tintRect.setPosition(v.x - 32, v.y - 32).setSize(v.width + 64, v.height + 64);
     const tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255, mixc = (a) => Math.round(255 + (a - 255) * tA);
     this.tintRect.fillColor = (mixc(tr) << 16) | (mixc(tg) << 8) | mixc(tb); this.tintRect.fillAlpha = tA > 0.01 ? 1 : 0;
     // iluminacao (escuridao com luzes recortadas)
     this.glowPool.forEach((g) => g.setVisible(false));
-    if (dark > 0.02) {
+    // so o clima escurece (dia claro): nao precisa recortar luzes -> retangulo simples, bem mais leve
+    const timeDark = interior ? dark : this.darkness();
+    const cheap = !interior && dark > 0.02 && timeDark < 0.05;
+    this.dimRect.setVisible(cheap); if (cheap) { this.dimRect.setPosition(v.x - 32, v.y - 32).setSize(v.width + 64, v.height + 64); this.dimRect.fillAlpha = dark; }
+    if (dark > 0.02 && !cheap) {
       this.ensureRT(v.width, v.height);
       const rt = this.rt; rt.setVisible(true).setPosition(v.x - 32, v.y - 32);
       rt.clear(); rt.fill(inCave ? 0x05030a : 0x0b1030, dark);
@@ -81,32 +92,40 @@ RPG.Ambient = class Ambient {
       for (const f of this.flies) if (f.visible) eraseScaled(f.x, f.y, 26, null, 0.8);
     } else if (this.rt) this.rt.setVisible(false);
     // nuvens
-    for (const cl of this.clouds) { cl.x += 14 * sec; cl.y += 5 * sec; if (cl.x > 152 * 48) cl.x = -400; if (cl.y > 122 * 48) cl.y = -300; cl.setVisible(!interior && RPG.state.weather !== 'rain'); }
+    for (const cl of this.clouds) { cl.x += 14 * sec; cl.y += 5 * sec; if (cl.x > 152 * 48) cl.x = -400; if (cl.y > 122 * 48) cl.y = -300; cl.setVisible(!interior && !P && RPG.Settings.data.weatherFx !== 'off'); }
     // chuva
-    if (raining) {
-      for (const r of this.rain) {
-        if (!r.visible || r.y > v.bottom + 20) { r.setVisible(true); r.x = U.rand(v.x - 100, v.right + 40); r.y = U.rand(v.y - 300, v.y); r.vy = U.rand(700, 950); }
-        r.x -= r.vy * 0.18 * sec; r.y += r.vy * sec;
+    if (raining && RPG.Settings.data.weatherFx !== 'off') {
+      // fraca / moderada / forte: quantidade, velocidade e inclinacao das gotas
+      const nOn = Math.round(this.rain.length * [0, 0.3, 0.62, 1][lv]), slant = [0, 0.1, 0.18, 0.32][lv];
+      for (let ri = 0; ri < this.rain.length; ri++) {
+        const r = this.rain[ri];
+        if (ri >= nOn) { if (r.visible) r.setVisible(false); continue; }
+        if (!r.visible || r.y > v.bottom + 20) { r.setVisible(true); r.x = U.rand(v.x - 100, v.right + 140); r.y = U.rand(v.y - 300, v.y); r.vy = U.rand(650, 900) * (lv === 3 ? 1.25 : lv === 1 ? 0.8 : 1); r.setRotation(slant).setAlpha(lv === 1 ? 0.6 : 0.9).setScale(1, lv === 3 ? 1.3 : 1); }
+        r.x -= r.vy * slant * sec; r.y += r.vy * sec;
         if (r.y > v.bottom - U.rand(0, v.height) && Math.random() < 0.02) { const sp = this.splashes.find((q) => !q.visible); if (sp) { sp.setVisible(true).setPosition(r.x, r.y).setScale(0.5).setAlpha(1); s.tweens.add({ targets: sp, scale: 1.3, alpha: 0, duration: 300, onComplete: () => sp.setVisible(false) }); } r.y = v.bottom + 100; }
       }
     } else for (const r of this.rain) if (r.visible) r.setVisible(false);
     const forest = !interior && (zone === 'floresta' || zone === 'ruinas');
     const night = this.isNight();
+    const season = RPG.Calendar.now().season, snowing = !!(P && P.type === 'snow');
+    // folhas: floresta o ano todo (menos inverno), outono em todo o vale, petalas na primavera
+    const leafy = !interior && !snowing && season !== 'inverno' && (forest || season === 'outono' || (season === 'primavera' && zone !== 'aurelia'));
+    const leafTex = season === 'outono' ? ['leaf_o', 'leaf_y', 'leaf_o', 'leaf_g'] : season === 'primavera' ? ['petal', 'petal', 'leaf_g'] : ['leaf_g', 'leaf_g', 'leaf_y'];
     // folhas caindo (floresta) / petalas
     for (const l of this.leaves) {
-      if (!forest && !l.visible) continue;
-      if (!l.visible || l.y > v.bottom + 20) { if (!forest) { l.setVisible(false); continue; } l.setVisible(true); l.x = U.rand(v.x, v.right + 100); l.y = U.rand(v.y - 200, v.y); l.ph = Math.random() * 6; l.vy = U.rand(30, 60); }
+      if (!leafy && !l.visible) continue;
+      if (!l.visible || l.y > v.bottom + 20) { if (!leafy) { l.setVisible(false); continue; } l.setVisible(true); l.setTexture(U.pick(leafTex)); l.x = U.rand(v.x, v.right + 100); l.y = U.rand(v.y - 200, v.y); l.ph = Math.random() * 6; l.vy = U.rand(30, 60); }
       l.ph += sec * 2; l.y += l.vy * sec; l.x += (Math.sin(l.ph) * 40 - 25) * sec; l.rotation = Math.sin(l.ph) * 1.2;
     }
     // vagalumes a noite / poeira de luz de dia na floresta
     for (const f of this.flies) {
-      const want = night && !interior && zone !== 'aurelia';
+      const want = night && !interior && zone !== 'aurelia' && season !== 'inverno' && !P;
       if (!want) { f.setVisible(false); continue; }
       if (!f.visible || Math.abs(f.x - s.player.x) > v.width || Math.abs(f.y - s.player.y) > v.height) { f.setVisible(true); f.x = U.rand(v.x, v.right); f.y = U.rand(v.y, v.bottom); f.hx = f.x; f.hy = f.y; }
       f.ph += sec; f.x = f.hx + Math.sin(f.ph * 0.7) * 40; f.y = f.hy + Math.cos(f.ph * 0.9) * 26; f.setAlpha(0.5 + Math.sin(f.ph * 3) * 0.5);
     }
     for (const m of this.motes) {
-      const want = forest && !night && RPG.state.weather === 'clear';
+      const want = (forest || season === 'primavera') && !night && RPG.state.weather === 'clear' && !interior;
       if (!want) { m.setVisible(false); continue; }
       if (!m.visible) { m.setVisible(true); m.x = U.rand(v.x, v.right); m.y = U.rand(v.y, v.bottom); m.hx = m.x; m.hy = m.y; }
       m.ph += sec * 0.6; m.x = m.hx + Math.sin(m.ph) * 30; m.y = m.hy - (m.ph * 10) % 80; m.setAlpha(Math.max(0, Math.sin(m.ph * 2)) * 0.7);
@@ -114,7 +133,7 @@ RPG.Ambient = class Ambient {
     }
     // borboletas de dia
     for (const b of this.butterflies) {
-      const want = !night && !interior && !raining && zone !== 'aurelia';
+      const want = !night && !interior && !P && zone !== 'aurelia' && season !== 'inverno';
       if (!want) { b.setVisible(false); continue; }
       if (!b.visible || Math.hypot(b.x - s.player.x, b.y - s.player.y) > 700) { b.setVisible(true); b.x = s.player.x + U.rand(-500, 500); b.y = s.player.y + U.rand(-350, 350); b.hx = b.x; b.hy = b.y; }
       b.ph += sec; b.x = b.hx + Math.sin(b.ph * 0.8) * 60 + Math.sin(b.ph * 2.3) * 10; b.y = b.hy + Math.cos(b.ph * 0.6) * 40 - Math.abs(Math.sin(b.ph * 4)) * 8;
@@ -123,7 +142,7 @@ RPG.Ambient = class Ambient {
     }
     // passaros
     this.birdT -= dt;
-    if (this.birdT <= 0 && !interior && !night) {
+    if (this.birdT <= 0 && !interior && !night && !P) {
       this.birdT = U.rand(7000, 16000);
       const n = U.randInt(3, 6), fromLeft = Math.random() < 0.5, y0 = U.rand(v.y, v.bottom);
       for (let i = 0; i < n; i++) {
@@ -141,8 +160,16 @@ RPG.Ambient = class Ambient {
     }
     // sons ambientes
     this.ambT -= dt;
-    if (this.ambT <= 0 && RPG.Audio.ready) { this.ambT = U.rand(2500, 6000); if (!interior) { if (night) RPG.Audio.ambient('crickets'); else if (forest && Math.random() < 0.6) RPG.Audio.ambient('birds'); } }
+    if (this.ambT <= 0 && RPG.Audio.ready) { this.ambT = U.rand(2500, 6000); if (!interior && !P) { if (night && season !== 'inverno') RPG.Audio.ambient('crickets'); else if (forest && season !== 'inverno' && Math.random() < 0.6) RPG.Audio.ambient('birds'); } }
     this.updateCritters(dt, time);
+    this.updateSun(h, interior, P);
+  }
+  // direcao/comprimento das sombras conforme o sol (manha: sombra para oeste; tarde: para leste)
+  updateSun(h, interior, P) {
+    const S = RPG.sun || (RPG.sun = { dx: 0, sx: 1, a: 0.9 });
+    if (interior || h < 5.5 || h > 19.5) { S.dx = 0; S.sx = 1; S.a = interior ? 0.85 : 0.5; return; }
+    const t = (h - 12.5) / 7, k = Math.min(1, Math.abs(t));
+    S.dx = -t * 9; S.sx = 1 + k * 0.55; S.a = (P || RPG.state.weather === 'cloudy' || RPG.state.weather === 'fog') ? 0.45 : 0.9 - k * 0.2;
   }
   // ---------- animais (cervos, coelhos, ovelhas) ----------
   initCritters() {

@@ -201,6 +201,23 @@ RPG.Textures = (() => {
       if (opts.chimney) { g.fillStyle = OUT; g.fillRect(x1 - 52, rTop + 2, 22, 34); g.fillStyle = '#8a7a74'; g.fillRect(x1 - 49, rTop + 5, 16, 30); }
       if (opts.anvil) { g.fillStyle = '#3a3a44'; g.fillRect(x1 - 40, base - 20, 24, 8); g.fillRect(x1 - 34, base - 12, 12, 10); }
     });
+    // versao de inverno: telhado coberto de neve (mesmo desenho, mesma forma)
+    reg(key + '_snow', W, H, (g) => {
+      g.drawImage(scene.textures.get(key).getSourceImage(), 0, 0);
+      const x0 = 8, x1 = W - 8, base = H - 4, wallTop = base - wallH, rTop = 6, rBot = wallTop + 6, over = 10;
+      const path = () => { g.beginPath(); if (opts.gable) { g.moveTo(x0 - over, rBot); g.lineTo(W / 2, rTop); g.lineTo(x1 + over, rBot); } else { g.moveTo(x0 - over, rBot); g.lineTo(x0 + 18, rTop); g.lineTo(x1 - 18, rTop); g.lineTo(x1 + over, rBot); } g.closePath(); };
+      g.save(); path(); g.clip();
+      g.fillStyle = grad(g, 0, rTop, 0, rBot, [[0, 'rgba(250,253,255,0.98)'], [1, 'rgba(206,222,240,0.96)']]); g.fillRect(0, rTop, W, rBot - rTop - 3);
+      const rows = Math.floor((rBot - rTop) / 10); g.fillStyle = 'rgba(140,165,200,0.22)'; for (let i = 1; i < rows; i++) g.fillRect(0, rTop + i * 10 + 6, W, 2);
+      g.restore();
+      // beirada com montinhos de neve e pingentes de gelo
+      for (let x = x0 - over + 3; x < x1 + over - 2; x += 8) circle(g, x, rBot - 4, 4 + ((x * 7) % 3), '#eef5fc');
+      g.fillStyle = 'rgba(190,225,255,0.85)'; for (let x = x0 - over + 8; x < x1 + over - 6; x += 13 + ((x * 3) % 7)) { const L = 5 + ((x * 11) % 9); g.beginPath(); g.moveTo(x - 2, rBot); g.lineTo(x + 2, rBot); g.lineTo(x, rBot + L); g.closePath(); g.fill(); }
+      if (opts.chimney) { g.fillStyle = '#f4f8fd'; rrect(g, x1 - 54, rTop - 2, 26, 9, 4); g.fill(); }
+      // neve nos peitoris das janelas
+      const nWin = Math.max(1, Math.floor(wTiles / 2));
+      for (let i = 0; i < nWin + 1; i++) { const wx = x0 + (i + 0.5) * (x1 - x0) / (nWin + 1); if (Math.abs(wx - W / 2) < 34 && opts.door !== false) continue; const wy = wallTop + wallH * 0.28; g.fillStyle = '#f2f7fd'; rrect(g, wx - 14, wy + 21, 28, 5, 2); g.fill(); }
+    });
   }
   function makeBuildings() {
     house('house_red', 5, 3, '#c8513f', '#efe2c4', { timber: true, flowers: true, chimney: true });

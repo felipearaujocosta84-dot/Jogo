@@ -9,7 +9,7 @@ RPG.newState = function (charId) {
     pos: { x: 101 * RPG.TILE, y: 96 * RPG.TILE }, facing: 'down',
     time: 8 * 60, day: 1, weather: 'clear', weatherT: 0,
     quests: {}, flags: {}, rel: {}, relDay: {}, chests: {}, harvested: {}, discovered: {},
-    kills: {}, playtime: 0, quickSlots: ['whirl', 'spiritwave'], timer: null,
+    kills: {}, playtime: 0, romance: {}, climate: { wet: 0, snowLow: 0, snowHigh: 0 }, weatherLv: 1, quickSlots: ['whirl', 'spiritwave'], timer: null,
   };
 };
 
@@ -54,7 +54,7 @@ RPG.Save = {
 
 RPG.Settings = {
   KEY: 'aurora_rpg_settings',
-  data: { music: 0.5, sfx: 0.7, quality: 'auto', showFps: false, touch: 'auto', autosave: true, textSpeed: 2, shake: true },
+  data: { music: 0.5, sfx: 0.7, quality: 'auto', showFps: false, touch: 'auto', autosave: true, textSpeed: 2, shake: true, shaders: 'auto', weatherFx: 'full' },
   load() { try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e) { } return this.data; },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { } RPG.events.emit('settings'); },
 };

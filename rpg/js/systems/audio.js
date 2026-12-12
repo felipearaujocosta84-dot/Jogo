@@ -73,6 +73,11 @@ RPG.Audio = (() => {
     heal: () => { [660, 880, 1100].forEach((f, i) => tone(f, 0.3, 'sine', 0.08, 0, i * 0.06)); },
     sleep: () => { tone(330, 0.6, 'sine', 0.1); tone(262, 0.8, 'sine', 0.1, 0, 0.3); },
     error: () => tone(160, 0.15, 'square', 0.08),
+    heart: () => { tone(880, 0.12, 'sine', 0.08); tone(1175, 0.2, 'sine', 0.08, 0, 0.09); },
+    bells: () => { [784, 988, 1175, 1568, 1175, 988].forEach((f, i) => { tone(f, 1.2, 'sine', 0.09, 0, i * 0.28); tone(f * 2.01, 0.6, 'sine', 0.03, 0, i * 0.28); }); },
+    firework: () => { noise(0.08, 0.18, 3000, 1, 'highpass'); noise(0.6, 0.12, 800, 0.6, 'bandpass', 0.1); },
+    thunder: () => { noise(2.6, 0.55, 140, 0.7, 'lowpass'); noise(1.4, 0.35, 420, 0.8, 'lowpass', 0.05); tone(48, 1.8, 'sine', 0.22, -10); },
+    thunderFar: () => { noise(3.2, 0.25, 110, 0.6, 'lowpass'); },
   };
   function sfx(name) {
     if (!ctx) return;
@@ -90,6 +95,8 @@ RPG.Audio = (() => {
     cave: { bpm: 56, scale: [0, 1, 5, 7, 8], root: 50, pad: [0, 7], wave: 'sine', density: 0.25, bass: true },
     battle: { bpm: 140, scale: [0, 2, 3, 7, 8], root: 57, pad: [0, 3, 7], wave: 'sawtooth', density: 0.7, bass: true, drums: true },
     boss: { bpm: 150, scale: [0, 1, 3, 6, 7], root: 52, pad: [0, 3, 6], wave: 'sawtooth', density: 0.75, bass: true, drums: true },
+    wedding: { bpm: 96, scale: [0, 2, 4, 5, 7, 9, 11], root: 65, pad: [0, 4, 7], wave: 'triangle', density: 0.55, bass: true, lute: true },
+    winter: { bpm: 66, scale: [0, 2, 4, 7, 11], root: 64, pad: [0, 4, 11], wave: 'sine', density: 0.35, bass: true, bell: true },
     interior: { bpm: 92, scale: [0, 2, 4, 7, 9], root: 64, pad: [0, 4, 7], wave: 'triangle', density: 0.45, bass: true, lute: true },
   };
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -108,7 +115,7 @@ RPG.Audio = (() => {
         const deg = M.scale[Math.floor(Math.random() * M.scale.length)];
         const oct = Math.random() < 0.3 ? 12 : 0;
         const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-        o.type = M.lute ? 'triangle' : M.wave; o.frequency.value = mtof(M.root + deg + oct + (bar === 1 ? 5 : bar === 3 ? 7 : 0) * 0);
+        o.type = M.lute ? 'triangle' : M.wave; if (M.bell) { const b2 = ctx.createOscillator(), g2 = ctx.createGain(); b2.type = 'sine'; b2.frequency.value = mtof(M.root + deg + 24); g2.gain.setValueAtTime(0.0001, nextNote); g2.gain.exponentialRampToValueAtTime(0.025, nextNote + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, nextNote + spb * 6); b2.connect(g2); g2.connect(musicGain); b2.start(nextNote); b2.stop(nextNote + spb * 6 + 0.1); } o.frequency.value = mtof(M.root + deg + oct + (bar === 1 ? 5 : bar === 3 ? 7 : 0) * 0);
         f.type = 'lowpass'; f.frequency.value = M.wave === 'sawtooth' ? 1800 : 3000;
         const vol = M.wave === 'square' || M.wave === 'sawtooth' ? 0.035 : 0.07;
         g.gain.setValueAtTime(0.0001, nextNote); g.gain.exponentialRampToValueAtTime(vol, nextNote + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, nextNote + spb * (M.lute ? 1.5 : 3));
@@ -131,14 +138,35 @@ RPG.Audio = (() => {
     nextNote = ctx.currentTime + 0.1; step = 0;
     if (!musicTimer) musicTimer = setInterval(scheduleMusic, 100);
   }
-  function rain(on) {
+  // chuva: level 0 (desligada) a 3 (forte). muffled = dentro de casa (o telhado abafa o som)
+  let rainLv = 0, rainMuf = false, windNode = null;
+  function rain(on, level = 2, muffled = false) {
     if (!ctx) return;
-    if (on && !rainNode) {
+    const lv = on ? level : 0;
+    if (lv && !rainNode) {
       const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
-      const g = ctx.createGain(); g.gain.value = 0.0001; g.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 2);
-      s.connect(f); f.connect(g); g.connect(sfxGain); s.start(); rainNode = { s, g };
-    } else if (!on && rainNode) { const r = rainNode; r.g.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 2); setTimeout(() => r.s.stop(), 2200); rainNode = null; }
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      s.connect(f); f.connect(g); g.connect(sfxGain); s.start(); rainNode = { s, g, f };
+    }
+    if (rainNode && (lv !== rainLv || muffled !== rainMuf)) {
+      const vol = lv ? [0, 0.06, 0.12, 0.2][lv] * (muffled ? 0.45 : 1) : 0.0001;
+      rainNode.g.gain.cancelScheduledValues(ctx.currentTime); rainNode.g.gain.linearRampToValueAtTime(vol, ctx.currentTime + 2);
+      rainNode.f.frequency.linearRampToValueAtTime(muffled ? 500 : [0, 2200, 1500, 1100][lv] || 1400, ctx.currentTime + 1);
+      if (!lv) { const r = rainNode; setTimeout(() => { if (rainNode === r && !rainLv) { r.s.stop(); rainNode = null; } }, 2300); }
+    }
+    rainLv = lv; rainMuf = muffled;
+  }
+  // vento (nevascas, inverno, tempestades): ruido grave que sobe e desce
+  function wind(level = 0) {
+    if (!ctx) return;
+    if (level && !windNode) {
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 380; f.Q.value = 0.6;
+      const g = ctx.createGain(); g.gain.value = 0.0001; const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 160; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+      s.connect(f); f.connect(g); g.connect(sfxGain); s.start(); windNode = { s, g, lfo };
+    }
+    if (windNode) { windNode.g.gain.cancelScheduledValues(ctx.currentTime); windNode.g.gain.linearRampToValueAtTime(level ? 0.03 + level * 0.035 : 0.0001, ctx.currentTime + 2.5); }
   }
   // passaros e grilos de ambiente
   function ambient(kind) {
@@ -151,5 +179,5 @@ RPG.Audio = (() => {
     if (!ctx) init(); if (!ctx) return;
     fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((buf) => { files[name] = buf; }).catch(() => { });
   }
-  return { init, sfx, music, rain, ambient, loadFile, get ready() { return !!ctx; } };
+  return { init, sfx, music, rain, wind, ambient, loadFile, get ready() { return !!ctx; } };
 })();

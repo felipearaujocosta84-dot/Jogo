@@ -81,8 +81,10 @@ RPG.Actor = class Actor {
     const bobY = this.kind === 'char' || this.kind === 'sheet' ? 0 : this.moving ? Math.abs(Math.sin(time * 0.012 * (this.running ? 1.5 : 1))) * 3 : Math.sin(time * 0.003) * 0.6;
     this.spr.x = this.x; this.spr.y = this.y - this.z - bobY;
     this.spr.rotation = this.lean;
-    this.shadow.x = this.x; this.shadow.y = this.y + 1;
-    this.shadow.setScale(this.scaleBase * 1.2 * (1 - this.z / 120), this.scaleBase * 1.3 * (1 - this.z / 120));
+    // sombra suave que acompanha o sol (mais longa de manha e a tarde, fraca com chuva)
+    const sun = RPG.sun || { dx: 0, sx: 1, a: 0.9 };
+    this.shadow.x = this.x + sun.dx * (1 - this.z / 120); this.shadow.y = this.y + 1;
+    this.shadow.setScale(this.scaleBase * 1.2 * sun.sx * (1 - this.z / 120), this.scaleBase * 1.3 * (1 - this.z / 120)).setAlpha(sun.a);
     const d = this.y;
     this.spr.setDepth(d); this.shadow.setDepth(d - 2000);
     if (this.flashT > 0) { this.flashT -= 16; this.spr.setTintFill(0xffffff); if (this.flashT <= 0) this.spr.clearTint(); }

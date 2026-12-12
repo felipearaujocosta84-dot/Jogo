@@ -42,17 +42,25 @@ RPG.ITEMS = {
   flor_aurora: { name: 'Flor da Aurora', type: 'gift', icon: 'flower', tint: '#ffb3d9', price: 15, desc: 'Ótimo presente.' },
   doce_mel: { name: 'Doce de Mel', type: 'gift', icon: 'candy', tint: '#ffc94d', price: 12, desc: 'A pequena Nina ama isso.' },
   mapa_antigo: { name: 'Mapa do Cartógrafo', type: 'quest', icon: 'letter', tint: '#e8d3a0', price: 0, desc: 'Ainda cheio de espaços vazios.' },
+  // Romance e casamento
+  buque: { name: 'Buquê de Flores', type: 'gift', icon: 'flower', tint: '#ff7aa8', price: 40, desc: 'Flores frescas amarradas com fita. Usado para pedir alguém em namoro.' },
+  bolo_domingo: { name: 'Bolo de Domingo', type: 'gift', icon: 'bread', tint: '#f0b46a', price: 18, desc: 'O famoso bolo da Dona Célia. Todo mundo ama.' },
+  livro_poemas: { name: 'Livro de Poemas', type: 'gift', icon: 'letter', tint: '#c9a0ff', price: 45, desc: 'Versos de amor de um poeta antigo de Elúvia.' },
+  colar_conchas: { name: 'Colar de Conchas', type: 'gift', icon: 'amulet', tint: '#ffe0c8', price: 60, desc: 'Conchas do Lago Espelhado num cordão delicado.' },
+  cha_flores: { name: 'Chá de Flores', type: 'gift', icon: 'potion', tint: '#ffc2e0', price: 14, desc: 'Perfumado e calmante. Ótimo presente.' },
+  alianca: { name: 'Aliança de Casamento', type: 'rare', icon: 'ring', tint: '#ffd84d', price: 500, desc: 'Ouro do vale. Para pedir em casamento quem você ama (precisa estar namorando).' },
+  alianca_casal: { name: 'Aliança do Casal', type: 'acc', icon: 'ring', tint: '#ffe98a', hp: 25, energy: 15, price: 0, rare: true, desc: 'Trocada no casamento. Dá mais força quando seu amor está por perto.' },
   medalha_contrabando: { name: 'Insígnia dos Corvos', type: 'quest', icon: 'ring', tint: '#444', price: 0, desc: 'Símbolo dos contrabandistas.' },
 };
 
 // Lojas
 RPG.SHOPS = {
   ferreiro: { name: 'Forja do Bruno', stock: ['espada_ferro', 'machado_lenhador', 'lamina_vale', 'gibao_couro', 'cota_malha'], buyRate: 0.5 },
-  mercado: { name: 'Mercado de Aurélia', stock: ['pocao_vida', 'pocao_energia', 'elixir', 'pao', 'amuleto_vento', 'anel_brasa', 'pingente_la', 'flor_aurora', 'doce_mel'], buyRate: 0.5 },
-  taverna: { name: 'Taverna do Javali Dourado', stock: ['pao', 'pocao_vida', 'ensopado', 'doce_mel'], buyRate: 0.4 },
+  mercado: { name: 'Mercado de Aurélia', stock: ['pocao_vida', 'pocao_energia', 'elixir', 'pao', 'amuleto_vento', 'anel_brasa', 'pingente_la', 'flor_aurora', 'doce_mel', 'buque', 'livro_poemas', 'colar_conchas', 'alianca'], buyRate: 0.5 },
+  taverna: { name: 'Taverna do Javali Dourado', stock: ['pao', 'pocao_vida', 'ensopado', 'doce_mel', 'cha_flores'], buyRate: 0.4 },
   alquimia: { name: 'Bancada de Alquimia do Félix', stock: ['pocao_vida', 'pocao_energia', 'elixir', 'amuleto_vento', 'pingente_la'], buyRate: 0.55 },
   arena: { name: 'Arsenal da Arena (Dario)', stock: ['espada_madeira', 'espada_ferro', 'lamina_vale', 'gibao_couro', 'cota_malha', 'anel_brasa'], buyRate: 0.5 },
-  vila: { name: 'Banca da Vila Trigal', stock: ['pao', 'pocao_vida', 'pocao_energia', 'roupa_viagem', 'flor_aurora'], buyRate: 0.45 },
+  vila: { name: 'Banca da Vila Trigal', stock: ['pao', 'pocao_vida', 'pocao_energia', 'roupa_viagem', 'flor_aurora', 'buque', 'bolo_domingo'], buyRate: 0.45 },
 };
 
 // Aprimoramento de equipamentos no ferreiro: nivel -> custo

@@ -83,6 +83,8 @@ RPG.UI = (() => {
     box.innerHTML = `<div class="win"><div class="head"><span class="tab on">Configurações</span><button class="x">✕</button></div><div class="body"><div class="setgrid">
       <h4>Gráficos</h4>
       <div class="setting">Qualidade ${sel('quality', [['auto', 'Automática'], ['high', 'Alta'], ['low', 'Leve (celular)']])}</div>
+      <div class="setting">Shaders (luz e cor) ${sel('shaders', [['auto', 'Automático'], ['on', 'Ligados'], ['off', 'Desligados']])}</div>
+      <div class="setting">Efeitos de clima ${sel('weatherFx', [['full', 'Completos'], ['low', 'Reduzidos'], ['off', 'Desligados']])}</div>
       <div class="setting">Tremor de tela <input type="checkbox" data-s="shake" ${S.shake ? 'checked' : ''}></div>
       <div class="setting">Mostrar FPS <input type="checkbox" data-s="showFps" ${S.showFps ? 'checked' : ''}></div>
       <div class="setting">Tela cheia <button class="btn small" id="set-fs">Alternar</button></div>
@@ -171,17 +173,20 @@ RPG.UI = (() => {
     $('en').style.width = (s.energy / st.maxEnergy * 100) + '%'; $('ent').textContent = `${Math.floor(s.energy)} / ${st.maxEnergy}`;
     $('xp').style.width = (s.xp / RPG.Prog.xpFor(s.level) * 100) + '%';
     $('hlv').textContent = s.level; $('hgold').textContent = `◉ ${s.gold}`;
-    const wIcon = { clear: '☀', cloudy: '☁', rain: '☂' }[s.weather];
-    $('clock').textContent = `Dia ${s.day} • ${U.fmtTime(s.time)} ${scene.ambient.isNight() ? '☾' : wIcon}`;
+    const C = RPG.Calendar.now(), wIcon = RPG.Weather.icon();
+    $('clock').textContent = `${RPG.Calendar.ICON[C.season]} ${C.name} ${C.dos} • ${U.fmtTime(s.time)} ${scene.ambient.isNight() && wIcon === '☀' ? '☾' : wIcon}`;
+    $('clock').title = `Dia ${s.day} • Ano ${C.year} • ${RPG.Weather.label()}`;
     if ((s.statPoints || s.skillPoints) && !$('hpoints')) { const b = document.createElement('div'); b.id = 'hpoints'; b.className = 'gold'; $('hbars').appendChild(b); }
     if ($('hpoints')) $('hpoints').textContent = s.statPoints || s.skillPoints ? `✦ Pontos para distribuir (menu)` : '';
     // rastreador de missao
     const tq = s.tracked && RPG.Quests.isActive(s.tracked) ? s.tracked : defaultTracked();
-    if (tq) {
+    const romT = RPG.Romance ? RPG.Romance.trackerText() : '';
+    if (romT && !tq) { $('tracker').innerHTML = `<div class="romt">${romT}</div>`; $('tracker').classList.remove('hidden'); }
+    else if (tq) {
       const step = RPG.Quests.curStep(tq);
       let objs = ''; if (step) step.obj.forEach((o, i) => { const t = RPG.Quests.objText(tq, i); if (t) objs += `<div class="o">• ${t}</div>`; });
       const timer = s.timer ? `<div class="t">⏱ ${Math.max(0, Math.ceil(s.timer.end - s.playtime))}s</div>` : '';
-      $('tracker').innerHTML = `<b>${RPG.Quests.title(tq)}</b>${step ? RPG.Quests.fmt(step.desc, tq) : ''}${objs}${timer}`;
+      $('tracker').innerHTML = (romT ? `<div class="romt">${romT}</div>` : '') + `<b>${RPG.Quests.title(tq)}</b>${step ? RPG.Quests.fmt(step.desc, tq) : ''}${objs}${timer}`;
       $('tracker').classList.remove('hidden');
     } else $('tracker').classList.add('hidden');
     // chefe
@@ -256,6 +261,7 @@ RPG.UI = (() => {
   function defaultTracked() { const a = RPG.Quests.activeList(), ord = ['main', 'npc', 'side', 'special', 'explore']; return a.sort((x, y) => ord.indexOf(RPG.QUESTS[x].cat) - ord.indexOf(RPG.QUESTS[y].cat))[0]; }
   // posicao (tiles) do objetivo atual, para setas no mapa
   function questTarget() {
+    const rt = RPG.Romance && RPG.Romance.target(); if (rt) return rt;
     const s = RPG.state, id = s.tracked && RPG.Quests.isActive(s.tracked) ? s.tracked : defaultTracked();
     if (!id) return null; const step = RPG.Quests.curStep(id); if (!step) return null;
     for (let i = 0; i < step.obj.length; i++) {
@@ -275,7 +281,7 @@ RPG.UI = (() => {
   function toWorldPos(x, y) { const a = RPG.world.areaAt(Math.floor(x), Math.floor(y)); if (a === 'world' || a === 'void') return [x, y]; const I = RPG.world.interiors[a]; return I && I.door ? [I.door.x, I.door.y] : [x, y]; }
 
   // ================= MENUS =================
-  const TABS = [['inv', 'Inventário'], ['equip', 'Equipamento'], ['skills', 'Atributos e Habilidades'], ['quests', 'Diário de Missões'], ['map', 'Mapa'], ['system', 'Sistema']];
+  const TABS = [['inv', 'Inventário'], ['equip', 'Equipamento'], ['skills', 'Atributos e Habilidades'], ['quests', 'Diário de Missões'], ['rel', 'Relações'], ['map', 'Mapa'], ['system', 'Sistema']];
   let selItem = null;
   function openMenu(tab = 'inv') {
     if (dialogOpen || deathOpen) return;
@@ -285,7 +291,7 @@ RPG.UI = (() => {
     ov.querySelectorAll('.tab').forEach((b) => b.onclick = () => { RPG.Audio.sfx('click'); openMenu(b.dataset.t); });
     ov.querySelector('.x').onclick = closeMenu;
     ov.onclick = (e) => { if (e.target === ov) closeMenu(); };
-    ({ inv: tabInv, equip: tabEquip, skills: tabSkills, quests: tabQuests, map: tabMap, system: tabSystem })[tab]($('mbody'));
+    ({ inv: tabInv, equip: tabEquip, skills: tabSkills, quests: tabQuests, rel: (el) => RPG.Romance.renderTab(el), map: tabMap, system: tabSystem })[tab]($('mbody'));
   }
   function closeMenu() { if (!menuOpen) return; menuOpen = null; $('menu').classList.add('hidden'); RPG.Audio.sfx('close'); RPG.Input.clear(); }
   function toggleMenu() { if (menuOpen) closeMenu(); else openMenu('inv'); }
@@ -367,16 +373,25 @@ RPG.UI = (() => {
       <div class="setting">Música <input type="range" min="0" max="1" step="0.05" value="${S.music}" data-s="music"></div>
       <div class="setting">Efeitos <input type="range" min="0" max="1" step="0.05" value="${S.sfx}" data-s="sfx"></div>
       <div class="setting">Qualidade gráfica <select data-s="quality"><option value="auto">Automática</option><option value="high">Alta</option><option value="low">Leve (celular)</option></select></div>
+      <div class="setting">Shaders (luz e cor) <select data-s="shaders"><option value="auto">Automático</option><option value="on">Ligados</option><option value="off">Desligados</option></select></div>
+      <div class="setting">Efeitos de clima <select data-s="weatherFx"><option value="full">Completos</option><option value="low">Reduzidos</option><option value="off">Desligados</option></select></div>
       <div class="setting">Controles de toque <select data-s="touch"><option value="auto">Automático</option><option value="on">Sempre</option><option value="off">Desligado</option></select></div>
       <div class="setting">Tremor de tela <input type="checkbox" data-s="shake" ${S.shake ? 'checked' : ''}></div>
       <div class="setting">Salvamento automático <input type="checkbox" data-s="autosave" ${S.autosave ? 'checked' : ''}></div>
       <div class="setting">Mostrar FPS <input type="checkbox" data-s="showFps" ${S.showFps ? 'checked' : ''}></div>
       <div class="row"><button class="btn small" id="fsbtn">Tela cheia</button><button class="btn small" id="titlebtn">Voltar ao título</button></div>
+      <h4 style="color:var(--gold);margin:12px 0 6px">Clima e estações (teste)</h4>
+      <div class="setting">Clima agora <select id="t-weather"><option value="">Automático</option><option value="clear">Céu limpo</option><option value="cloudy">Nublado</option><option value="fog">Neblina</option><option value="rain:1">Chuva fraca</option><option value="rain:2">Chuva moderada</option><option value="rain:3">Chuva forte</option><option value="storm:3">Tempestade</option><option value="snow:1">Neve fraca</option><option value="snow:2">Neve moderada</option><option value="snow:3">Nevasca</option></select></div>
+      <div class="setting">Ir para a estação <select id="t-season"><option value="">—</option><option value="0">Primavera</option><option value="1">Verão</option><option value="2">Outono</option><option value="3">Inverno</option></select></div>
+      <p style="font-size:11px;opacity:.6;margin:2px 0 0">A neve cai nas regiões frias (Montes Cinzentos) e em todo o vale no inverno; nas outras regiões a mesma nuvem traz chuva.</p>
       <p style="font-size:11px;opacity:.6;margin-top:10px">Teclado: WASD/setas mover • Shift correr • J/Espaço atacar • K especial • L esquivar • F defender (segure) • E interagir • 1/2 habilidades • Q poção • I inventário • U missões • M mapa • Esc menu</p></div></div>`;
     b.querySelectorAll('select[data-s]').forEach((el) => { el.value = S[el.dataset.s]; el.onchange = () => { S[el.dataset.s] = el.value; RPG.Settings.save(); if (el.dataset.s === 'touch') enterGame(); if (el.dataset.s === 'quality') toast('A qualidade muda ao reiniciar o jogo.', 'info'); }; });
     b.querySelectorAll('input[type=range]').forEach((el) => el.oninput = () => { S[el.dataset.s] = parseFloat(el.value); RPG.Settings.save(); });
     b.querySelectorAll('input[type=checkbox]').forEach((el) => el.onchange = () => { S[el.dataset.s] = el.checked; RPG.Settings.save(); if (el.dataset.s === 'showFps') $('fps').textContent = ''; });
     $('fsbtn').onclick = toggleFs;
+    $('t-weather').value = RPG.Weather.forced || '';
+    $('t-weather').onchange = (e) => { const v = e.target.value; RPG.Weather.forced = v || null; if (v) { const [w, lv] = v.split(':'); RPG.Weather.set(w, lv ? +lv : 0); } else { RPG.Weather.roll(); RPG.events.emit('weather'); } };
+    $('t-season').onchange = (e) => { const v = e.target.value; if (v === '') return; const L = RPG.Calendar.LEN, c = RPG.Calendar.now(); RPG.state.day = ((c.year - 1) * 4 + (+v)) * L + 1 + Math.min(2, L - 1); if (+v === 3) RPG.state.climate.snowLow = Math.max(RPG.state.climate.snowLow, 0.2); RPG.scene.newDay(); RPG.events.emit('weather'); toast(`Agora é ${RPG.Calendar.now().name}.`, 'info'); };
     $('titlebtn').onclick = () => { RPG.scene.savePos(); RPG.Save.save('auto'); location.reload(); };
     const slots = $('slots');
     for (const sl of RPG.Save.slots) {
@@ -396,6 +411,8 @@ RPG.UI = (() => {
     const end = () => { npc.talking = false; npc.updateMarker(); };
     const q = RPG.Quests.talkFor(id);
     if (q) return runDialog(q.dialog, { npc: id, qid: q.qid }, () => { if (q.done) q.done(); end(); });
+    const rom = RPG.Romance && RPG.Romance.isRom(id);
+    if (rom) { const ev = RPG.Romance.pendingEvent(npc); if (ev) return runDialog(ev, { npc: id }, end); }
     const isChar = npc.isChar, D = isChar ? RPG.CHAR_DIALOGUE[id] : npc.def;
     const night = RPG.scene.ambient.isNight();
     let greet;
@@ -403,8 +420,10 @@ RPG.UI = (() => {
     else if (isChar && night && Math.random() < 0.5) greet = U.pick(D.night);
     else if (isChar) greet = U.pick(D.greet[tier(id)]);
     else greet = U.pick(D.greet || ['Olá.']);
+    const rg = rom ? RPG.Romance.greet(id) : null;
     const choices = [];
     choices.push({ t: '💬 Conversar', go: [{ a: [['_chat', id]] }] });
+    if (rom) choices.push(...RPG.Romance.choices(npc));
     for (const qid of RPG.Quests.offersFor(id)) {
       const d = RPG.QUESTS[qid];
       choices.push({ t: `📜 ${RPG.Quests.title(qid)}`, go: (d.offer || [d.summary]).concat([{ c: [{ t: '✔ Aceitar missão', a: [['accept']], qid, go: ['Conto com você!'] }, { t: 'Agora não.', go: ['Tudo bem. Se mudar de ideia, estarei por aqui.'] }] }]), qid });
@@ -413,14 +432,15 @@ RPG.UI = (() => {
     if (npc.def.smith) choices.push({ t: '⚒ Aprimorar equipamento', a: [['smith']] });
     if (npc.def.rest) choices.push({ t: '🛏 Alugar quarto e descansar (20 moedas)', req: { gold: 20 }, a: [['gold', -20], ['rest']] });
     if (npc.def.heal) choices.push({ t: '✚ Pedir uma bênção de cura', a: [['heal']], go: ['Pronto. Vá com a luz.'] });
-    const gifts = Object.keys(s.inv).filter((it) => RPG.ITEMS[it].type === 'gift' || (isChar && D.likes && D.likes.includes(it) && RPG.ITEMS[it].type !== 'quest'));
-    if (gifts.length) choices.push({ t: '🎁 Dar um presente', go: [{ c: gifts.slice(0, 5).map((it) => ({ t: `${RPG.ITEMS[it].name} (x${s.inv[it]})`, a: [['_gift', id, it]] })).concat([{ t: 'Deixa pra lá.' }]) }] });
+    const gifts = rom ? RPG.Romance.giftable(id) : Object.keys(s.inv).filter((it) => RPG.ITEMS[it].type === 'gift' || (isChar && D.likes && D.likes.includes(it) && RPG.ITEMS[it].type !== 'quest'));
+    if (gifts.length) choices.push({ t: '🎁 Dar um presente', go: [{ c: gifts.slice(0, rom ? 7 : 5).map((it) => ({ t: `${RPG.ITEMS[it].name} (x${s.inv[it]})`, a: [['_gift', id, it]] })).concat([{ t: 'Deixa pra lá.' }]) }] });
     choices.push({ t: 'Até mais!' });
-    runDialog([greet, { c: choices }], { npc: id }, end);
+    runDialog((rg || [greet]).concat([{ c: choices }]), { npc: id }, end);
   }
   function chatLine(id) {
     const s = RPG.state, D = RPG.CHAR_DIALOGUE[id] || RPG.NPCS[id];
     const pool = D.chat || D.greet; const k = 'chat_' + id; const i = (s.flags[k] || 0) % pool.length; s.flags[k] = i + 1;
+    if (RPG.Romance) RPG.Romance.onChat(id);
     if (!s.relDay[id]) { s.relDay[id] = 1; s.rel[id] = (s.rel[id] || 0) + 1; if (RPG.CHARACTERS[id]) toast(`Amizade com ${RPG.npcName(id)} +1`, 'heart'); }
     return pool[i];
   }
@@ -442,6 +462,8 @@ RPG.UI = (() => {
     };
     const act = (a) => {
       if (a[0] === '_chat') { queue.unshift(chatLine(a[1])); return; }
+      if (a[0] === '_fn') { const r = a[1](ctx); if (Array.isArray(r) && r.length) queue.unshift(...r); return; }
+      if (a[0] === '_gift' && RPG.Romance && RPG.Romance.isRom(a[1])) { queue.unshift(...RPG.Romance.gift(a[1], a[2])); return; }
       if (a[0] === '_gift') { const [, id, it] = a; const D = RPG.CHAR_DIALOGUE[id] || RPG.NPCS[id]; RPG.Inv.remove(it, 1); const nn = RPG.scene && RPG.scene.npcById && RPG.scene.npcById(id); if (nn) nn.interactT = 1600; const liked = D && D.likes && D.likes.includes(it); RPG.state.rel[id] = (RPG.state.rel[id] || 0) + (liked ? 2 : 1); toast(`Amizade com ${RPG.npcName(id)} +${liked ? 2 : 1}`, 'heart'); queue.unshift(liked && D.likeReply ? D.likeReply : 'Oh, obrigado(a)! Que gentileza.'); return; }
       RPG.Quests.doAction(a, ctx);
     };

@@ -31,6 +31,7 @@ RPG.Prog = {
       specialDmg: 1 + e.specialDmg,
       e,
     };
+    if (RPG.Romance && RPG.state.romance) RPG.Romance.applyStats(st);
     return st;
   },
   addXp(n) {

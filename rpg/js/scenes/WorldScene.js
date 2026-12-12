@@ -11,6 +11,9 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     this.enemies = []; this.npcs = []; this.hitstopT = 0; this.dodgedRecently = 0; this.timers = { cull: 0, zone: 0, reach: 0, save: 0, chat: 0, marker: 0, respawn: 0 };
     this.buildObjects();
     this.ambient = new RPG.Ambient(this);
+    this.wfx = new RPG.WeatherFX(this);
+    if (!s.weatherLv) s.weatherLv = 2;
+    if (!s.climate) s.climate = { wet: 0, snowLow: 0, snowHigh: 0 };
     for (const o of this.objs) if (o.def.light) this.addObjLight(o);
     this.addBuildingLights();
     this.ambient.initCritters();
@@ -18,12 +21,14 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     this.area = w.areaAt(Math.floor(s.pos.x / T), Math.floor(s.pos.y / T));
     this.zone = null;
     this.createNPCs();
+    RPG.Romance.init(this);
     this.spawners = RPG.WORLD_SPAWNS.map((sp) => Object.assign({ alive: [], dead: 0, t: 0 }, sp));
     for (const sp of this.spawners) this.fillSpawner(sp, true);
     for (const o of w.objects) if (o.enemy) this.spawnEnemy(o.enemy, o.x * T, o.y * T, { fixed: true });
     // reaparece inimigos de missoes ativas
     for (const id of RPG.Quests.activeList()) { const step = RPG.Quests.curStep(id); if (step) for (const o of step.obj) if (o.spawn) this.spawnGroup(o.spawn.group, id); }
     this.setupCamera();
+    RPG.Shaders.attach(this);
     RPG.Input.setupKeyboard(this);
     this.bindEvents();
     RPG.Quests.startAuto();
@@ -136,6 +141,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     if (RPG.state.flags.zeca_aceito) { const z = this.npcById('zombie'); if (z) z.schedule = [[7, 18, [118, 72], 'wander'], [18, 24, [170, 9], 'sit'], [0, 7, [118, 72], 'wander']]; }
     // Kael depois do acordo/luta com os Corvos: larga o acampamento e passa a viver na taverna
     if (RPG.state.flags.corvos && RPG.Quests.isDone('s06')) { const c = this.npcById('kael'); if (c) c.schedule = [[9, 23, [174, 9], 'sit'], [23, 9, [175, 11], 'sleep']]; }
+    // romance: encontros, conjuge (rotina de casal / companhia) e dia do casamento
+    RPG.Romance.applyOverrides(this);
   }
   // ---------------- camera ----------------
   setupCamera() {
@@ -163,6 +170,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       duel: (npc, qid, i) => this.startDuel(npc, qid, i),
       inv: () => { RPG.Quests.onInv(); this.player.refreshStats(); },
       stats: () => this.player.refreshStats(),
+      settings: () => { const want = RPG.Shaders.enabled(); if (want && !this.atmos) RPG.Shaders.attach(this); else if (!want && this.atmos) RPG.Shaders.detach(this); },
+      weather: () => { this.weatherToast(); this.weatherAudio(); this.updateMusic(); this.refreshNPCOverrides(); },
       used: () => this.player.playAction('item', 640),
       levelup: () => { this.player.refreshStats(); this.player.playAction('jump', 450); this.fx.ring(this.player.x, this.player.y - 20, 120, 0xffd84d); this.fx.burst(this.player.x, this.player.y - 40, 'spark', 10); },
       rest: () => this.rest(),
@@ -179,6 +188,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     if (RPG.UI.paused()) {
       // mundo parado na conversa, mas o personagem com quem se fala reage (quadros de emocao, se tiver)
       for (const n of this.npcs) if (n.talking && (n.isChar || n.isSheet)) { n.playAnim(n.isSheet ? 'talk' : 'emote'); n.updateAnim(Math.min(delta, 50)); }
+      // convidados de uma cena (casamento) continuam animados enquanto o dialogo corre
+      for (const n of this.npcs) if (n.cutscene && !n.talking) { if (n.interactT > 0) n.interactT -= Math.min(delta, 50); n.playAnim(n.isSheet ? (n.interactT > 0 ? 'interact' : 'idle') : 'idle'); n.updateAnim(Math.min(delta, 50)); n.sync(time); }
       return;
     }
     if (this.hitstopT > 0) { this.hitstopT -= dt; dt *= 0.08; }
@@ -202,8 +213,10 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     this.fx.update(dt);
     this.ground.update(dt);
     this.ambient.update(dt, time);
-    // balanco da vegetacao (vento)
-    const wind = RPG.state.weather === 'rain' ? 2.2 : 1;
+    this.wfx.update(dt, time);
+    if (RPG.Shaders) RPG.Shaders.update(this, dt, time);
+    // balanco da vegetacao (vento): mais forte com chuva, neve e tempestade
+    const wind = { rain: 1.8, storm: 3, snow: 1.5 }[RPG.state.weather] || 1;
     if (this.visibleSwayers) for (const img of this.visibleSwayers) img.rotation = Math.sin(time * 0.0012 * wind + img.ph) * img.sway * wind + Math.sin(time * 0.0031 + img.ph * 2) * img.sway * 0.3;
     // capim e flores se curvam quando o jogador passa
     this.bendNear();
@@ -212,7 +225,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     const T = this.timers;
     T.cull -= dt; if (T.cull <= 0) { T.cull = 120; this.cull(); }
     T.zone -= dt; if (T.zone <= 0) { T.zone = 500; this.checkZone(); }
-    T.reach -= dt; if (T.reach <= 0) { T.reach = 250; RPG.Quests.checkReach(this.player.x / 48, this.player.y / 48); this.checkDoors(); }
+    T.reach -= dt; if (T.reach <= 0) { T.reach = 250; RPG.Quests.checkReach(this.player.x / 48, this.player.y / 48); this.checkDoors(); RPG.Romance.tick(this); }
     T.marker -= dt; if (T.marker <= 0) { T.marker = 900; for (const n of this.npcs) n.updateMarker(); }
     T.chat -= dt; if (T.chat <= 0) { T.chat = 3500; this.npcChats(); }
     T.respawn -= dt; if (T.respawn <= 0) { T.respawn = 4000; for (const sp of this.spawners) this.fillSpawner(sp); }
@@ -258,20 +271,35 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     for (const r of this.interactables) this.refreshObj(r);
     this.player.lastStandUsed = false;
     RPG.events.emit('toast', `Dia ${RPG.state.day}`, 'info');
+    RPG.events.emit('newDay', RPG.state.day);
   }
   hourTick() {
     const s = RPG.state;
     for (const r of this.interactables) if (r.def.night || r.def.requires) this.refreshObj(r);
-    // clima
+    // clima (sorteado conforme a estacao; a forma - chuva ou neve - depende da regiao)
     s.weatherT--;
-    if (s.weatherT <= 0) {
-      const r = Math.random(); const prev = s.weather;
-      s.weather = r < 0.55 ? 'clear' : r < 0.78 ? 'cloudy' : 'rain';
-      s.weatherT = RPG.util.randInt(3, 8);
-      if (s.weather !== prev) RPG.events.emit('toast', { clear: 'O céu abriu.', cloudy: 'Nuvens cobrem o vale.', rain: 'Começou a chover...' }[s.weather], 'info');
+    if (s.weatherT <= 0 && !RPG.Weather.forced) {
+      const prev = s.weather + s.weatherLv; RPG.Weather.roll();
+      if (s.weather + s.weatherLv !== prev) this.weatherToast();
     }
-    RPG.Audio.rain(s.weather === 'rain' && this.area === 'world');
+    this.weatherAudio();
     this.updateMusic();
+    RPG.events.emit('hour', Math.floor(s.time / 60));
+  }
+  weatherToast() {
+    const s = RPG.state, P = RPG.Weather.precipAt(this.zone);
+    const t = P && P.type === 'snow' ? ['', 'Flocos de neve começam a cair...', 'Começou a nevar.', 'Uma nevasca cobre o vale!'][P.lv]
+      : { clear: 'O céu abriu.', cloudy: 'Nuvens cobrem o vale.', fog: 'Uma neblina cobre o vale.', storm: 'Uma tempestade se aproxima! Trovões ao longe...', snow: 'Uma garoa fria cai sobre o vale.', rain: ['', 'Começou a garoar...', 'Começou a chover.', 'Chuva forte!'][s.weatherLv] }[s.weather];
+    if (t) RPG.events.emit('toast', t, 'info');
+  }
+  // som da chuva (abafado dentro de casa: o telhado protege) e vento no frio/tempestade
+  weatherAudio() {
+    const W = RPG.Weather, zone = this.zone || W.zoneOf(this.player.tx, this.player.ty);
+    const inside = this.area !== 'world', cave = this.area === 'cave';
+    const P = W.precipAt(inside ? 'campos' : zone);
+    RPG.Audio.rain(!!P && P.type === 'rain' && !cave, P ? P.lv : 0, inside);
+    const windLv = inside ? 0 : P ? (P.type === 'snow' ? P.lv : P.storm ? 2 : 0) : (W.cold(zone) ? 1 : 0);
+    RPG.Audio.wind && RPG.Audio.wind(windLv);
   }
   rest() {
     const s = RPG.state, st = RPG.Prog.stats();
@@ -292,7 +320,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
         if (!RPG.state.discovered[z]) { RPG.state.discovered[z] = true; RPG.events.emit('banner', zd ? zd.name : z, 'Região descoberta'); RPG.Quests.onZone(z); RPG.Prog.addXp(15); }
         else RPG.events.emit('banner', zd ? zd.name : z);
       }
-      this.updateMusic();
+      this.updateMusic(); this.weatherAudio();
     }
   }
   updateMusic() {
@@ -304,6 +332,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     else if (night) m = 'night';
     else if (z === 'aurelia' || z === 'vila') m = 'town';
     else if (z === 'floresta' || z === 'ruinas') m = 'forest';
+    // inverno / regioes frias: musica propria (sinos e notas longas)
+    if (this.area === 'world' && RPG.Weather.cold(z) && (m === 'field' || m === 'forest' || m === 'night' || (m === 'town' && RPG.Weather.season() === 'inverno' && night))) m = 'winter';
     if (this.inBattle) m = this.bossActive ? 'boss' : 'battle';
     RPG.Audio.music(m);
   }
@@ -339,7 +369,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       this.player.x = I.exit.x * 48 + 24; this.player.y = (I.exit.y - 1) * 48 + 24; this.player.setFacing('up');
       this.area = d.interior; this.applyBounds(); this.cameras.main.centerOn(this.player.x, this.player.y);
       this.transitioning = false; this.zone = null; this.checkZone(); RPG.Quests.onEnter(d.interior);
-      RPG.events.emit('banner', I.label); RPG.Audio.rain(false); this.cull(true);
+      RPG.events.emit('banner', I.label); this.weatherAudio(); this.cull(true);
     });
   }
   exitInterior(I) {
@@ -347,7 +377,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     RPG.UI.fade(() => {
       this.player.x = d.x * 48 + 24; this.player.y = (d.y + 1) * 48 + 26; this.player.setFacing('down');
       this.area = 'world'; this.applyBounds(); this.cameras.main.centerOn(this.player.x, this.player.y);
-      this.transitioning = false; this.zone = null; this.checkZone(); RPG.Audio.rain(RPG.state.weather === 'rain'); this.cull(true);
+      this.transitioning = false; this.zone = null; this.checkZone(); this.weatherAudio(); this.cull(true);
     });
   }
   // ---------------- interacao ----------------

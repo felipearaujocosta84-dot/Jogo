@@ -286,7 +286,9 @@ RPG.Terrain = (() => {
       this.tufts = scene.add.blitter(0, 0, 'ter_tuft').setDepth(-9988);    // tufos com vento (sempre abaixo de personagens e objetos)
       this.tuftList = []; this.tuftT = 0; this.clock = 0;
       this.rect = null; this.waterBobs = []; this.waterFrame = 0; this.waterT = 0;
+      this.tintG = 0xffffff; this.tintT = 0xffffff; this.tintW = 0xffffff; // cores da estacao
     }
+    setSeason(g, t, w) { this.tintG = g; this.tintT = t; this.tintW = w; if (this.rect) this.rebuild(); }
     update(dt) {
       const cam = this.scene.cameras.main, v = cam.worldView;
       const x0 = Math.max(0, Math.floor(v.x / S) - 2), y0 = Math.max(0, Math.floor(v.y / S) - 2);
@@ -303,7 +305,7 @@ RPG.Terrain = (() => {
     }
     // balanco: onda de vento que atravessa o campo + rajadas; o capim se abre quando o jogador passa
     windTufts() {
-      const t = this.clock, p = this.scene.player, rain = RPG.state && RPG.state.weather === 'rain';
+      const t = this.clock, p = this.scene.player, rain = RPG.state && (RPG.state.weather === 'rain' || RPG.state.weather === 'storm' || RPG.state.weather === 'snow');
       const amp = rain ? 1 : 0.55 + 0.25 * Math.sin(t * 0.00023), last = TUFT_NF - 1;
       for (const o of this.tuftList) {
         let sv = (Math.sin(t * 0.0017 + o.ph) * 0.75 + Math.sin(t * 0.0043 + o.ph * 1.9) * 0.25) * amp * o.k;
@@ -314,6 +316,7 @@ RPG.Terrain = (() => {
     }
     addTuft(x, y, vi, k) {
       const f = TUFT_NF >> 1, b = this.tufts.create(x - TCELL / 2, y - TBASE, `t${vi}_${f}`);
+      if (this.tintT !== 0xffffff) b.setTint(this.tintT);
       this.tuftList.push({ b, x, y, v: `t${vi}_`, f, ph: x * 0.011 + y * 0.004, k: TUFTS[vi].tall ? 1 : k });
     }
     rebuild() {
@@ -334,12 +337,12 @@ RPG.Terrain = (() => {
         const top = Math.max(pr[0], pr[1], pr[2], pr[3]);
         const minp = Math.min(pr[0], pr[1], pr[2], pr[3]);
         const pos16 = (tx % 4) + (ty % 4) * 4;
-        if (minp === 0) this.grass.create(px, py, 'g' + ((tx % GP) + (ty % GP) * GP));
+        if (minp === 0) { const gb = this.grass.create(px, py, 'g' + ((tx % GP) + (ty % GP) * GP)); if (this.tintG !== 0xffffff) gb.setTint(this.tintG); }
         if (top === 0) this.placeTufts(tx, ty, px, py, low);
         else if (minp === 0 && pr[0] !== 2 && pr[1] !== 2 && pr[2] !== 2 && pr[3] !== 2) {
           // beirada grama/terreno: franja de fiapos + um tufo baixo no canto de grama
           let m = 0; if (pr[0] > 0) m |= 1; if (pr[1] > 0) m |= 2; if (pr[2] > 0) m |= 4; if (pr[3] > 0) m |= 8;
-          this.fringe.create(px, py, `f${m}_${(tx + ty * 3) & 3}`);
+          const fb = this.fringe.create(px, py, `f${m}_${(tx + ty * 3) & 3}`); if (this.tintT !== 0xffffff) fb.setTint(this.tintT);
           const h = U.hash2(tx, ty, 81);
           if (h < (low ? 0.25 : 0.5)) { const ci = [0, 1, 2, 3].find((i) => pr[(i + ((h * 40) | 0)) % 4] === 0); if (ci !== undefined) { const i = (ci + ((h * 40) | 0)) % 4, cx = i === 1 || i === 2 ? S - 9 : 9, cy = i >= 2 ? S - 4 : 12; this.addTuft(px + cx, py + cy, (h * 60 | 0) % 3, 0.7); } }
         }
@@ -352,7 +355,7 @@ RPG.Terrain = (() => {
           if (m === 15 && minp > L.prio) continue;
           if (L.water) {
             const p4 = (tx % 2) + (ty % 2) * 2;
-            const bob = b.create(px, py, `${this.waterFrame}_${m}_${p4}`);
+            const bob = b.create(px, py, `${this.waterFrame}_${m}_${p4}`); if (this.tintW !== 0xffffff) bob.setTint(this.tintW);
             this.waterBobs.push({ b: bob, m, p: p4 });
           } else b.create(px, py, `${m}_${pos16}`);
         }
@@ -362,7 +365,8 @@ RPG.Terrain = (() => {
 
   // tufos de um tile de grama: densidade por regiao (campinas com capim alto, gramados mais ralos)
   GroundRenderer.prototype.placeTufts = function (tx, ty, px, py, low) {
-    const w = this.w; if (w.block[ty * w.MW + tx] === 1) return; // arvores, construcoes, cercas
+    const w = this.w, se = RPG.Calendar ? RPG.Calendar.now().season : 'primavera';
+    this.noFlowers = se === 'inverno'; this.flowerTh = se === 'primavera' ? 0.82 : se === 'outono' ? 0.95 : 0.9; // mais flores na primavera, nenhuma no inverno if (w.block[ty * w.MW + tx] === 1) return; // arvores, construcoes, cercas
     const meadow = U.noise2(tx / 7, ty / 7, 91) * 0.7 + U.noise2(tx / 2.5, ty / 2.5, 92) * 0.3;
     let n = meadow > 0.64 ? 3 : meadow > 0.5 ? 2 : meadow > 0.36 ? 1 : (U.hash2(tx, ty, 93) < 0.3 ? 1 : 0);
     if (low) n = Math.ceil(n / 2);
@@ -370,7 +374,7 @@ RPG.Terrain = (() => {
       const h1 = U.hash2(tx * 3 + i, ty, 94), h2 = U.hash2(tx, ty * 3 + i, 95), h3 = U.hash2(tx + i * 7, ty + i * 5, 96);
       let vi;
       if (meadow > 0.6 && h3 < 0.55) vi = 5 + (h3 < 0.27 ? 0 : 1);
-      else if (h3 > 0.9) vi = 7 + ((h1 * 97) | 0) % 4;
+      else if (h3 > (this.flowerTh || 0.9)) { if (this.noFlowers) continue; vi = 7 + ((h1 * 97) | 0) % 4; }
       else vi = h3 < 0.45 ? ((h2 * 31) | 0) % 3 : 3 + (((h2 * 31) | 0) % 2);
       this.addTuft(px + 6 + h1 * 36, py + 14 + h2 * 32, vi, 0.85);
     }

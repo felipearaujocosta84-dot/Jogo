@@ -27,7 +27,12 @@ RPG.NPC = class NPC extends RPG.Actor {
     if (this.wanderC) { const [x, y] = this.wanderC; return { tx: x, ty: y, act: 'wander', r: this.wanderC[2] }; }
     for (const [a, b, pos, act] of this.schedule) {
       const inR = a < b ? h >= a && h < b : h >= a || h < b;
-      if (inR) return { tx: pos[0], ty: pos[1], act };
+      if (inR) {
+        const g = { tx: pos[0], ty: pos[1], act };
+        // chuva moderada/forte ou nevasca: vai para casa (ou para a taverna) se abrigar
+        if (RPG.Weather && RPG.Weather.wantsShelter(this, g)) return RPG.Weather.shelterFor(this);
+        return g;
+      }
     }
     const [, , pos, act] = this.schedule[0]; return { tx: pos[0], ty: pos[1], act };
   }
@@ -67,6 +72,8 @@ RPG.NPC = class NPC extends RPG.Actor {
   ambientLine() {
     const st = RPG.state, rel = st.rel[this.id] || 0;
     if (this.isChar) { const D = RPG.CHAR_DIALOGUE[this.id]; if (rel >= 2 && Math.random() < 0.4) return `Oi, ${RPG.CHARACTERS[st.charId].name}!`; return RPG.util.pick(D.ambient); }
+    const P = RPG.Weather && RPG.Weather.precipAt(RPG.world.zoneAt(this.tx, this.ty));
+    if (P && Math.random() < 0.5) return RPG.util.pick(RPG.Weather.LINES[P.type]);
     return RPG.util.pick(this.def.ambient || this.def.lines || ['...']);
   }
   travel(goal, sec) {
@@ -105,7 +112,7 @@ RPG.NPC = class NPC extends RPG.Actor {
   }
   onArrive(goal) {
     this.activity = goal.act; this.homeX = this.x; this.homeY = this.y;
-    if (goal.act === 'sleep' && RPG.world.areaAt(goal.tx, goal.ty) === 'world' && !this.isChar && !this.def.critter) this.hidden = true; // entrou em casa
+    if ((goal.act === 'sleep' || goal.act === 'shelter') && RPG.world.areaAt(goal.tx, goal.ty) === 'world' && !this.isChar && !this.def.critter) this.hidden = true; // entrou em casa
     // de vez em quando mexe em algo do lugar (quadros de "interagir" da folha)
     if (this.isSheet && goal.act !== 'sleep' && goal.act !== 'patrol' && Math.random() < 0.15) this.interactT = 1400;
     if (goal.act === 'patrol') { this.patrolI++; this.waitT = RPG.util.rand(800, 2500); this.goalKey = null; }

@@ -27,7 +27,7 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 | Poção | Q | 🧪 |
 | Menu / Inventário / Missões / Mapa | Esc / I / U / M | ☰ e toque no minimapa |
 
-## O que já está pronto (versão 0.1 — Capítulo 1)
+## O que já está pronto (Capítulo 1)
 
 - **9 personagens jogáveis**: os 8 da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira) + **Lumi**, a maga lunar ovelha da folha de sprites própria, com tela de seleção animada.
   Cada um tem atributos, especial e passiva próprios. (Os não escolhidos não aparecem mais como NPCs: o mundo agora é povoado só pelos 30 NPCs abaixo. Para trazê-los de volta, ligue `RPG.PLAYABLE_AS_NPC = true` em `js/data/npcs.js`.)
@@ -65,8 +65,57 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 - **Salvamento:** automático (a cada minuto, ao concluir missões, ao descansar e ao minimizar) + 3 espaços manuais (localStorage).
 - **Áudio:** efeitos e músicas sintetizados em tempo real (WebAudio), diferentes para campo, floresta, cidade, noite, caverna, batalha, chefe e interiores.
 
+## Novidades da versão 0.3 — Romance, casamento, clima e estações
+
+### Romance e amizade (`js/data/romance.js`, `js/systems/romance.js`)
+- **12 NPCs que podem namorar:** Lia, Theo, Helena, Tiago, Aurora, Morgana, Diana, Lucas, Léo, Faelan, Kael e Félix. Cada um tem personalidade (tímida, alegre, serena, irônica, independente, romântica ou reservada), lugar favorito, presentes que ama, gosta e odeia, uma história própria e falas diferentes para cada fase.
+- **Afinidade em corações (0–10):** sobe conversando (uma vez por dia), com presentes (um por dia: amado +80, gostado +45, neutro +20, odiado −30), em encontros e em eventos. Cai se você faltar a um encontro ou deixar o NPC esperando. Os outros moradores continuam com a amizade normal.
+- **Fases:** desconhecidos → conhecidos → amigos → amigos próximos → interesse → namorando → noivos → casados. Nada é instantâneo: cada fase pede corações, dias de convivência e encontros.
+- **Eventos de coração:** com 2 corações o NPC conta a própria história; com 4, convida para um passeio; com 6, marca um encontro ao entardecer no lugar favorito (se você faltar, ele fica chateado); com 8, os alegres e românticos se declaram primeiro, e você aceita ou recusa.
+- **Encontros:** em 8 lugares especiais (Praça da Fonte, Colina do Pôr do Sol, Lago, Árvore Antiga, Círculo de Pedras, Pasto, Cascata e Taverna), com descrição diferente de dia, ao entardecer e à noite. O NPC acompanha você até lá. Os assuntos escolhidos dão mais ou menos pontos conforme a personalidade.
+- **Declaração e namoro:** declaração sincera, poética ou divertida (8 corações). O pedido de namoro precisa de um **Buquê de Flores** e o NPC pode recusar se ainda for cedo.
+- **Aba "Relações" no menu:** corações, fase, o que você já descobriu (presentes e lugar favorito), uma dica do próximo passo e o calendário.
+
+### Casamento e vida de casal
+- **Pedido:** precisa da **Aliança de Noivado** (Mercado, 500 moedas), 10 corações, alguns dias de namoro e dois encontros como namorados. O NPC pode recusar se for cedo.
+- **Cerimônia:** marcada para 3 dias depois, na Praça da Fonte, das 16h às 21h. Os convidados (amigos do casal e moradores) se reúnem e o Ancião Barnabé celebra. A cerimônia tem votos dos dois, troca de alianças (você recebe a **Aliança do Casal**, um acessório), beijo, corações, pétalas, fogos, sinos e música própria. Se você perder o dia, o casamento é remarcado e o NPC fica magoado.
+- **Registro:** o casamento fica salvo (com quem, data e estação) e aparece na aba Relações.
+- **Aniversário de casamento:** todo ano, na mesma data, há um evento especial com presente.
+- **Vida de casal com efeito real:**
+  - conversa diária (o humor do cônjuge muda com a atenção que você dá; depois de 3 dias sem falar com ele, a afinidade também cai);
+  - abraço, beijo e presentes nos dois sentidos (o cônjuge às vezes dá um item);
+  - jantar semanal na taverna (+8% de ataque no dia);
+  - casado: +5% de vida máxima;
+  - o cônjuge pode **acompanhar você**: +10% de defesa, regeneração mais rápida e uma cura de emergência quando a vida fica baixa;
+  - o cônjuge tem rotina própria (trabalho, passeio, taverna, casa).
+- **Separação:** é possível terminar o namoro ou o noivado. A afinidade cai bastante.
+- **Personagens jovens:** os protagonistas descritos como crianças (Herói, Rosa e o menino da Rosa) só fazem a parte de amizade. As opções de romance não aparecem para eles.
+
+### Clima, estações e efeitos (`js/world/weather.js`, `js/world/shaders.js`)
+- **Calendário:** 4 estações de 10 dias (primavera, verão, outono e inverno), mostradas no relógio do HUD. As cores mudam aos poucos ao longo da estação:
+  - grama, água e copas das árvores;
+  - folhas laranjas no outono e flores na primavera;
+  - geada e neve nas árvores e telhados no inverno.
+- **Clima dinâmico por estação e região:** céu limpo, nublado, névoa, chuva (fraca, moderada, forte), tempestade e neve. Nas montanhas, a neve aparece fora do verão; no inverno, em todo o vale.
+- **Chuva:** gotas inclinadas pelo vento, poças que aparecem aos poucos e secam depois, ondinhas no rio e nos lagos, respingos ao pisar nas poças, céu mais escuro e som de chuva (abafado dentro das casas). Telhados protegem: dentro de casa não chove.
+- **Tempestade:** relâmpagos com clarão, raios desenhados e trovões perto e longe, com tremor de tela.
+- **Neve:** flocos animados, neve que se acumula aos poucos no chão (e derrete fora do inverno), árvores e telhados nevados, pegadas na neve, respiração visível no frio, lago com tom frio (sem congelar), poças viram gelo, NPCs com **cachecol** e música de inverno com sinos.
+- **NPCs reagem:** comentam o tempo e, com chuva forte, tempestade ou nevasca, vão para casa ou para a taverna (quem está em missão continua no lugar).
+- **Iluminação e atmosfera:**
+  - um shader WebGL de pós-processamento: cor por hora do dia, névoa de profundidade, raios de sol e vinheta;
+  - sombras que mudam de direção e tamanho com o sol;
+  - reflexos na água, névoa na floresta e escuridão à noite com luz de tochas e janelas;
+  - sem borrar a pixel art.
+- **Configurações** (título e menu Sistema):
+  - **Shaders:** automático, ligado ou desligado (o automático desliga em aparelhos fracos);
+  - **Efeitos do clima:** completo, reduzido ou desligado (reduzido usa menos partículas).
+- **Testes rápidos** (menu → Sistema): escolher o clima (chuva 1–3, tempestade, neve, nevasca…) e pular para uma estação.
+
 ## O que ainda NÃO está pronto (honestamente)
 
+- **Moradia do jogador:** ainda não existe casa própria, então o cônjuge não "muda para a sua casa": ele mantém a casa dele, com a rotina de casado. O código já tem o gancho (`RPG.PLAYER_HOME` em `js/systems/romance.js`): quando houver casa, a rotina passa a usá-la.
+- **Roupas de inverno:** as folhas dos NPCs não têm roupas de frio desenhadas. O jogo pinta um cachecol sobre cada quadro, seguindo a silhueta, e soma respiração visível e falas de frio. Casacos completos dependem de folhas novas.
+- **Android:** testado em navegador com emulação de celular, não num aparelho real. Se ficar pesado, use Shaders "desligado" e Efeitos do clima "reduzido".
 - **Missões: 21 de 70 implementadas** (5 principais, 6 secundárias, 4 de exploração, 4 de personagens, 2 desafios). O diário mostra a contagem por categoria. As outras 49 dependem das próximas regiões.
 - **Regiões e cidades:** só existe a 1ª região (Vale de Aurora) com 1 cidade grande (Aurélia) e 1 vila. As outras 2 cidades grandes e as regiões seguintes (ex.: Montes Cinzentos) ainda não foram feitas.
 - **Personagens:** a imagem enviada tem **8** personagens (não 10) + a Lumi, que veio numa folha separada. Se houver mais, envie a folha que eles entram no mesmo sistema (`tools/import_sheet.py`).

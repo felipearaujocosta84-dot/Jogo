@@ -243,3 +243,16 @@ button { font-family: inherit; cursor: pointer; }
 .setgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
 .setgrid h4 { grid-column: 1 / -1; margin: 8px 0 2px; font-family: 'Cinzel', Georgia, serif; color: var(--gold); letter-spacing: .08em; border-bottom: 1px solid #4a3a5e; padding-bottom: 3px; }
 @media (max-width: 560px) { .setgrid { grid-template-columns: 1fr; } }
+
+/* ---- Relações (romance/amizade) ---- */
+.relhead { background: rgba(255,210,77,.1); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 13px; color: var(--paper); }
+.rellist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.relrow { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.relrow img { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--gold2); object-fit: cover; object-position: top; image-rendering: pixelated; background: #2a1f3a; flex: none; }
+.relrow b { color: var(--gold); } .relrow small { opacity: .75; font-size: 11px; }
+.relrow .hearts { color: #ff5c8a; letter-spacing: 1px; font-size: 14px; line-height: 1.2; } .relrow .hearts i { color: #4a3a5a; font-style: normal; }
+.relrow .st { font-size: 12px; color: #ffb3c8; } .relrow .kn { font-size: 11px; opacity: .85; margin-top: 2px; } .relrow .hint { font-size: 11px; color: var(--xp); margin-top: 3px; }
+.friends { display: flex; flex-wrap: wrap; gap: 6px; } .friends span { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 12px; } .friends b { color: #ff5c8a; font-weight: normal; }
+.romt { color: #ff9ec0; }
+@media (max-width: 600px) { .rellist { grid-template-columns: 1fr; } .relrow img { width: 44px; height: 44px; } }
+.rellist > i { grid-column: 1 / -1; }
