@@ -90,6 +90,7 @@ RPG.Quests = {
     const q = this.st(id), o = this.def(id).steps[q.step].obj[i];
     if (o.type === 'collect') return RPG.Inv.count(o.item) >= o.n;
     if (o.type === 'kill') return q.prog[i] >= o.n;
+    if (o.type === 'boss') return !!(RPG.state.bosses && RPG.state.bosses[o.boss]);
     return q.prog[i] >= 1;
   },
   objText(id, i) {
@@ -97,6 +98,7 @@ RPG.Quests = {
     const lbl = o.label || '';
     if (o.type === 'collect') return `${RPG.ITEMS[o.item].name}: ${Math.min(RPG.Inv.count(o.item), o.n)}/${o.n}`;
     if (o.type === 'kill') return `${RPG.ENEMIES[o.enemy].name}: ${Math.min(q.prog[i], o.n)}/${o.n}`;
+    if (o.type === 'boss') { const ok = RPG.state.bosses && RPG.state.bosses[o.boss]; if (ok) q.prog[i] = 1; return `${RPG.ENEMIES[o.boss].name} ${ok ? '✔' : ''}`; }
     if (o.type === 'reach') return `${RPG.world.LOC[o.loc].label} ${q.prog[i] ? '✔' : ''}`;
     if (o.type === 'zone' || o.type === 'inspect') return `${lbl} ${q.prog[i] ? '✔' : ''}`;
     return '';
@@ -150,7 +152,7 @@ RPG.Quests = {
   checkPassive(id) {
     // objetivos que ja podem estar cumpridos (ex.: ja tem os itens, ja descobriu a zona)
     const step = this.curStep(id); if (!step) return;
-    step.obj.forEach((o, i) => { if (o.type === 'zone' && RPG.state.discovered[o.zone]) this.st(id).prog[i] = 1; });
+    step.obj.forEach((o, i) => { if (o.type === 'zone' && RPG.state.discovered[o.zone]) this.st(id).prog[i] = 1; if (o.type === 'boss' && RPG.state.bosses && RPG.state.bosses[o.boss]) this.st(id).prog[i] = 1; });
     this.checkStep(id);
   },
   checkReach(tx, ty) {

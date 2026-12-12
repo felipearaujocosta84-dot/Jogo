@@ -16,6 +16,10 @@ RPG.Enemy = class Enemy {
     } else if (this.duel) {
       this.spr = scene.add.sprite(x, y, 'char_' + this.duel, RPG.animFrames('idle', 'right', this.duel)[0]); const L = RPG.SPRITE_LAYOUT; this.spr.setOrigin(0.5, (L.cellH - 3) / L.cellH).setScale(0.5);
       this.maxHp = this.hp = 380 + RPG.state.level * 30; this.radius = 11;
+    } else if (D.bossArt) {
+      const B = RPG.BOSSES[type]; this.B = B;
+      this.spr = scene.add.sprite(x, y, 'boss_' + type, 0).setOrigin(0.5, B.oy || 0.97);
+      this.baseScale = B.dispH / RPG.BOSS_ART[type].h; this.spr.setScale(this.baseScale);
     } else {
       this.spr = scene.add.image(x, y, type === 'boneco' ? 'dummy' : `enemy_${type}_0`).setOrigin(0.5, 0.94);
       const s = type === 'golem' ? 1 : type === 'lobo_alfa' ? 0.75 : 0.62; this.spr.setScale(s); this.baseScale = s;
@@ -26,7 +30,7 @@ RPG.Enemy = class Enemy {
     this.dead = false;
   }
   get dist() { const p = this.scene.player; return Math.hypot(p.x - this.x, p.y - this.y); }
-  stun(ms) { if (this.boss) ms *= 0.4; this.stunT = ms; this.state = 'stunned'; this.stateT = 0; }
+  stun(ms) { if (this.unstoppable) return; if (this.B) this.onStun(); if (this.boss) ms *= 0.4; this.stunT = ms; this.state = 'stunned'; this.stateT = 0; }
   update(dt, time) {
     if (this.dead) return;
     const p = this.scene.player, D = this.def, sec = dt / 1000;
@@ -212,6 +216,7 @@ RPG.Enemy = class Enemy {
     }
   }
   render(time) {
+    if (this.def.bossArt) return this.renderBoss(time);
     const D = this.def; let frame = 0;
     if (this.duelSheet) {
       // a folha do NPC nao tem quadros de ataque: postura de "interagir" na preparacao/golpe, andar ao se mover
@@ -256,5 +261,5 @@ RPG.Enemy = class Enemy {
     }
   }
   setVisible(v) { this.spr.setVisible(v); this.shadow.setVisible(v); if (this.hpbar) this.hpbar.setVisible(v); }
-  destroy() { this.dead = true; this.spr.destroy(); this.shadow.destroy(); if (this.hpbar) this.hpbar.destroy(); }
+  destroy() { if (this.B) this.cleanup(); this.dead = true; this.spr.destroy(); this.shadow.destroy(); if (this.hpbar) this.hpbar.destroy(); }
 };

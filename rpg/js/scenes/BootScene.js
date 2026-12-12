@@ -6,11 +6,13 @@ RPG.BootScene = class BootScene extends Phaser.Scene {
     const npcIds = Object.keys(RPG.NPC_SHEET_DATA || {});
     const artIds = Object.keys(RPG.BUILDING_ART || {});
     const natIds = Object.keys(RPG.NATURE_ART || {});
-    const total = ids.length + npcIds.length + artIds.length + natIds.length;
+    const bossIds = Object.keys(RPG.BOSS_ART || {});
+    const total = ids.length + npcIds.length + artIds.length + natIds.length + bossIds.length;
     let left = total;
     const step = (p, msg, fn) => new Promise((res, rej) => { RPG.UI.loading(p, msg); setTimeout(() => { try { fn(); res(); } catch (e) { rej(e); } }, 30); });
     const onAdd = (key) => {
-      if (!key.startsWith('char_') && !key.startsWith('npcs_') && !key.startsWith('bart_') && !key.startsWith('natsrc_')) return;
+      if (!key.startsWith('char_') && !key.startsWith('npcs_') && !key.startsWith('bart_') && !key.startsWith('natsrc_') && !key.startsWith('boss_')) return;
+      if (key.startsWith('boss_')) { const A = RPG.BOSS_ART[key.slice(5)], T = this.textures.get(key); for (let i = 0; i < A.frames; i++) T.add(i, 0, (i % A.cols) * A.w, Math.floor(i / A.cols) * A.h, A.w, A.h); }
       left--; RPG.UI.loading(0.05 + 0.25 * (1 - left / total), 'Carregando personagens...');
       if (left === 0) { this.textures.off('addtexture', onAdd); this.buildAll(step); }
     };
@@ -22,6 +24,7 @@ RPG.BootScene = class BootScene extends Phaser.Scene {
     for (const id of artIds) this.textures.addBase64('bart_' + id, RPG.BUILDING_ART[id].src);
     // arvores, arbustos, pedras... (recortados da folha de vegetacao)
     for (const id of natIds) this.textures.addBase64('natsrc_' + id, RPG.NATURE_ART[id].src);
+    for (const id of bossIds) this.textures.addBase64('boss_' + id, RPG.BOSS_ART[id].src);
     // efeitos extraidos de folhas importadas (ex.: lua crescente da Lumi)
     for (const k in (RPG.FX_DATA || {})) this.textures.addBase64(k, RPG.FX_DATA[k]);
   }

@@ -139,6 +139,26 @@ Roda no navegador do PC e do celular Android (toque e teclado).
   - o mapa usa as árvores, arbustos, pedras, tocos e cogumelos novos, sorteados para variar;
   - no outono e no inverno, as árvores mudam de cor e ganham neve automaticamente.
 
+## Novidades da versão 0.3.4: os Chefes dos Selos
+
+Cinco chefes novos, com a **mesma aparência das imagens enviadas**. `tools/import_bosses.py` recorta o fundo cinza (na Morvanna, a parede de tijolos) e gera `assets/bosses/` e `js/data/bossArt.js`. O Galhadeiro veio num GIF de 24 quadros, e todos viraram a animação de caminhada dele.
+
+**Como funciona:**
+- Cada chefe dorme num **selo** (pedra com runa colorida), marcado no mapa. Toque no selo (E) para despertá-lo; o jogo mostra o nível recomendado.
+- A luta acontece numa **arena** em volta do selo. Se você fugir para longe ou morrer, o chefe volta a dormir com a vida cheia.
+- **Avisos no chão:** vermelho pode ser defendido (F); **roxo não pode ser defendido, só esquivado (L)**.
+- **Primeira vitória:** um tesouro único, mais um Elixir, XP e moedas. A revanche dá 25% da XP e 40% das moedas.
+- Acima do nível recomendado, o chefe fica mais forte (+8% de vida e dano por nível), para continuar difícil.
+- **Missão "Os Cinco Selos"** (Desafio, com o Mestre Merlin, a partir do nível 5): derrotar os cinco. Chefes vencidos antes de aceitar a missão já contam.
+
+| Chefe | Onde | Nível | Ataques | Tesouro |
+|---|---|---|---|---|
+| **Galhadeiro**, o Devorador de Raízes | Árvore Anciã | 6 | combo de garras, raízes que prendem (deixam lento), linha de raízes que puxa você; fase 2: salto esmagador com espinheiros e cura pelas raízes (cause 5% da vida dele para interromper e atordoar) | Machado de Raiz Viva |
+| **Colosso de Ametista** | Círculo de Pedras | 8 | pisão em área (roxo), linhas de cristal em leque, punho de cristal que explode em estilhaços; fases 2 e 3: investida e **3 Pilares de Ametista** que reduzem o dano nele em 85% até serem quebrados | Couraça de Ametista |
+| **Ceifador Azul** | margem sul do Lago Espelhado | 10 | foice larga, some e reaparece pelas costas, almas teleguiadas, mãos do lago em linha (roxo); fase 2: dois ecos fantasmas atacam junto; 15% mais forte à noite | Foice Espectral |
+| **Ignarok**, o Coração de Brasa | Encosta do Minério | 12 | garras que deixam lava, sopro de fogo que segue você, chuva de meteoros (roxo), pisão com poças de lava; fase 2: anel de fogo (esquive na hora certa) e aura de calor; fase 3: tudo mais rápido | Coração de Brasa |
+| **Morvanna**, a Rainha dos Chifres | Ruínas de Elúvia (depois do Golem) | 14 | leques de sombra, golpe de cauda, pilares de trevas (roxo), teletransporte; fase 2: espiral de projéteis e esqueletos; fase 3: **Eclipse** (a arena encolhe, fora do círculo queima, e a energia escorre) | Coroa de Chifres |
+
 ## O que ainda NÃO está pronto (honestamente)
 
 - **Moradia do jogador:** ainda não existe casa própria, então o cônjuge não "muda para a sua casa": ele mantém a casa dele, com a rotina de casado. O código já tem o gancho (`RPG.PLAYER_HOME` em `js/systems/romance.js`): quando houver casa, a rotina passa a usá-la.
@@ -159,6 +179,8 @@ Roda no navegador do PC e do celular Android (toque e teclado).
   - a base de grama isométrica embaixo de cada árvore foi apagada no recorte;
   - as imagens enviadas são JPEG pequenos, então a arte fica um pouco suave quando ampliada; com PNGs originais, é só rodar os scripts de novo;
   - verifique se você tem direito de usar essas artes num jogo publicado.
+- **Animação dos chefes:** só o Galhadeiro tem quadros de verdade (o GIF de caminhada; ao atacar ele usa os quadros de braços abertos). Os outros quatro vieram como **uma imagem parada cada**, então ganharam vida com respiração, inclinação ao preparar e golpear, brilho, partículas próprias (brasas, almas, faíscas de cristal, fumaça) e tremor de tela. Com folhas de animação desenhadas, é só trocar no `import_bosses.py`.
+- **Equilíbrio dos chefes:** testado com scripts (cada chefe desperta, ataca, muda de fase, morre, dá a recompensa e volta a dormir se você fugir). Não foi testado por uma pessoa jogando de verdade. Se ficar difícil ou fácil demais, ajuste `hp`, `atk` e `rec` em `RPG.BOSSES` (`js/entities/boss.js`).
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
 
 ## APK para Android

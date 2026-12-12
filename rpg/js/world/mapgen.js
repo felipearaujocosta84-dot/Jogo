@@ -417,6 +417,9 @@ RPG.buildWorld = function () {
   loc('caverna_fundo', 204, 18, 3, 'Câmara do Eco');
   for (const [x, y] of [[190, 22], [210, 26], [196, 33], [214, 37], [200, 28], [218, 30]]) LOC['cave_spawn_' + x] = { x, y, r: 1 };
 
+  // selos dos chefes (js/entities/boss.js): tocar no selo desperta o chefe na arena em volta
+  for (const id in (RPG.BOSSES || {})) { const B = RPG.BOSSES[id], [bx, by] = B.arena; add('boss_seal', bx + 0.5, by + 0.6, { seal: id }); loc('selo_' + id, bx, by, 3, B.place, undefined); }
+
   // ligar portas aos interiores
   for (const d of doors) if (d.interior && interiors[d.interior]) interiors[d.interior].door = d;
 

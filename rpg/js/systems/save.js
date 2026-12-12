@@ -9,7 +9,7 @@ RPG.newState = function (charId) {
     pos: { x: 101 * RPG.TILE, y: 96 * RPG.TILE }, facing: 'down',
     time: 8 * 60, day: 1, weather: 'clear', weatherT: 0,
     quests: {}, flags: {}, rel: {}, relDay: {}, chests: {}, harvested: {}, discovered: {},
-    kills: {}, playtime: 0, romance: {}, climate: { wet: 0, snowLow: 0, snowHigh: 0 }, weatherLv: 1, quickSlots: ['whirl', 'spiritwave'], timer: null,
+    kills: {}, playtime: 0, romance: {}, climate: { wet: 0, snowLow: 0, snowHigh: 0 }, weatherLv: 1, quickSlots: ['whirl', 'spiritwave'], timer: null, bosses: {},
   };
 };
 

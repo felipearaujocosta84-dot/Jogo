@@ -13,7 +13,7 @@ RPG.Player = class Player extends RPG.Actor {
   refreshStats() { this._stats = RPG.Prog.stats(); }
   update(dt, time) {
     const s = RPG.state, I = RPG.Input, st = this.stats, sec = dt / 1000;
-    this.stateT += dt; if (this.iframes > 0) this.iframes -= dt; if (this.buffDef > 0) this.buffDef -= dt; if (this.invisT > 0) this.invisT -= dt;
+    this.stateT += dt; if (this.iframes > 0) this.iframes -= dt; if (this.buffDef > 0) this.buffDef -= dt; if (this.invisT > 0) this.invisT -= dt; if (this.slowT > 0) this.slowT -= dt;
     for (const k in this.cds) if (this.cds[k] > 0) this.cds[k] -= dt;
     if (this.state !== 'dead') {
       s.energy = Math.min(st.maxEnergy, s.energy + st.regen * sec * (this.state === 'defend' ? 0.3 : 1));
@@ -53,7 +53,7 @@ RPG.Player = class Player extends RPG.Actor {
     if (mx || my) {
       this.aim = Math.atan2(my, mx);
       const run = I.run && this.state !== 'defend';
-      const sp = st.spd * 1.25 * (run ? 1.6 : 1) * (this.state === 'defend' ? 0.4 : 1) * (this.scene.inWater(this.x, this.y) ? 0.6 : 1);
+      const sp = st.spd * 1.25 * (run ? 1.6 : 1) * (this.state === 'defend' ? 0.4 : 1) * (this.scene.inWater(this.x, this.y) ? 0.6 : 1) * (this.slowT > 0 ? 0.45 : 1);
       this.moving = this.move(mx * sp * sec, my * sp * sec);
       this.running = run;
       const dir = Math.abs(mx) > Math.abs(my) * 0.8 ? (mx < 0 ? 'left' : 'right') : (my < 0 ? 'up' : 'down');
@@ -221,7 +221,7 @@ RPG.Player = class Player extends RPG.Actor {
   takeHit(dmg, fx, fy, opts = {}) {
     if (this.state === 'dead' || this.iframes > 0) return false;
     const s = RPG.state, st = this.stats;
-    if (this.state === 'defend') {
+    if (this.state === 'defend' && !opts.pierce) {
       const a = Math.atan2(fy - this.y, fx - this.x);
       // parry: defesa iniciada ha pouco tempo
       if (this.defendT < 220) {

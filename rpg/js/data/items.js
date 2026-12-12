@@ -18,6 +18,12 @@ RPG.ITEMS = {
   anel_brasa: { name: 'Anel de Brasa', type: 'acc', icon: 'ring', tint: '#ff8a4a', atk: 4, price: 260, desc: 'Esquenta quando há perigo.' },
   pingente_la: { name: 'Pingente de Lã', type: 'acc', icon: 'amulet', tint: '#fff6e6', energy: 25, price: 220, desc: 'Fofinho. Aumenta a energia.' },
   coracao_floresta: { name: 'Coração da Floresta', type: 'acc', icon: 'gem', tint: '#7dff9c', hp: 40, energy: 20, price: 1000, rare: true, desc: 'Pulsa como se estivesse vivo.' },
+  // Tesouros dos chefes (primeira vitoria)
+  machado_raiz: { name: 'Machado de Raiz Viva', type: 'weapon', icon: 'axe', tint: '#b0443a', atk: 17, hp: 25, spd: -4, price: 1200, rare: true, desc: 'Arrancado do Galhadeiro. A madeira ainda pulsa.' },
+  armadura_ametista: { name: 'Couraça de Ametista', type: 'armor', icon: 'armor', tint: '#a35cff', def: 17, hp: 45, spd: -3, price: 1500, rare: true, desc: 'Lascas do Colosso, frias e quase inquebráveis.' },
+  foice_espectral: { name: 'Foice Espectral', type: 'weapon', icon: 'axe', tint: '#5ab4ff', atk: 22, crit: 10, price: 1800, rare: true, desc: 'A lâmina do Ceifador Azul. Corta como gelo.' },
+  coracao_brasa: { name: 'Coração de Brasa', type: 'acc', icon: 'gem', tint: '#ff6a1a', atk: 9, hp: 35, price: 2000, rare: true, desc: 'O núcleo de Ignarok. Nunca esfria.' },
+  coroa_chifres: { name: 'Coroa de Chifres', type: 'acc', icon: 'ring', tint: '#b44cff', atk: 12, crit: 12, energy: 30, price: 2600, rare: true, desc: 'O selo de Morvanna. Sussurra à noite.' },
   // Consumiveis
   pocao_vida: { name: 'Poção de Vida', type: 'potion', icon: 'potion', tint: '#ff4d6d', heal: 50, price: 25, desc: 'Recupera 50 de vida.' },
   pocao_energia: { name: 'Poção de Energia', type: 'potion', icon: 'potion', tint: '#4db8ff', energy: 60, price: 25, desc: 'Recupera 60 de energia.' },

@@ -302,6 +302,22 @@ RPG.QUESTS = {
       { desc: 'Chegue à Árvore Anciã antes do tempo acabar!', obj: [{ type: 'race', loc: 'arvore_anciã' }] },
     ],
     rewards: { xp: 130, gold: 120, items: [['pocao_energia', 3]] } },
+
+  x03: { cat: 'special', title: 'Os Cinco Selos', giver: 'merlin', req: { level: 5 },
+    summary: 'Cinco selos antigos prendem criaturas terríveis pelo vale. Merlin quer saber se alguém consegue vencê-las.',
+    offer: [
+      'Meus cristais de vidência mostram cinco selos rachando pelo vale. Cada um prende uma criatura antiga.',
+      'O Galhadeiro, perto da Árvore Anciã. O Colosso de Ametista, no Círculo de Pedras. O Ceifador Azul, na margem sul do Lago Espelhado. Ignarok, na Encosta do Minério. E Morvanna, nas Ruínas de Elúvia, que só desperta depois que o Golem cair.',
+      'Toque num selo e a criatura desperta. São fortíssimas: círculos ROXOS não podem ser bloqueados, só esquivados. Se fugir da arena, ela volta a dormir.',
+    ],
+    steps: [
+      { desc: 'Derrote os cinco chefes dos selos.', obj: [
+        { type: 'boss', boss: 'galhadeiro', loc: 'selo_galhadeiro' }, { type: 'boss', boss: 'colosso', loc: 'selo_colosso' },
+        { type: 'boss', boss: 'ceifador', loc: 'selo_ceifador' }, { type: 'boss', boss: 'ignarok', loc: 'selo_ignarok' },
+        { type: 'boss', boss: 'morvanna', loc: 'selo_morvanna' }] },
+      { desc: 'Conte a Merlin que os selos estão em paz.', obj: [{ type: 'talk', npc: 'merlin', dialog: ['Cinco selos... e você ainda está de pé. Vou escrever seu nome nos livros do reino. Tome, você mereceu cada um destes.'] }] },
+    ],
+    rewards: { xp: 2500, gold: 1500, items: [['elixir', 3], ['fragmento_estelar', 2]] } },
 };
 
 // Grupos de inimigos que as missoes fazem aparecer (posicoes em tiles)

@@ -5,6 +5,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     RPG.scene = this;
     const w = RPG.world, T = RPG.TILE, s = RPG.state;
     this.cameras.main.setBackgroundColor('#0c0a12');
+    RPG.Bosses.makeTextures(this);
     this.ground = new RPG.Terrain.GroundRenderer(this, w);
     this.fx = new RPG.FX(this);
     this.objs = []; this.chunks = new Map(); this.big = []; this.swayers = []; this.animated = []; this.interactables = [];
@@ -63,6 +64,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       case 'crop': return RPG.state.harvested[o.id] === RPG.state.day ? 'crop_cut' : 'crop_' + (h % 2);
       case 'ore_rock': return RPG.state.harvested[o.id] === RPG.state.day ? 'ore_rock_empty' : 'ore_rock';
       case 'chest': return RPG.state.chests[o.chest] ? 'chest_open' : 'chest';
+      case 'boss_seal': return 'seal_' + o.seal;
       default: return o.type;
     }
   }
@@ -86,7 +88,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       else { const k = Math.floor(o.x * T / CH) + ',' + Math.floor(o.y * T / CH); if (!this.chunks.has(k)) this.chunks.set(k, []); this.chunks.get(k).push(rec); }
       if (['fountain', 'campfire', 'waterfall'].includes(o.type)) this.animated.push(rec);
       if (o.type === 'windmill') { rec.blades = this.add.image(o.x * T, o.y * T - 175, 'windmill_blades').setDepth(o.y * T + 1); rec.extra = [rec.blades]; this.animated.push(rec); }
-      if (o.chest || o.harvest || o.gather || o.mine || o.inspect || o.text || o.pickup) this.interactables.push(rec);
+      if (o.chest || o.harvest || o.gather || o.mine || o.inspect || o.text || o.pickup || o.seal) this.interactables.push(rec);
       if (o.type === 'moonherb' || o.type === 'crystal_dark' || o.type === 'letter_spot' || o.gather || o.harvest || o.mine) this.refreshObj(rec);
     });
   }
@@ -408,6 +410,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       else if (o.inspect) label = 'Examinar pedra rúnica';
       else if (o.text) label = 'Ler placa';
       else if (o.pickup) label = 'Pegar carta';
+      else if (o.seal) label = RPG.Bosses.sealLabel(o.seal);
       if (label) consider('obj', x, y, r, label, 62);
     }
     if (this.area === 'world') for (const d of RPG.world.doors) consider('door', d.x * 48 + 24, d.y * 48 + 40, d, d.interior ? `Entrar: ${d.label}` : (d.label || 'Porta'), 50);
@@ -422,6 +425,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     if (it.kind === 'door') return this.useDoor(it.ref);
     if (it.kind === 'exit') return this.exitInterior(it.ref);
     const r = it.ref, o = r.def, s = RPG.state;
+    if (o.seal) return RPG.Bosses.offer(o.seal);
     p.state = 'interact'; p.stateT = 0; p.playAnim('interact', true);
     if (o.chest) {
       if (o.requires && !s.flags[o.requires]) { RPG.UI.say('Um selo de musgo mantém o baú fechado. Algo poderoso o protege...'); return; }
@@ -468,7 +472,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     if (e.dead) return 0;
     const crit = Math.random() < (o.crit || 0);
     let d = Math.max(1, Math.round(dmg * (crit ? 1.8 : 1) * (100 / (100 + e.def.def * 6)) * RPG.util.rand(0.9, 1.1)));
-    e.hp -= d; e.flashT = 90; e.tintWarn = false;
+    if (e.B) { const m = e.dmgTaken(); if (m <= 0) { this.fx.number(e.x, e.y - e.spr.displayHeight - 4, 'imune', '#c9b8ff'); return 0; } d = Math.max(1, Math.round(d * m)); }
+    e.hp -= d; e.flashT = 90; e.tintWarn = false; if (e.B) e.onDamaged(d);
     if (o.knock && o.from) { const a = Math.atan2(e.y - o.from.y, e.x - o.from.x); const k = o.knock * (e.boss ? 0.15 : 1) * (e.def.ai === 'dummy' ? 0 : 1); e.vx = Math.cos(a) * k; e.vy = Math.sin(a) * k; }
     if (o.stun) e.stun(o.stun);
     else if (e.state === 'windup' && !e.boss && Math.random() < 0.5) { e.state = 'recover'; e.stateT = 0; } // interrompe ataques
@@ -492,6 +497,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     for (const [it, ch] of D.drops) if (Math.random() < ch) RPG.Inv.add(it, 1);
     RPG.Quests.onKill(e.type);
     if (e.spawner) { e.spawner.dead++; e.spawner.alive = e.spawner.alive.filter((x) => x !== e); e.spawner.t = 0; }
+    if (e.def.bossArt) RPG.Bosses.onKill(e);
     if (e.boss) { this.bossActive = false; RPG.events.emit('boss', null); this.shake(400, 0.015); this.hitstop(250); RPG.events.emit('banner', `${D.name} derrotado!`, 'Vitória'); if (e.type === 'golem') RPG.state.flags.golem_derrotado = 1; }
   }
   spawnEnemy(type, x, y, opts = {}) {
@@ -536,6 +542,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
   }
   onPlayerDeath() {
     const duel = this.enemies.find((e) => e.duel && !e.dead);
+    for (const e of this.enemies) if (e.def.bossArt && !e.dead) e.bossReset(true);
     RPG.UI.deathScreen(() => {
       const s = RPG.state, st = RPG.Prog.stats();
       if (duel) { this.endDuel(duel, false); s.hp = st.maxHp; s.energy = st.maxEnergy; this.player.state = 'normal'; this.player.playAnim('idle'); RPG.events.emit('toast', 'Você perdeu o duelo. Tente de novo ao entardecer.', 'warn'); const q = RPG.Quests.st(duel.duelQ[0]); return; }
