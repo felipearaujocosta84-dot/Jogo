@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new Bridge(), "AndroidApp"); // botao "Sair" do menu principal
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         setContentView(web);
@@ -64,6 +66,12 @@ public class MainActivity extends Activity {
         web.evaluateJavascript(
             "(function(){if(window.RPG&&RPG.UI&&RPG.Input&&!RPG.UI.handleKey('menu'))RPG.Input.press('menu');})()",
             (ValueCallback<String>) null);
+    }
+
+    // ponte minima para o jogo: so fechar o app
+    public class Bridge {
+        @JavascriptInterface
+        public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
     }
 
     @Override

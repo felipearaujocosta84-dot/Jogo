@@ -3,7 +3,7 @@ RPG.UI = (() => {
   const $ = (id) => document.getElementById(id);
   const U = RPG.util;
   let menuOpen = null, dialogOpen = false, shopOpen = false, deathOpen = false, typing = null, onAdvance = null;
-  let hudT = 0, mmT = 0, mmBase = null, bigBase = null, bossEnemy = null, selChar = 'hero', paradeTimer = null;
+  let titleKeys = null, hudT = 0, mmT = 0, mmBase = null, bigBase = null, bossEnemy = null, selChar = 'hero', paradeTimer = null;
   const portrait = (id) => {
     if (id === 'player') id = RPG.state.charId;
     if (RPG.PORTRAIT_DATA[id]) return RPG.PORTRAIT_DATA[id];
@@ -44,37 +44,66 @@ RPG.UI = (() => {
   function showTitle() {
     $('loading').classList.add('hidden'); $('title').classList.remove('hidden');
     RPG.TitleBG.start($('titlebg'));
-    // personagens do jogo em fila, parados (idle) com um leve desencontro; tocar num deles faz um golpe
+    // um unico heroi parado de costas no alto da colina nevada, olhando o vale (o ultimo personagem salvo)
+    const latest = RPG.Save.latest(), m = latest && RPG.Save.meta(latest);
     const par = $('parade'); par.innerHTML = '';
-    const low = window.innerHeight < 560, sc = low ? Math.max(0.3, Math.min(0.42, window.innerHeight / 1150)) : Math.min(0.56, window.innerHeight / 1500);
-    par.style.setProperty('--pw', Math.round(RPG.SPRITE_LAYOUT.cellW * sc) + 'px');
-    const order = ['rosa', 'sasifu', 'elf', 'hero', 'lumi', 'samurai', 'sheep', 'zombie', 'rosaboy'].filter((id) => RPG.CHARACTERS[id]).concat(RPG.CHAR_ORDER.filter((id) => !['rosa', 'sasifu', 'elf', 'hero', 'lumi', 'samurai', 'sheep', 'zombie', 'rosaboy'].includes(id)));
-    const els = order.map((id, k) => {
-      const wrap = document.createElement('div'); wrap.className = 'pc'; wrap.style.animationDelay = (0.35 + Math.abs(k - (order.length - 1) / 2) * 0.09) + 's'; wrap.title = RPG.CHARACTERS[id].name;
-      const d = document.createElement('canvas'); wrap.appendChild(d); par.appendChild(wrap);
-      const e = { d, id, k, act: null, f: (k * 3) % 7 };
-      wrap.onclick = () => { if (e.act) return; const seq = [].concat(animSeq(id, 'attack1', 's'), animSeq(id, 'attack2', 's')); e.act = seq; e.f = 0; RPG.Audio.init(); RPG.Audio.sfx('swing'); };
-      return e;
-    });
+    const hid = m && RPG.CHARACTERS[m.char] ? m.char : 'hero';
+    const sc = Math.max(0.4, Math.min(1.3, window.innerHeight / 700));
+    const d = document.createElement('canvas'); par.appendChild(d); par.title = RPG.CHARACTERS[hid].name;
+    const e = { act: null, f: 0 };
+    par.onclick = () => { if (e.act) return; e.act = [].concat(animSeq(hid, 'attack1', 'b'), animSeq(hid, 'attack2', 'b')); e.f = 0; RPG.Audio.init(); RPG.Audio.sfx('swing'); };
     const tick = () => {
-      for (const e of els) {
-        e.f++;
-        if (e.act) { if (e.f >= e.act.length) { e.act = null; e.f = 0; } else { spriteCss(e.d, e.id, e.act[e.f], sc); continue; } }
-        const seq = animSeq(e.id, 'idle', 'f'); spriteCss(e.d, e.id, seq[Math.floor(e.f / 2) % seq.length], sc);
-      }
+      e.f++;
+      if (e.act) { if (e.f >= e.act.length) { e.act = null; e.f = 0; } else { spriteCss(d, hid, e.act[e.f], sc); return; } }
+      const seq = animSeq(hid, 'idle', 'b'); spriteCss(d, hid, seq[Math.floor(e.f / 3) % seq.length], sc);
     };
     tick(); clearInterval(paradeTimer); paradeTimer = setInterval(tick, 90);
-    // botoes (entram em sequencia)
-    const latest = RPG.Save.latest(), m = latest && RPG.Save.meta(latest);
+    // menu em texto, com seta na opcao escolhida (mouse, toque ou teclado)
+    const items = [...$('titlemenu').querySelectorAll('.mi')];
+    const isApp = !!window.AndroidApp;
+    $('btn-exit').style.display = isApp ? '' : 'none';
     $('btn-continue').disabled = !latest;
-    $('cont-info').textContent = m ? `${RPG.CHARACTERS[m.char] ? RPG.CHARACTERS[m.char].name : ''} • Nv ${m.level} • Dia ${m.day}` : 'Nenhum jogo salvo';
-    $('titlemenu').querySelectorAll('.mbtn').forEach((b, i) => { b.style.animationDelay = (0.55 + i * 0.1) + 's'; if (!b.querySelector('.shine')) b.insertAdjacentHTML('afterbegin', '<span class="shine"></span>'); });
-    $('btn-continue').onclick = (ev) => pressFx($('btn-continue'), ev, () => { const st = RPG.Save.load(latest); if (st) startGame(st); });
-    $('btn-new').onclick = (ev) => pressFx($('btn-new'), ev, showSelect);
-    $('btn-load').onclick = (ev) => pressFx($('btn-load'), ev, openLoadList);
-    $('btn-settings').onclick = (ev) => pressFx($('btn-settings'), ev, openSettings);
+    $('cont-info').textContent = m ? `${RPG.CHARACTERS[m.char] ? RPG.CHARACTERS[m.char].name : ''} • Nv ${m.level} • Dia ${m.day}` : '';
+    const vis = () => items.filter((b) => b.style.display !== 'none' && !b.disabled);
+    const select = (b) => { items.forEach((x) => x.classList.toggle('sel', x === b)); };
+    items.forEach((b, i) => {
+      b.style.animationDelay = (0.45 + i * 0.08) + 's';
+      b.onpointerenter = () => { if (!b.disabled) { select(b); } };
+    });
+    select(vis()[0]);
+    const go = (b, fn) => (ev) => { select(b); RPG.Audio.init(); RPG.Audio.sfx('click'); b.classList.add('press'); setTimeout(() => { b.classList.remove('press'); fn(); }, 160); };
+    $('btn-continue').onclick = go($('btn-continue'), () => { const st = RPG.Save.load(latest); if (st) startGame(st); });
+    $('btn-new').onclick = go($('btn-new'), showSelect);
+    $('btn-load').onclick = go($('btn-load'), openLoadList);
+    $('btn-settings').onclick = go($('btn-settings'), openSettings);
+    $('btn-about').onclick = go($('btn-about'), openAbout);
+    $('btn-exit').onclick = go($('btn-exit'), () => { try { window.AndroidApp.exit(); } catch (err) { /* navegador: nada */ } });
     $('btn-fs').onclick = toggleFs;
+    // teclado no titulo: setas/W/S escolhem, Enter/Espaco confirma
+    if (!titleKeys) {
+      titleKeys = (ev) => {
+        if ($('title').classList.contains('hidden') || !$('settings').classList.contains('hidden') || !$('loadlist').classList.contains('hidden') || !$('about').classList.contains('hidden')) return;
+        const v = vis(), cur = v.findIndex((b) => b.classList.contains('sel'));
+        if (['ArrowDown', 's', 'S'].includes(ev.key)) { select(v[(cur + 1) % v.length]); ev.preventDefault(); }
+        else if (['ArrowUp', 'w', 'W'].includes(ev.key)) { select(v[(cur - 1 + v.length) % v.length]); ev.preventDefault(); }
+        else if (ev.key === 'Enter' || ev.key === ' ') { const b = v[cur]; if (b) { b.click(); ev.preventDefault(); } }
+      };
+      document.addEventListener('keydown', titleKeys);
+    }
     document.addEventListener('pointerdown', () => { RPG.Audio.init(); if (!RPG.scene) RPG.Audio.music('title'); }, { once: true });
+  }
+  // tela "Sobre": o que e o jogo e os creditos
+  function openAbout() {
+    const box = $('about'); box.classList.remove('hidden');
+    box.innerHTML = `<div class="win" style="height:auto;max-height:90%"><div class="head"><span class="tab on">Sobre</span><button class="x">✕</button></div><div class="body about">
+      <h3>Crônicas de Aurora — A Sombra Sobre o Vale</h3>
+      <p>RPG de ação 2D de fantasia medieval. Explore o Vale de Aurora, conheça os moradores, faça amizades e romances, enfrente monstros e descubra o que está por trás da sombra que caiu sobre o vale.</p>
+      <p><b>Versão:</b> 0.3 — Capítulo 1 • romance e casamento, estações do ano, chuva, tempestade e neve.</p>
+      <p><b>Feito com:</b> Phaser 3 (licença MIT) • fonte Cinzel (licença OFL) • músicas e efeitos sonoros sintetizados no próprio jogo.</p>
+      <p style="opacity:.7;font-size:12px">Os saves ficam neste aparelho. Use o menu Sistema dentro do jogo para salvar em espaços manuais.</p>
+    </div></div>`;
+    const close = () => { box.classList.add('hidden'); RPG.Audio.sfx('close'); };
+    box.querySelector('.x').onclick = close; box.onclick = (ev) => { if (ev.target === box) close(); };
   }
   // configuracoes a partir do titulo: graficos, audio, controles e jogo (mesmas opcoes do menu do jogo)
   function openSettings() {
@@ -177,7 +206,7 @@ RPG.UI = (() => {
     $('clock').textContent = `${RPG.Calendar.ICON[C.season]} ${C.name} ${C.dos} • ${U.fmtTime(s.time)} ${scene.ambient.isNight() && wIcon === '☀' ? '☾' : wIcon}`;
     $('clock').title = `Dia ${s.day} • Ano ${C.year} • ${RPG.Weather.label()}`;
     if ((s.statPoints || s.skillPoints) && !$('hpoints')) { const b = document.createElement('div'); b.id = 'hpoints'; b.className = 'gold'; $('hbars').appendChild(b); }
-    if ($('hpoints')) $('hpoints').textContent = s.statPoints || s.skillPoints ? `✦ Pontos para distribuir (menu)` : '';
+    if ($('hpoints')) { const on = !!(s.statPoints || s.skillPoints); $('hpoints').textContent = on ? `✦ Pontos para distribuir (menu)` : ''; $('hud').classList.toggle('pts', on); }
     // rastreador de missao
     const tq = s.tracked && RPG.Quests.isActive(s.tracked) ? s.tracked : defaultTracked();
     const romT = RPG.Romance ? RPG.Romance.trackerText() : '';

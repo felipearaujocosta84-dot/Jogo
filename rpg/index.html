@@ -24,25 +24,28 @@
 <!-- titulo -->
 <div id="title" class="screen hidden">
   <canvas id="titlebg"></canvas>
-  <div class="t-wrap">
-    <div class="logo2 t-in">
-      <span class="pre">Crônicas de Aurora</span>
-      <h1>A Sombra Sobre o Vale</h1>
-      <span class="orn"><i></i><b>✦</b><i></i></span>
+  <div class="parade" id="parade"></div>
+  <div class="t-panel">
+    <div class="logo3 t-in">
+      <span class="l1">Crônicas</span>
+      <span class="l2">de Aurora</span>
+      <span class="l3">A Sombra Sobre o Vale</span>
     </div>
-    <div class="parade" id="parade"></div>
-    <div class="menu2" id="titlemenu">
-      <button class="mbtn primary" id="btn-continue"><span class="ic">▶</span><span class="lb">Continuar<small id="cont-info"></small></span></button>
-      <button class="mbtn" id="btn-new"><span class="ic">✦</span><span class="lb">Novo Jogo<small>Iniciar uma nova aventura</small></span></button>
-      <button class="mbtn" id="btn-load"><span class="ic">❖</span><span class="lb">Carregar Jogo<small>Escolher um jogo salvo</small></span></button>
-      <button class="mbtn" id="btn-settings"><span class="ic">⚙</span><span class="lb">Configurações<small>Gráficos, áudio e controles</small></span></button>
-    </div>
+    <nav class="menu3" id="titlemenu">
+      <button class="mi" id="btn-continue"><span class="lb">Continuar</span><small id="cont-info"></small></button>
+      <button class="mi" id="btn-new"><span class="lb">Novo Jogo</span></button>
+      <button class="mi" id="btn-load"><span class="lb">Carregar</span></button>
+      <button class="mi" id="btn-settings"><span class="lb">Configurações</span></button>
+      <button class="mi" id="btn-about"><span class="lb">Sobre</span></button>
+      <button class="mi" id="btn-exit"><span class="lb">Sair</span></button>
+    </nav>
+    <div class="credit">v0.3 — Capítulo 1</div>
   </div>
   <button class="iconbtn" id="btn-fs" title="Tela cheia" aria-label="Tela cheia">⛶</button>
-  <div class="ver">v0.2 — Capítulo 1</div>
 </div>
 <div id="settings" class="overlay hidden"></div>
 <div id="loadlist" class="overlay hidden"></div>
+<div id="about" class="overlay hidden"></div>
 
 <!-- selecao -->
 <div id="select" class="screen hidden">
