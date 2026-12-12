@@ -140,7 +140,33 @@ RPG.Textures = (() => {
       for (let k = (i % 2) * 8; k < w; k += 16) { g.fillStyle = U.shade(col, curved ? 0.12 : -0.1); g.fillRect(x + k, yy + 1, 2, 8); }
     }
   }
+  // casa com o desenho recortado da imagem de referencia (js/data/buildingArt.js): ampliada nitida
+  // (primeiro 3x sem suavizar, depois reduzida suave ao tamanho certo) e com a porta do desenho
+  // exatamente sobre a porta de verdade (RPG.houseLayout)
+  function artHouse(key) {
+    const L = RPG.houseLayout && RPG.houseLayout(key);
+    if (!L || !scene.textures.exists('bart_' + L.art)) return false;
+    const A = L.A, src = scene.textures.get('bart_' + L.art).getSourceImage(), T = 48;
+    const aw = A.w * L.s, ah = A.h * L.s, doorX = A.door * L.s;
+    const half = Math.ceil(Math.max(doorX - L.dT * T, aw - doorX + L.dT * T)) + 6;
+    const W = half * 2, H = Math.ceil(ah) + 10;
+    // passo 1: 3x sem suavizar (bordas de pixel nitidas)
+    const big = canvas(A.w * 3, A.h * 3), bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(src, 0, 0, A.w * 3, A.h * 3);
+    if (L.roof === 'slate') { // telhado cinza-ardosia (quartel): tira o azul do telhado
+      const im = bg.getImageData(0, 0, big.width, big.height), d = im.data;
+      for (let i = 0; i < d.length; i += 4) { const r = d[i], g2 = d[i + 1], b = d[i + 2]; if (b > r + 18 && b > g2 + 6) { const l = (r + g2 + b) / 3; d[i] = l * 0.98; d[i + 1] = l * 0.98; d[i + 2] = l * 1.06; } }
+      bg.putImageData(im, 0, 0);
+    }
+    reg(key, W, H, (g) => {
+      const x0 = half + L.dT * T - doorX, base = H - 4;
+      shadow(g, half + (x0 + aw / 2 - half) + 6, base - 3, aw * 0.5, 12, 0.32);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(big, x0, base - ah, aw, ah);
+    });
+    return true;
+  }
   function house(key, wTiles, hTiles, roof, wall, opts = {}) {
+    if (artHouse(key)) return;
     const T = 48, W = wTiles * T + 16, wallH = hTiles * T * 0.62 + 18, roofH = hTiles * T * 0.75 + 26;
     const H = wallH + roofH + 12;
     reg(key, W, H, (g) => {
@@ -228,6 +254,8 @@ RPG.Textures = (() => {
     house('smithy', 6, 4, '#5a5a66', '#a8a29a', { stone: true, chimney: true, sign: '⚒', anvil: true });
     house('stable', 5, 3, '#8a5a33', '#b08a5a', { logs: true, door: false, gable: true });
     house('barracks', 5, 3, '#4a5a7a', '#b0aaa0', { stone: true, sign: '⚔' });
+    house('house_big', 4, 3, '#d6a64a', '#c9a97a', { thatch: true, logs: true, flowers: true, gable: true });
+    house('house_ruin', 4, 3, '#b8955a', '#a89070', { thatch: true, logs: true, gable: true });
     // castelo
     reg('castle', 15 * 48 + 40, 9 * 48 + 140, (g, W, H) => {
       const base = H - 6, x0 = 20, x1 = W - 20;

@@ -141,9 +141,13 @@ RPG.SeasonArt = (() => {
           // neve nas superficies viradas para cima (pixel acima transparente)
           let up = 0; for (let k2 = 1; k2 <= 5; k2++) if (A(x, y - k2) < 30) { up = 6 - k2; break; }
           const roofBlue = building && b > r + 25 && b > gg + 10 && y < H * 0.85; // telhados azuis do castelo
+          // casas desenhadas: telhado de palha (laranja) ou de ardosia ganha neve com falhas
+          const art = building && RPG.HOUSE_STYLE && RPG.HOUSE_STYLE[key];
+          const roofArt = art && y < H * 0.78 && ((r > gg + 22 && gg > b + 12 && r > 140) || (b > r + 14 && b > gg + 4) || (Math.abs(r - gg) < 14 && Math.abs(gg - b) < 16 && r > 120 && art.roof));
           let snow = up ? up / 5 : 0;
           if (leaf && U.noise2(x / 6, y / 4, seed + 9) > 0.6) snow = Math.max(snow, 0.75);
           if (roofBlue) snow = Math.max(snow, 0.8 + U.hash2(x, y, 4) * 0.15);
+          if (roofArt) { const k = U.clamp((U.noise2(x / 16, y / 11, seed + 3) - 0.22) * 3.2, 0, 1); snow = Math.max(snow, 0.88 * k); }
           if (snow) { const sh = 0.86 + U.hash2(x, y, seed + 1) * 0.14; r = U.lerp(r, 236 * sh, snow); gg = U.lerp(gg, 244 * sh, snow); b = U.lerp(b, 252 * sh, snow); }
         }
       }

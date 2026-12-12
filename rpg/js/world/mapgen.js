@@ -187,8 +187,10 @@ RPG.buildWorld = function () {
     blockRect(x0, y0, w, h);
     const o = add(type, cx, by, { w, h, label });
     if (door) {
-      unblockRect(Math.floor(cx), by - 1, 1, 1);
-      doors.push({ id: interior || type + '_' + cx, x: Math.floor(cx), y: by - 1, interior, label });
+      // a porta fica onde o desenho da casa tem a porta (pode ficar 1-2 tiles fora do centro)
+      const L = RPG.houseLayout && RPG.houseLayout(type), dx = Math.floor(cx) + (L ? Math.max(-Math.floor(w / 2), Math.min(Math.ceil(w / 2) - 1, L.dT)) : 0);
+      unblockRect(dx, by - 1, 1, 1);
+      doors.push({ id: interior || type + '_' + cx, x: dx, y: by - 1, interior, label });
     }
     B.push(o); return o;
   };
@@ -226,10 +228,10 @@ RPG.buildWorld = function () {
   add('sign', 89.5, 50, { text: 'Oeste: Ponte Velha e Ruínas de Elúvia. Norte: Árvore Anciã e Caverna Eco.' });
 
   // Vila Trigal
-  building('house_village', 97.5, 91, 4, 3, true, 'house_bento', 'Casa do Ancião Barnabé');
+  building('house_big', 97.5, 91, 4, 3, true, 'house_bento', 'Casa do Ancião Barnabé');
   building('house_village', 108.5, 90, 4, 3, true, null, 'Casa trancada');
   building('house_village', 97.5, 100, 4, 3, true, null, 'Casa trancada');
-  building('house_village', 109.5, 101, 4, 3, true, null, 'Casa trancada');
+  building('house_ruin', 109.5, 101, 4, 3, true, null, 'Casa abandonada');
   add('windmill', 90, 84); blockRect(88, 81, 4, 3);
   add('well', 103, 95); blockRect(102, 94, 2, 1);
   add('stall_yellow', 106.5, 96); blockRect(105, 95, 3, 1);

@@ -99,7 +99,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     const T = RPG.TILE;
     for (const rec of this.objs) {
       const o = rec.def;
-      if (/^house|tavern|smithy|barracks/.test(o.type)) { this.ambient.addLight(o.x * T - (o.w || 4) * 12, o.y * T - 60, 110, 0xffc870, 0.2); this.ambient.addLight(o.x * T + (o.w || 4) * 12, o.y * T - 60, 110, 0xffc870, 0.2); }
+      if (/^house|tavern|smithy|barracks/.test(o.type) && o.type !== 'house_ruin') { this.ambient.addLight(o.x * T - (o.w || 4) * 12, o.y * T - 60, 110, 0xffc870, 0.2); this.ambient.addLight(o.x * T + (o.w || 4) * 12, o.y * T - 60, 110, 0xffc870, 0.2); }
       if (o.type === 'castle') for (const dx of [-300, 0, 300]) this.ambient.addLight(o.x * T + dx, o.y * T - 200, 200, 0xffd890, 0.2);
     }
   }

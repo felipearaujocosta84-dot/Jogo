@@ -4,17 +4,21 @@ RPG.BootScene = class BootScene extends Phaser.Scene {
   create() {
     const ids = RPG.CHAR_ORDER.slice();
     const npcIds = Object.keys(RPG.NPC_SHEET_DATA || {});
-    let left = ids.length + npcIds.length;
+    const artIds = Object.keys(RPG.BUILDING_ART || {});
+    const total = ids.length + npcIds.length + artIds.length;
+    let left = total;
     const step = (p, msg, fn) => new Promise((res, rej) => { RPG.UI.loading(p, msg); setTimeout(() => { try { fn(); res(); } catch (e) { rej(e); } }, 30); });
     const onAdd = (key) => {
-      if (!key.startsWith('char_') && !key.startsWith('npcs_')) return;
-      left--; RPG.UI.loading(0.05 + 0.25 * (1 - left / (ids.length + npcIds.length)), 'Carregando personagens...');
+      if (!key.startsWith('char_') && !key.startsWith('npcs_') && !key.startsWith('bart_')) return;
+      left--; RPG.UI.loading(0.05 + 0.25 * (1 - left / total), 'Carregando personagens...');
       if (left === 0) { this.textures.off('addtexture', onAdd); this.buildAll(step); }
     };
     this.textures.on('addtexture', onAdd);
     for (const id of ids) this.textures.addBase64('char_' + id, RPG.SPRITE_DATA[id]);
     // folhas de sprite dos 30 NPCs (96x128 por quadro)
     for (const id of npcIds) this.textures.addBase64('npcs_' + id, RPG.NPC_SHEET_DATA[id]);
+    // arte das casas (recortada da imagem de referencia)
+    for (const id of artIds) this.textures.addBase64('bart_' + id, RPG.BUILDING_ART[id].src);
     // efeitos extraidos de folhas importadas (ex.: lua crescente da Lumi)
     for (const k in (RPG.FX_DATA || {})) this.textures.addBase64(k, RPG.FX_DATA[k]);
   }
