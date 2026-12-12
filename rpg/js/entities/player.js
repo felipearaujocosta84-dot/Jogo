@@ -141,7 +141,7 @@ RPG.Player = class Player extends RPG.Actor {
     if ((this.cds.special || 0) > 0) return;
     s.energy -= st.specialCost; this.cds.special = 900;
     this.autoAim();
-    this.state = 'special'; this.stateT = 0; this.specialFired = false; this.specialTicks = 0;
+    this.state = 'special'; this.stateT = 0; this.specialFired = false; this.specialTicks = 0; this.boomAt = null;
     this.playAnim('special', true); RPG.Audio.sfx('special');
     this.scene.fx.aura(this, this.ch.fx);
     if (this.ch.special.id === 'iaido') this.iframes = 500;
@@ -193,6 +193,25 @@ RPG.Player = class Player extends RPG.Actor {
       if (t > 620) this.toNormal();
       return;
     }
+    if (id === 'explosion') {
+      // Brasa: concentra (~0,9s) com o alvo marcado no chao, detona e fica exausta
+      const R = plus ? 190 : 150;
+      if (!this.boomAt) {
+        this.boomAt = [this.x + ax * 180, this.y + ay * 180];
+        const g = sc.add.graphics().setDepth(this.boomAt[1] - 1500), o = { p: 0 }, [bx, by] = this.boomAt;
+        sc.tweens.add({ targets: o, p: 1, duration: 900, onUpdate: () => { g.clear(); g.fillStyle(0xff7a2a, 0.12 + o.p * 0.22).fillEllipse(bx, by, R * 2 * o.p, R * 1.4 * o.p); g.lineStyle(3, 0xffb040, 0.6 + o.p * 0.4).strokeEllipse(bx, by, R * 2, R * 1.4); }, onComplete: () => g.destroy() });
+      }
+      if (t < 900 && t > this.specialTicks * 180) { this.specialTicks++; sc.fx.ring(this.x, this.y - 30, 30 + this.specialTicks * 6, 0xff7a3a); }
+      if (!this.specialFired && t >= 900) {
+        this.specialFired = true; const [bx, by] = this.boomAt;
+        sc.fx.explosion(bx, by, R); sc.fx.ring(bx, by, R * 1.15, 0xff6a20);
+        sc.hitEnemies({ x: bx, y: by - 20, angle: 0, range: R, arc: Math.PI, dmg: D * 5, knock: 380, crit: st.crit });
+        sc.shake(420, 0.018); sc.hitstop(80); RPG.Audio.sfx('slam'); RPG.Audio.sfx('thunder');
+        if (!plus) { this.slowT = 2500; RPG.events.emit('toast', 'Brasa está exausta...', 'warn'); }
+      }
+      if (t > 1250) { this.boomAt = null; this.toNormal(); }
+      return;
+    }
     // especiais de disparo unico
     if (!this.specialFired && t > 160) {
       this.specialFired = true;
@@ -200,6 +219,20 @@ RPG.Player = class Player extends RPG.Actor {
       if (id === 'heartmoon') { sc.fx.ring(this.x, this.y - 20, 120, 0xff9ad5); sc.fx.burst(this.x, this.y - 30, 'heart', 12); sc.hitEnemies({ x: this.x, y: this.y - 20, angle: 0, range: 120, arc: Math.PI, dmg: D * 2.0, knock: 200, crit: st.crit }); RPG.state.hp = Math.min(st.maxHp, RPG.state.hp + st.maxHp * (plus ? 0.2 : 0.1)); RPG.Audio.sfx('heal'); }
       if (id === 'hunger') { for (let i = -2; i <= 2; i++) sc.fx.projectile({ owner: 'player', tex: 'flame', x: this.x, y: this.y - 24, angle: this.aim + i * 0.22, speed: 380, life: 380, dmg: D * 0.6, tint: 0xffffff, scale: 1.3, drain: plus ? 0.6 : 0.3, pierce: true }); sc.fx.slash(this.x + ax * 20, this.y - 26, this.aim, 1.4, 0xff8a2a); }
       if (id === 'lullaby') { sc.fx.ring(this.x, this.y - 20, 160, 0xffffff); sc.fx.burst(this.x, this.y - 40, 'note', 10); sc.hitEnemies({ x: this.x, y: this.y - 20, angle: 0, range: 160, arc: Math.PI, dmg: D * 0.5, knock: 0, stun: plus ? 6000 : 3000, crit: 0 }); RPG.state.hp = Math.min(st.maxHp, RPG.state.hp + st.maxHp * 0.15); RPG.Audio.sfx('sleep'); }
+      if (id === 'tidecall') {
+        const R = plus ? 175 : 140;
+        sc.fx.ring(this.x, this.y - 20, R * 0.6, 0xffffff); sc.fx.ring(this.x, this.y - 20, R, 0x6ac8ff); sc.fx.ring(this.x, this.y - 20, R * 1.1, 0x2f7fe0);
+        sc.fx.puff(this.x, this.y - 10, 0x8fd8ff); sc.fx.burst(this.x, this.y - 30, 'spark', 10);
+        sc.hitEnemies({ x: this.x, y: this.y - 20, angle: 0, range: R, arc: Math.PI, dmg: D * 1.7, knock: 300, crit: st.crit });
+        RPG.state.hp = Math.min(st.maxHp, RPG.state.hp + st.maxHp * (plus ? 0.35 : 0.2)); this.slowT = 0; RPG.Audio.sfx('splash'); RPG.Audio.sfx('heal');
+      }
+      if (id === 'bulwark') {
+        this.buffDef = plus ? 12000 : 6000;
+        sc.fx.ring(this.x, this.y - 20, 150, 0xffc46a); sc.fx.ring(this.x, this.y - 20, 100, 0xffffff); sc.fx.spark(this.x, this.y - 40, 0xffe0a0, 2);
+        sc.hitEnemies({ x: this.x, y: this.y - 20, angle: 0, range: 150, arc: Math.PI, dmg: D * 1.0, knock: 300, stun: plus ? 3000 : 1500, crit: 0 });
+        RPG.state.hp = Math.min(st.maxHp, RPG.state.hp + st.maxHp * 0.1);
+        sc.shake(180, 0.008); RPG.Audio.sfx('slam'); RPG.events.emit('toast', 'Defesa +40%!', 'buff');
+      }
       if (id === 'leafstorm') { const n = plus ? 8 : 5; for (let i = 0; i < n; i++) { const a = this.aim + (i - (n - 1) / 2) * (0.9 / (n - 1)); sc.fx.projectile({ owner: 'player', tex: 'leaf_fx', x: this.x, y: this.y - 24, angle: a, speed: 620, life: 600, dmg: D * 1.2, tint: 0xffffff, scale: 1.3, spin: true }); } RPG.Audio.sfx('arrow'); }
     }
     if (t > 480) this.toNormal();
@@ -236,10 +269,12 @@ RPG.Player = class Player extends RPG.Actor {
       if (s.energy <= 0) { this.state = 'normal'; RPG.events.emit('toast', 'Guarda quebrada!', 'warn'); }
     }
     const def = st.def * (this.buffDef > 0 ? 1.4 : 1);
-    let d = Math.max(1, Math.round(dmg * (100 / (100 + def * 4)) * RPG.util.rand(0.9, 1.1)));
+    let d = Math.max(1, Math.round(dmg * (100 / (100 + def * 4)) * RPG.util.rand(0.9, 1.1) * (this.ch.passiveKey === 'iron' ? 0.8 : 1)));
     s.hp -= d;
     this.scene.fx.number(this.x, this.y - 70, d, '#ff6b6b');
-    if (this.state !== 'defend') {
+    // a Brasa nao e interrompida enquanto concentra a explosao (so leva o dano)
+    const charging = this.state === 'special' && this.ch.special.id === 'explosion' && !this.specialFired;
+    if (this.state !== 'defend' && !charging) {
       const a = Math.atan2(this.y - fy, this.x - fx); this.knock = [Math.cos(a) * (opts.knock || 220), Math.sin(a) * (opts.knock || 220)];
       this.state = 'hurt'; this.stateT = 0; this.playAnim('hurt', true);
     }

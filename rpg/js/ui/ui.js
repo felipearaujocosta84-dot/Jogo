@@ -163,7 +163,7 @@ RPG.UI = (() => {
   let detailTimer;
   function detail() {
     const c = RPG.CHARACTERS[selChar], b = c.base;
-    const max = { hp: 140, atk: 16, def: 11, spd: 125, energy: 130 };
+    const max = { hp: 150, atk: 16, def: 13, spd: 125, energy: 140 };
     const row = (n, k) => `<div class="stat-row"><span>${n}</span><span class="b"><i style="width:${Math.round(b[k] / max[k] * 100)}%"></i></span><span>${b[k]}</span></div>`;
     $('detail').innerHTML = `<canvas class="anim" id="selanim"></canvas><div><h3>${c.name} <small style="font-size:13px;color:#cdb8f0">— ${c.title}</small></h3><p>${c.desc}</p>
       <div class="tag">Especial: ${c.special.name}</div><div class="tag">${c.passive}</div><p style="font-size:12px;opacity:.75">${c.special.desc}</p>

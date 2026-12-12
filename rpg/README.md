@@ -29,7 +29,7 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 
 ## O que já está pronto (Capítulo 1)
 
-- **9 personagens jogáveis**: os 8 da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira) + **Lumi**, a maga lunar ovelha da folha de sprites própria, com tela de seleção animada.
+- **12 personagens jogáveis**: os 8 da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira) + **Lumi**, a maga lunar ovelha da folha de sprites própria, + o trio da v0.3.5 (**Marina, Brasa e Valéria**), com tela de seleção animada.
   Cada um tem atributos, especial e passiva próprios. (Os não escolhidos não aparecem mais como NPCs: o mundo agora é povoado só pelos 30 NPCs abaixo. Para trazê-los de volta, ligue `RPG.PLAYABLE_AS_NPC = true` em `js/data/npcs.js`.)
 - **Animações dos personagens** (geradas por `tools/animate_sprites.py` a partir da arte da referência, com cabeça, tronco, braços e pernas animados separadamente): parado, andar e correr em 3 direções (frente, lado, costas, 6 quadros cada), 3 golpes de combo diferentes com arma e rastro (5–6 quadros), especial com aura, defesa, esquiva rolando, dano, queda, pulo e interação. Cada personagem tem a sua arma: espada (Ren), varinha de coração (Momo), adaga (Piko), garras (Sasifu), katana (Kuro), punhos (Zeca), cajado de pastor (Nuvem) e lâmina de folha (Lira).
 - **Lumi (folha de pixel art oficial)**: importada por `tools/import_sheet.py` direto de `assets/reference/lumi_referencia.png`, **quadro a quadro, em escala 1:1** (sem esticar, sem redesenhar; só a paleta é reduzida a 256 cores para o arquivo ficar leve). Cada quadro é ancorado pelos pés (linha de chão da seção da folha, para manter os quiques do pulo/corrida) e pelo centro da cabeça. Animações usadas no jogo:
@@ -159,6 +159,20 @@ Cinco chefes novos, com a **mesma aparência das imagens enviadas**. `tools/impo
 | **Ignarok**, o Coração de Brasa | Encosta do Minério | 12 | garras que deixam lava, sopro de fogo que segue você, chuva de meteoros (roxo), pisão com poças de lava; fase 2: anel de fogo (esquive na hora certa) e aura de calor; fase 3: tudo mais rápido | Coração de Brasa |
 | **Morvanna**, a Rainha dos Chifres | Ruínas de Elúvia (depois do Golem) | 14 | leques de sombra, golpe de cauda, pilares de trevas (roxo), teletransporte; fase 2: espiral de projéteis e esqueletos; fase 3: **Eclipse** (a arena encolhe, fora do círculo queima, e a energia escorre) | Coroa de Chifres |
 
+## Novidades da versão 0.3.5: três novas personagens jogáveis
+
+As três garotas da imagem enviada (`assets/reference/trio_referencia.jpg`) agora podem ser escolhidas no Novo Jogo. `tools/import_trio.py` recorta cada uma do fundo preto, reduz para a escala de pixel do jogo e gera o retrato. Depois, `tools/animate_sprites.py` cria as animações: parado, andar, correr, 3 golpes, especial, defesa, esquiva, dano, queda, pulo e interagir, de frente, de lado e de costas.
+
+| Personagem | Arma | Especial | Passiva |
+|---|---|---|---|
+| **Marina**, Sacerdotisa das Águas | cajado de gota d'água | **Maré Sagrada** (34 de energia): um anel de água empurra e fere quem está perto, cura 20% da sua vida e tira a lentidão | Bênção das Águas: poções curam 50% a mais |
+| **Brasa**, Maga Explosiva | cajado de gema vermelha | **Explosão Suprema** (60 de energia): concentra por ~1s, sem ser interrompida, com o alvo marcado no chão, e detona uma explosão enorme à frente (5× o dano). Depois fica exausta (lenta) por 2,5s | Chama Concentrada: o especial causa +30% de dano |
+| **Valéria**, Cruzada Inabalável | espadão | **Muralha Sagrada** (30 de energia): atordoa e empurra quem está perto, cura 10% e dá +40% de defesa por 6s | Pele de Aço: recebe 20% menos dano |
+
+- **Despertar II** (árvore de habilidades): Marina cura 35% com um anel maior; a explosão da Brasa fica maior e sem exaustão; a defesa e o atordoamento da Valéria duram o dobro.
+- **Atributos:** Brasa tem pouca vida e defesa, mas muita energia. Valéria tem a maior vida e defesa do jogo, mas é a mais lenta. Marina fica no meio, com energia alta.
+- A tela de seleção foi reorganizada para 12 cartas: 6 por linha no PC, 1 linha no celular deitado e 6 por linha no celular em pé.
+
 ## O que ainda NÃO está pronto (honestamente)
 
 - **Moradia do jogador:** ainda não existe casa própria, então o cônjuge não "muda para a sua casa": ele mantém a casa dele, com a rotina de casado. O código já tem o gancho (`RPG.PLAYER_HOME` em `js/systems/romance.js`): quando houver casa, a rotina passa a usá-la.
@@ -181,6 +195,8 @@ Cinco chefes novos, com a **mesma aparência das imagens enviadas**. `tools/impo
   - verifique se você tem direito de usar essas artes num jogo publicado.
 - **Animação dos chefes:** só o Galhadeiro tem quadros de verdade (o GIF de caminhada; ao atacar ele usa os quadros de braços abertos). Os outros quatro vieram como **uma imagem parada cada**, então ganharam vida com respiração, inclinação ao preparar e golpear, brilho, partículas próprias (brasas, almas, faíscas de cristal, fumaça) e tremor de tela. Com folhas de animação desenhadas, é só trocar no `import_bosses.py`.
 - **Equilíbrio dos chefes:** testado com scripts (cada chefe desperta, ataca, muda de fase, morre, dá a recompensa e volta a dormir se você fugir). Não foi testado por uma pessoa jogando de verdade. Se ficar difícil ou fácil demais, ajuste `hp`, `atk` e `rec` em `RPG.BOSSES` (`js/entities/boss.js`).
+- **Nomes e direitos do trio (v0.3.5):** as três personagens da imagem lembram muito personagens de um anime conhecido. Por isso elas entraram com **nomes, títulos e histórias originais** (Marina, Brasa, Valéria) e não com os nomes do anime. A **aparência** é a da imagem enviada, que parece ser fan art. Antes de publicar o jogo, confirme se você tem direito de usar essa arte. Para trocar os nomes, edite `name` e `title` em `js/data/characters.js`.
+- **Limites das animações do trio:** a imagem tem só uma pose de frente de cada uma, e nenhuma está em pose neutra: Marina com a mão na boca, Brasa segurando o chapéu, Valéria com as mãos no peito. Separar os braços rasgaria o desenho. Então os braços ficam presos ao corpo nessa pose, e a arma aparece na mão à frente do peito e gira nos golpes. O sobretudo longo da Valéria cobre as pernas, então ela só mexe a parte de baixo ao andar. As vistas de lado e de costas seguem o mesmo método dos outros (desenho de frente virado; costas pintadas com a cor do cabelo). Os cajados e o espadão são desenhos originais. Com folhas de animação desenhadas, elas entram no mesmo atlas.
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
 
 ## APK para Android

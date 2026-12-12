@@ -27,6 +27,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sprites import prune_lines, make_back, CHARS  # noqa: E402
 
+# personagens jogaveis recortados de tools/import_trio.py (contorno escuro proprio: sem limpeza de halo)
+TRIO = ['marina', 'brasa', 'valeria']
+# ajustes do rig para poses de referencia nao neutras (maos no peito/no chapeu, sobretudo longo):
+# neck/legs = fracao da altura; noarms = bracos ficam presos ao tronco (a arma vai na mao a frente do peito)
+RIG_FIX = {
+    'marina': {'neck': 0.33, 'legs': 0.68, 'noarms': True},
+    'brasa': {'noarms': True},
+    'valeria': {'legs': 0.78, 'noarms': True},
+}
+CHARS = list(CHARS) + TRIO
+
 K = 4                 # resolucao de trabalho (pixels por pixel original)
 OUT = 2               # resolucao final (pixels por pixel original)
 CW, CH = 220, 196     # celula final (px); pes ficam a 3px do fundo
@@ -40,6 +51,8 @@ WEAPON = {
     'rosaboy': ('dagger', (255, 210, 120)), 'sasifu': ('claw', (200, 150, 255)),
     'samurai': ('katana', (200, 220, 255)), 'zombie': ('fist', (150, 230, 120)),
     'sheep': ('crook', (255, 240, 200)), 'elf': ('leafblade', (150, 255, 140)),
+    'marina': ('waterstaff', (120, 200, 255)), 'brasa': ('magestaff', (255, 120, 60)),
+    'valeria': ('greatsword', (255, 210, 120)),
 }
 
 
@@ -101,7 +114,8 @@ def keep_main(im):
 class Rig:
     """Partes do personagem em resolucao K, posicionadas na celula de trabalho."""
 
-    def __init__(self, base, kind='front'):
+    def __init__(self, base, kind='front', fix=None):
+        fix = fix or {}
         w, h = base.size
         self.w, self.h = w, h
         px = base.load()
@@ -126,6 +140,8 @@ class Rig:
             y -= 1
         if legs > h - 4:  # saia/casaco: pernas so na parte de baixo
             legs = int(h * 0.84)
+        if 'neck' in fix: neck = int(h * fix['neck'])
+        if 'legs' in fix: legs = int(h * fix['legs'])
         self.neck, self.legs = neck, legs
         # bracos: colunas externas da faixa do tronco
         xs = [x for x in range(w) if px[x, int((neck + legs) / 2)][3] > 0]
@@ -147,6 +163,8 @@ class Rig:
             return im
         is_armL = lambda x, y: shoulder <= y <= arm_bottom and x < self.armL_x1
         is_armR = lambda x, y: shoulder <= y <= arm_bottom and x >= self.armR_x0
+        if fix.get('noarms'):
+            is_armL = is_armR = lambda x, y: False
         self.parts = {
             'head': part(lambda x, y: y < neck),
             'torso': part(lambda x, y: neck <= y < legs and not is_armL(x, y) and not is_armR(x, y)),
@@ -178,6 +196,10 @@ class Rig:
             'feet': P(cx, h),
         }
         self.hand = {'armL': P((bl[0] + bl[2]) / 2, bl[3] - 1.5), 'armR': P((br[0] + br[2]) / 2, br[3] - 1.5)}
+        if fix.get('noarms'):
+            sh = neck + 3; ch_ = neck + (legs - neck) * 0.42
+            self.piv['armL'] = P(cx - w * 0.22, sh); self.piv['armR'] = P(cx + w * 0.22, sh)
+            self.hand = {'armL': P(cx - w * 0.3, ch_), 'armR': P(cx + w * 0.3, ch_)}
         self.unit = K  # 1 pixel original
 
 
@@ -238,6 +260,32 @@ def weapon_img(kind, col):
         d.line([(gx + 0.2 * S, gy + 4 * S), (gx + 0.2 * S, gy + (L - 4) * S)], fill=(255, 255, 255), width=max(1, S // 2))
         if kind == 'leafblade':
             d.line([(gx, gy + 3 * S), (gx, gy + (L - 2) * S)], fill=(60, 130, 50), width=max(1, S // 2))
+    elif kind == 'greatsword':
+        L, wdt = 33, 4.2
+        d.rectangle((gx - 1.2 * S, gy - 6 * S, gx + 1.2 * S, gy + 1 * S), fill=(70, 50, 40), outline=dark)
+        d.ellipse((gx - 2 * S, gy - 8 * S, gx + 2 * S, gy - 5 * S), fill=(230, 190, 80), outline=dark)
+        d.rectangle((gx - 5 * S, gy + 1 * S, gx + 5 * S, gy + 3 * S), fill=(230, 190, 80), outline=dark)
+        poly([(-wdt, 3), (-wdt, L - 4), (0, L), (wdt, L - 4), (wdt, 3)], (210, 218, 232))
+        d.line([(gx, gy + 5 * S), (gx, gy + (L - 5) * S)], fill=(150, 160, 185), width=max(1, S // 2))
+        d.line([(gx - 1.8 * S, gy + 5 * S), (gx - 1.8 * S, gy + (L - 6) * S)], fill=(255, 255, 255), width=max(1, S // 2))
+    elif kind in ('waterstaff', 'magestaff'):
+        wood = (90, 160, 230) if kind == 'waterstaff' else (95, 60, 40)
+        d.rectangle((gx - 0.9 * S, gy - 4 * S, gx + 0.9 * S, gy + 17 * S), fill=wood, outline=dark)
+        cy = gy + 21 * S
+        if kind == 'waterstaff':
+            # gota d'agua com anel dourado
+            d.ellipse((gx - 3.6 * S, cy - 3 * S, gx + 3.6 * S, cy + 4 * S), fill=(110, 200, 255), outline=dark)
+            d.polygon([(gx - 2.6 * S, cy + 2.5 * S), (gx + 2.6 * S, cy + 2.5 * S), (gx, cy + 8 * S)], fill=(110, 200, 255), outline=dark)
+            d.ellipse((gx - 2.6 * S, cy - 1 * S, gx + 2.6 * S, cy + 4.6 * S), fill=(110, 200, 255))
+            d.ellipse((gx - 1.8 * S, cy - 1.6 * S, gx - 0.2 * S, cy), fill=(235, 250, 255))
+            d.rectangle((gx - 2.2 * S, cy - 4.4 * S, gx + 2.2 * S, cy - 2.6 * S), fill=(240, 200, 90), outline=dark)
+        else:
+            # cajado torto com gema vermelha presa por garras
+            d.polygon([(gx - 4 * S, cy - 4 * S), (gx - 1 * S, cy - 3 * S), (gx, cy - 5 * S), (gx + 1 * S, cy - 3 * S), (gx + 4 * S, cy - 4 * S), (gx + 2 * S, cy)], fill=wood, outline=dark)
+            d.ellipse((gx - 3 * S, cy - 2 * S, gx + 3 * S, cy + 4 * S), fill=(230, 50, 40), outline=dark)
+            d.ellipse((gx - 1.8 * S, cy - 1 * S, gx - 0.2 * S, cy + 0.6 * S), fill=(255, 210, 190))
+            d.line([(gx - 3 * S, cy + 3 * S), (gx - 4.5 * S, cy + 6 * S)], fill=wood, width=S)
+            d.line([(gx + 3 * S, cy + 3 * S), (gx + 4.5 * S, cy + 6 * S)], fill=wood, width=S)
     elif kind == 'wand':
         d.rectangle((gx - 0.9 * S, gy - 3 * S, gx + 0.9 * S, gy + 15 * S), fill=(250, 240, 250), outline=dark)
         # coracao na ponta
@@ -412,7 +460,7 @@ def blend(p0, p1, t):
 def anim_defs(kind):
     """Retorna {nome_anim: {dir: [poses]}} e taxas. dir: f (frente), s (lado), b (costas)."""
     A = {}
-    rest_w = {'sword': 25, 'katana': 25, 'leafblade': 25, 'dagger': 20, 'wand': 15, 'crook': 10, 'claw': 0, 'fist': 0}[kind]
+    rest_w = {'sword': 25, 'katana': 25, 'leafblade': 25, 'dagger': 20, 'wand': 15, 'crook': 10, 'claw': 0, 'fist': 0, 'waterstaff': 12, 'magestaff': 12, 'greatsword': 30}[kind]
     wpose = (lambda ang: ang) if kind not in ('claw', 'fist') else (lambda ang: ang)
 
     def idle(side=False, back=False):
@@ -452,8 +500,8 @@ def anim_defs(kind):
     A['run'] = {'f': walk(True), 's': walk(True, side=True), 'b': walk(True, back=True)}
 
     # ---- golpes (lado = arma para a direita; frente = golpe atravessando o corpo)
-    melee = kind not in ('wand', 'crook')
-    big = kind in ('crook',)
+    melee = kind not in ('wand', 'crook', 'waterstaff', 'magestaff')
+    big = kind in ('crook', 'magestaff')
 
     def atk(keys, side=True):
         out = []
@@ -615,9 +663,10 @@ def build(frames_dir, preview=None):
     for ch in CHARS:
         if only and ch not in only.split(','):
             continue
-        base = clean(Image.open(f'{frames_dir}/{ch}_idle_0.png'))
+        src = Image.open(f'{frames_dir}/{ch}_idle_0.png')
+        base = src.convert('RGBA') if ch in TRIO else clean(src)
         back = make_back(base)
-        rig_f, rig_b = Rig(base), Rig(back)
+        rig_f, rig_b = Rig(base, fix=RIG_FIX.get(ch)), Rig(back, fix=RIG_FIX.get(ch))
         kind, fxc = WEAPON[ch]
         wimg, grip = weapon_img(kind, fxc)
         defs = anim_defs(kind)

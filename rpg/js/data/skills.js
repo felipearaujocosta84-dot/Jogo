@@ -42,4 +42,7 @@ RPG.SPECIAL_PLUS = {
   zombie: 'Drena o dobro de vida.',
   sheep: 'Sono dura o dobro.',
   elf: '8 folhas em vez de 5.',
+  marina: 'Anel maior e cura 35%.',
+  brasa: 'Explosão maior e sem exaustão.',
+  valeria: 'Defesa reforçada dura o dobro e o atordoamento também.',
 };

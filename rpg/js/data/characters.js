@@ -83,8 +83,37 @@ RPG.CHARACTERS = {
     passive: 'Barreira de Luar: ao defender, recebe só 12% do dano e gasta menos energia.',
     passiveKey: 'moonguard',
   },
+  // Trio recortado de assets/reference/trio_referencia.jpg por tools/import_trio.py (nomes originais do jogo;
+  // para renomear, basta trocar name/title aqui)
+  marina: {
+    id: 'marina', name: 'Marina', title: 'Sacerdotisa das Águas', color: '#7fc8ff', fx: 0x78c8ff,
+    desc: 'Sacerdotisa de cabelos azuis que jura ser abençoada pelas águas. Cura bem, se gaba melhor ainda.',
+    personality: 'vaidosa, chorona e otimista; adora festas e elogios, mas tem um coração enorme',
+    base: { hp: 105, atk: 10, def: 8, spd: 102, energy: 125 },
+    special: { id: 'tidecall', name: 'Maré Sagrada', cost: 34, desc: 'Um anel de água sagrada explode ao redor: empurra inimigos e cura 20% da vida.' },
+    passive: 'Bênção das Águas: poções curam 50% a mais.',
+    passiveKey: 'potion50',
+  },
+  brasa: {
+    id: 'brasa', name: 'Brasa', title: 'Maga Explosiva', color: '#ff7a4a', fx: 0xff7a3a,
+    desc: 'Maga de chapéu enorme que só aprendeu um feitiço: a maior explosão que o vale já viu. Depois dela, precisa de um descanso.',
+    personality: 'dramática, orgulhosa e teatral; anuncia cada feitiço com pose e nome completo',
+    base: { hp: 85, atk: 10, def: 5, spd: 100, energy: 140 },
+    special: { id: 'explosion', name: 'Explosão Suprema', cost: 60, desc: 'Concentra energia por um instante e detona uma explosão enorme à frente. Depois fica exausta (lenta) por 2,5s.' },
+    passive: 'Chama Concentrada: o especial causa +30% de dano.',
+    passiveKey: 'boom',
+  },
+  valeria: {
+    id: 'valeria', name: 'Valéria', title: 'Cruzada Inabalável', color: '#ffb347', fx: 0xffc46a,
+    desc: 'Cruzada de armadura que se joga na frente de qualquer golpe. Erra muitos ataques, mas nada a derruba.',
+    personality: 'nobre e séria por fora, empolgada demais com perigo por dentro; protege os amigos a qualquer custo',
+    base: { hp: 150, atk: 10, def: 13, spd: 90, energy: 95 },
+    special: { id: 'bulwark', name: 'Muralha Sagrada', cost: 30, desc: 'Brada um desafio: atordoa e empurra quem está perto, cura 10% e aumenta a defesa por 6s.' },
+    passive: 'Pele de Aço: recebe 20% menos dano.',
+    passiveKey: 'iron',
+  },
 };
-RPG.CHAR_ORDER = ['hero', 'rosa', 'rosaboy', 'sasifu', 'samurai', 'zombie', 'sheep', 'elf', 'lumi'];
+RPG.CHAR_ORDER = ['hero', 'rosa', 'rosaboy', 'sasifu', 'samurai', 'zombie', 'sheep', 'elf', 'lumi', 'marina', 'brasa', 'valeria'];
 
 // Quadros da spritesheet (gerada por tools/build_sprites.py)
 // Animacoes geradas por tools/animate_sprites.py: cada uma tem quadros por direcao

@@ -28,7 +28,7 @@ RPG.Prog = {
       crit: 0.05 + a.spd * 0.004 + e.crit + (pk === 'crit10' ? 0.1 : 0) + this.equipStat('crit') / 100,
       regen: 9 * (1 + a.energy * 0.04) * (1 + e.regen) * (pk === 'energy30' ? 1.3 : 1),
       specialCost: Math.round(this.ch().special.cost * (1 - e.specialCost)),
-      specialDmg: 1 + e.specialDmg,
+      specialDmg: (1 + e.specialDmg) * (pk === 'boom' ? 1.3 : 1),
       e,
     };
     if (RPG.Romance && RPG.state.romance) RPG.Romance.applyStats(st);
@@ -94,7 +94,7 @@ RPG.Inv = {
   use(id) {
     const it = RPG.ITEMS[id]; if (!it || it.type !== 'potion' || !this.count(id)) return false;
     const st = RPG.Prog.stats(), s = RPG.state;
-    if (it.heal) s.hp = Math.min(st.maxHp, s.hp + it.heal);
+    if (it.heal) s.hp = Math.min(st.maxHp, s.hp + it.heal * (RPG.Prog.ch().passiveKey === 'potion50' ? 1.5 : 1));
     if (it.energy) s.energy = Math.min(st.maxEnergy, s.energy + it.energy);
     this.remove(id, 1); RPG.Audio.sfx('heal'); RPG.events.emit('used', id); RPG.events.emit('toast', `Usou ${it.name}`, 'item', id);
     return true;

@@ -40,6 +40,26 @@ RPG.FX = class FX {
     const i = this.s.add.image(a.x + Math.cos(ang) * 22, a.y - 30 + Math.sin(ang) * 10, 'lumi_moon').setScale(0.3).setRotation(ang).setAlpha(0.95).setDepth(a.y + 45);
     this.s.tweens.add({ targets: i, scale: 0.38, alpha: 0, duration: 320, onComplete: () => i.destroy() });
   }
+  // grande explosao (especial da Brasa): nucleo branco, bola de fogo, onda de choque, fumaca e brasas
+  explosion(x, y, R) {
+    const S = this.s, g = S.add.graphics().setDepth(y + 400), o = { p: 0 };
+    S.tweens.add({ targets: o, p: 1, duration: 700, ease: 'Cubic.easeOut', onUpdate: () => {
+      const p = o.p, a = 1 - p; g.clear();
+      g.fillStyle(0x3a2a26, 0.35 * a).fillEllipse(x, y + 6, R * 2.1 * Math.min(1, p * 1.6), R * 1.3 * Math.min(1, p * 1.6));
+      g.fillStyle(0xc0281a, 0.75 * a).fillEllipse(x, y - R * 0.25 * p, R * 1.9 * Math.min(1, p * 2), R * 1.5 * Math.min(1, p * 2));
+      g.fillStyle(0xff8a20, 0.9 * a).fillEllipse(x, y - R * 0.3 * p, R * 1.4 * Math.min(1, p * 2.4), R * 1.15 * Math.min(1, p * 2.4));
+      g.fillStyle(0xffe070, a).fillEllipse(x, y - R * 0.32 * p, R * 0.85 * Math.min(1, p * 3), R * 0.75 * Math.min(1, p * 3));
+      if (p < 0.4) g.fillStyle(0xffffff, 1 - p / 0.4).fillEllipse(x, y - R * 0.3 * p, R * 0.5, R * 0.45);
+      g.lineStyle(6 * a + 1, 0xfff0c0, a).strokeEllipse(x, y, R * 2.3 * p, R * 1.6 * p);
+    }, onComplete: () => g.destroy() });
+    const fl = S.add.image(x, y - 20, 'glow').setTint(0xffc060).setBlendMode(Phaser.BlendModes.ADD).setScale(2).setDepth(y + 401);
+    S.tweens.add({ targets: fl, scale: R / 12, alpha: 0, duration: 500, onComplete: () => fl.destroy() });
+    for (let k = 0; k < 14; k++) {
+      const a = Math.random() * Math.PI * 2, d = R * (0.3 + Math.random() * 0.8);
+      const i = S.add.image(x, y - 20, k % 2 ? 'flame' : 'dust').setTint(k % 2 ? 0xffffff : 0x4a3a36).setScale(k % 2 ? 1.6 : 1.4).setDepth(y + 402);
+      S.tweens.add({ targets: i, x: x + Math.cos(a) * d, y: y - 20 + Math.sin(a) * d * 0.6 - 30, alpha: 0, scale: k % 2 ? 0.6 : 3, duration: 700 + Math.random() * 400, ease: 'Cubic.easeOut', onComplete: () => i.destroy() });
+    }
+  }
   burst(x, y, tex, n = 8) {
     for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; const i = this.s.add.image(x, y, tex).setDepth(y + 80); this.s.tweens.add({ targets: i, x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 50 - 20, alpha: 0, duration: 800, ease: 'Cubic.easeOut', onComplete: () => i.destroy() }); }
   }
