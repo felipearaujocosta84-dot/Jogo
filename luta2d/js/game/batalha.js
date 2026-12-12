@@ -69,7 +69,7 @@
       l.mudar('superPose'); l.vx = 0; l.atk = null;
       l.est.especiais++;
       G.audio.tocar('super');
-      this.camera.focar(l.x + l.lado * 20, l.y - 60, 1.85, 0.03 * l.lado);
+      this.camera.focar(l.x + l.lado * 10, l.y - 40, 1.7, 0.03 * l.lado);
       this.flashTela = 6;
       G.vibrar(60);
     }

@@ -168,7 +168,7 @@
       const lado = f.indice === 0 ? 1 : -1;
       ctx.save();
       ctx.globalAlpha = sai;
-      const cy = G.ALTURA * 0.62;
+      const cy = G.ALTURA * 0.8;
       ctx.translate(L / 2, cy); ctx.rotate(-0.08 * lado);
       ctx.fillStyle = U.hexRgba(f.def.corEscura, 0.85); ctx.fillRect(-L, -26, L * 2, 52);
       ctx.fillStyle = f.def.cor; ctx.fillRect(-L, -27, L * 2, 2); ctx.fillRect(-L, 25, L * 2, 2);
@@ -181,12 +181,12 @@
       }
       ctx.globalCompositeOperation = 'source-over';
       if (im) {
-        const ph = 150, pw = im.width / im.height * ph;
+        const ph = 220, pw = im.width / im.height * ph;
         const px = lado * (-L / 2 + 30 + (1 - entra) * -200) - (lado < 0 ? pw : 0);
         ctx.save(); ctx.beginPath(); ctx.rect(-L, -26, L * 2, 52); ctx.clip();
         ctx.imageSmoothingEnabled = false;
-        if (lado < 0) { ctx.translate(px + pw, -ph * 0.22); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, pw, ph); }
-        else ctx.drawImage(im, px, -ph * 0.22, pw, ph);
+        if (lado < 0) { ctx.translate(px + pw, -ph * 0.16); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, pw, ph); }
+        else ctx.drawImage(im, px, -ph * 0.16, pw, ph);
         ctx.restore();
       }
       ctx.globalAlpha = sai * entra;
