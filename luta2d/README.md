@@ -1,0 +1,121 @@
+# Lâminas do Eclipse — jogo de luta 2D
+
+Jogo de luta 2D em pixel art, feito do zero com **HTML5 + CSS + JavaScript puro + Canvas 2D**.
+Não depende de bibliotecas nem de build: é só abrir o `index.html` (de preferência por um servidor local).
+É um projeto separado; o projeto de futebol 3D que já estava no repositório não foi alterado.
+
+## Como jogar
+
+```bash
+cd luta2d
+python3 -m http.server 8000
+# abra http://localhost:8000 no navegador (no celular: http://IP-do-computador:8000)
+```
+
+Também abre com dois cliques no `index.html`, sem servidor. No Android, use o menu do Chrome
+"Adicionar à tela inicial" para jogar em tela cheia, na horizontal.
+
+## Personagens (todos vindos das folhas de sprites fornecidas)
+
+| Personagem | Estilo | Especial | Investida | Golpe Supremo |
+|---|---|---|---|---|
+| Cavaleiro das Trevas (Kael Varn) | Tanque, golpes pesados | Estaca Glacial (surge sob o rival) | Rasgo Abissal | Lâmina do Abismo Glacial |
+| Samurai de Fogo (Takeshi Homura) | Força | Bola de Fogo Homura | Avanço das Brasas | Inferno do Xogum |
+| Anjo Caído (Seraphiel) | Aéreo (pulo triplo) | Pena Crescente | Mergulho Celeste | Julgamento das Asas Caídas |
+| Ronin Mestre (Mestre Jinsei) | Velocidade | Onda Cortante | Corte da Correnteza | Dragão da Maré Azul |
+| Bruxa do Caos (Vermília) | Ataque à distância (ki mais barato) | Estrela do Caos | Anel Carmesim | Cataclismo Carmesim |
+| Ronin das Sombras (Kagetora) | Esquivas longas | Meia-Lua Violeta | Passo Fantasma | Lua Violeta Cortante |
+
+## Sistema de combate
+
+- **Vida** (1000) e **ki** em 3 barras (300). Especial = 50 de ki, investida = 100, golpe supremo = 200.
+- **Combos**: ATQ, ATQ, ATQ (soco → chute → arma) → ARMA (pesado, derruba) → ESP (especial) → SUPER.
+  O dano diminui aos poucos em combos longos.
+- **Defesa** (segurar DEF): reduz o dano a uma pequena parte. **Defesa perfeita** (DEF no instante do golpe)
+  atordoa o atacante e libera o contra-ataque.
+- **Esquiva** (ESQ): rápida e com invencibilidade. **Esquiva perfeita** gera câmera lenta, e o próximo ATQ
+  **teleporta às costas do rival** (contra-ataque).
+- **Recuperação**: aperte ESQ ao cair no chão para levantar na hora.
+- **Carregar ki**: segure ↓ (aura de energia).
+- Projéteis que se encontram se anulam ("CHOQUE!"). Golpe acertado durante a preparação do rival vale "CONTRA!" (+20 % de dano).
+- Pausa de impacto, tremor de tela, faíscas por elemento (gelo, fogo, luz, água, sombra) e câmera lenta no K.O.
+- **Golpe Supremo** com câmera cinematográfica: zoom no lutador, faixas de cinema, retrato e nome do golpe.
+
+## Modos
+
+- **História** — "O Eclipse Carmesim": prólogo, cenas com diálogos entre cada luta, 4 rivais e um chefe final
+  (Arauto do Eclipse) e um epílogo diferente para cada personagem.
+- **Arcade** — 6 lutas com dificuldade crescente, pontuação e recorde salvo.
+- **Jogador × CPU** — escolha seu lutador, o da CPU e a arena.
+- **2 Jogadores** — no mesmo teclado, com dois controles ou no mesmo celular (cada um usa metade da tela).
+- **Treino** — boneco parado ou defendendo, vida e ki se recuperam sozinhos.
+- 6 arenas: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida.
+
+## Controles
+
+| Ação | Jogador 1 | Jogador 2 | Controle | Toque |
+|---|---|---|---|---|
+| Mover / pular / carregar ki | A D / W / S | Setas | Analógico | Joystick |
+| Correr | toque duplo na direção | toque duplo | — | joystick até o fim |
+| Ataque (soco/chute/arma) | J | Num1 / Delete | A | ATQ |
+| Golpe pesado | K | Num2 / End | X | ARMA |
+| Especial (frente + = investida) | L | Num3 / PgDn | B | ESP |
+| Defesa | U | Num4 / Insert | LB / RB | DEF |
+| Esquiva | I | Num5 / Home | LT / RT | ESQ |
+| Golpe Supremo | O | Num6 / PgUp | Y | SUPER |
+| Pausa | Esc / P | NumEnter | Start | ❚❚ |
+
+Jogando sozinho, as setas e o teclado numérico também controlam o Jogador 1.
+
+## Estrutura do projeto
+
+```
+luta2d/
+├── index.html               telas do jogo (menus em HTML/CSS, luta em Canvas 2D)
+├── manifest.webmanifest     instalação como app (tela cheia, horizontal)
+├── css/style.css            visual dos menus, HUD de toque, telas de seleção/VS/história
+├── assets/
+│   ├── source/              folhas de sprites originais enviadas
+│   ├── personagens/<id>/    sprites.png (atlas de quadros) e retrato.png de cada personagem
+│   └── icones/              ícones do app
+├── tools/extrair_sprites.py recorta as folhas originais e gera os atlas + js/data/sprites-data.js
+└── js/
+    ├── data/                sprites-data.js (gerado), personagens.js, arenas.js, historia.js
+    ├── core/                base (config), audio (sons e música sintetizados), entrada (teclado/controle/toque),
+    │                        sprites, particulas, camera
+    ├── game/                lutador (estados e golpes), projeteis, ia (CPU), batalha (rounds e regras),
+    │                        hud, cenarios (arenas em pixel art geradas por código)
+    ├── ui/                  menus (fluxo de todos os modos), toque (controles virtuais)
+    └── main.js              laço principal a 60 Hz, tela e carregamento
+```
+
+## Como os sprites foram montados
+
+As animações usam **apenas os quadros das imagens enviadas** (folha `sheet_a_preto.png`, a que tem fundo preto
+e os 6 personagens completos, com o mesmo estilo). O script `tools/extrair_sprites.py`:
+
+1. remove o fundo e recorta cada quadro (caixas definidas por personagem e por linha da folha);
+2. calcula a âncora dos pés de cada quadro, para os personagens não "escorregarem" entre quadros;
+3. monta um atlas por personagem e grava as coordenadas em `js/data/sprites-data.js`.
+
+Para refazer a extração (requer `pip install pillow numpy scipy`):
+
+```bash
+python3 tools/extrair_sprites.py            # gera os atlas
+python3 tools/extrair_sprites.py --preview  # também gera assets/personagens/<id>/_conferencia.png
+```
+
+As folhas originais não têm quadros próprios para algumas ações (soco e chute separados, defesa, pulo,
+vitória). Essas animações foram montadas com os quadros mais parecidos de cada personagem, mais efeitos por código:
+escudo de energia na defesa, imagens residuais na esquiva, inclinação e esticada no pulo, brilho no impacto,
+aura na vitória. O mapa quadro → animação de cada personagem fica em `js/data/personagens.js` e pode ser
+ajustado ali. As outras duas folhas (rotulada e com nomes) ficam em `assets/source` como referência.
+
+## Otimização para celular
+
+- Lógica com passo fixo de 60 Hz e desenho na taxa da tela; resolução lógica de 288 linhas ampliada sem
+  suavização (pixel art nítida) e densidade de pixels limitada a 2×.
+- Cenários pré-desenhados em camadas e reaproveitados (paralaxe sem custo de redesenho).
+- Limite de partículas ajustável (qualidade Alta / Média / Baixa).
+- Áudio 100 % sintetizado: nenhum arquivo de som para baixar.
+- Pausa automática ao trocar de app, tela cheia e trava na horizontal no primeiro toque, vibração nos impactos.

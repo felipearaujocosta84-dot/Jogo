@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07060c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Lâminas do Eclipse — Jogo de Luta 2D</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="tela-jogo"></canvas>
+
+  <!-- Carregando -->
+  <section id="tela-carregando" class="tela ativa">
+    <div class="logo pequeno">LÂMINAS<span>do</span>ECLIPSE</div>
+    <div class="barra-carga"><div id="carga-progresso"></div></div>
+    <p id="carga-texto">Carregando guerreiros...</p>
+  </section>
+
+  <!-- Título -->
+  <section id="tela-titulo" class="tela">
+    <div class="titulo-fundo" id="titulo-fundo"></div>
+    <div class="logo">LÂMINAS<span>do</span>ECLIPSE</div>
+    <p class="subtitulo">Jogo de luta 2D</p>
+    <nav class="menu" id="menu-principal">
+      <button class="opcao" data-acao="historia">Modo História</button>
+      <button class="opcao" data-acao="arcade">Arcade</button>
+      <button class="opcao" data-acao="versus-cpu">Jogador × CPU</button>
+      <button class="opcao" data-acao="versus-2p">2 Jogadores</button>
+      <button class="opcao" data-acao="treino">Treino</button>
+      <button class="opcao" data-acao="comandos">Comandos</button>
+      <button class="opcao" data-acao="config">Configurações</button>
+    </nav>
+    <p class="rodape" id="dica-titulo">Toque ou pressione ENTER</p>
+  </section>
+
+  <!-- Seleção de personagens -->
+  <section id="tela-selecao" class="tela">
+    <h2 class="cabecalho" id="selecao-titulo">ESCOLHA SEU GUERREIRO</h2>
+    <div class="selecao-corpo">
+      <div class="painel-lutador p1" id="painel-p1">
+        <div class="tag-jogador">J1</div>
+        <img class="retrato-grande" alt="">
+        <div class="info">
+          <h3 class="nome"></h3><p class="titulo-personagem"></p>
+          <div class="atributos"></div>
+        </div>
+      </div>
+      <div class="grade-personagens" id="grade-personagens"></div>
+      <div class="painel-lutador p2" id="painel-p2">
+        <div class="tag-jogador">J2</div>
+        <img class="retrato-grande" alt="">
+        <div class="info">
+          <h3 class="nome"></h3><p class="titulo-personagem"></p>
+          <div class="atributos"></div>
+        </div>
+      </div>
+    </div>
+    <div class="barra-inferior">
+      <button class="botao-voltar" data-voltar>◀ Voltar</button>
+      <span id="selecao-dica">Toque em um guerreiro</span>
+      <button class="botao-ok" id="selecao-ok" disabled>Confirmar ▶</button>
+    </div>
+  </section>
+
+  <!-- Seleção de arena -->
+  <section id="tela-arena" class="tela">
+    <h2 class="cabecalho">ESCOLHA A ARENA</h2>
+    <div class="grade-arenas" id="grade-arenas"></div>
+    <div class="barra-inferior">
+      <button class="botao-voltar" data-voltar>◀ Voltar</button>
+      <span id="arena-nome">—</span>
+      <button class="botao-ok" id="arena-ok">Lutar! ▶</button>
+    </div>
+  </section>
+
+  <!-- VS -->
+  <section id="tela-vs" class="tela">
+    <div class="vs-lado esquerda"><img alt=""><h3></h3></div>
+    <div class="vs-centro">VS</div>
+    <div class="vs-lado direita"><img alt=""><h3></h3></div>
+    <p class="vs-arena"></p>
+  </section>
+
+  <!-- Cena de história -->
+  <section id="tela-cena" class="tela">
+    <div class="cena-faixa topo"></div>
+    <div class="cena-palco">
+      <img class="cena-retrato esquerda" alt="">
+      <img class="cena-retrato direita" alt="">
+    </div>
+    <div class="cena-caixa">
+      <div class="cena-nome"></div>
+      <div class="cena-texto"></div>
+      <div class="cena-continuar">▼</div>
+    </div>
+    <div class="cena-faixa base"></div>
+    <button class="cena-pular">Pular ▶▶</button>
+  </section>
+
+  <!-- Resultado -->
+  <section id="tela-resultado" class="tela">
+    <img class="resultado-retrato" alt="">
+    <div class="resultado-info">
+      <h2 class="resultado-titulo"></h2>
+      <p class="resultado-frase"></p>
+      <div class="resultado-estat"></div>
+      <nav class="menu" id="menu-resultado"></nav>
+    </div>
+  </section>
+
+  <!-- Configurações -->
+  <section id="tela-config" class="tela">
+    <h2 class="cabecalho">CONFIGURAÇÕES</h2>
+    <div class="config-lista" id="config-lista"></div>
+    <div class="barra-inferior">
+      <button class="botao-voltar" data-voltar>◀ Voltar</button>
+      <span>As alterações são salvas automaticamente</span>
+      <span></span>
+    </div>
+  </section>
+
+  <!-- Comandos -->
+  <section id="tela-comandos" class="tela">
+    <h2 class="cabecalho">COMANDOS</h2>
+    <div class="comandos-conteudo" id="comandos-conteudo"></div>
+    <div class="barra-inferior">
+      <button class="botao-voltar" data-voltar>◀ Voltar</button><span></span><span></span>
+    </div>
+  </section>
+
+  <!-- Pausa -->
+  <section id="tela-pausa" class="tela sobreposta">
+    <div class="pausa-caixa">
+      <h2>PAUSA</h2>
+      <nav class="menu" id="menu-pausa">
+        <button class="opcao" data-acao="continuar">Continuar</button>
+        <button class="opcao" data-acao="reiniciar">Reiniciar luta</button>
+        <button class="opcao" data-acao="comandos">Comandos</button>
+        <button class="opcao" data-acao="config">Configurações</button>
+        <button class="opcao" data-acao="sair">Sair para o menu</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Controles virtuais -->
+  <div id="controles-toque" class="oculto"></div>
+  <button id="botao-pausa-toque" class="oculto" aria-label="Pausa">❚❚</button>
+
+  <div id="rotacione"><div class="icone-giro">⟳</div><p>Gire o aparelho para a horizontal</p></div>
+</div>
+
+<script src="js/data/sprites-data.js"></script>
+<script src="js/data/personagens.js"></script>
+<script src="js/data/arenas.js"></script>
+<script src="js/data/historia.js"></script>
+<script src="js/core/base.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/core/entrada.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/core/particulas.js"></script>
+<script src="js/core/camera.js"></script>
+<script src="js/game/cenarios.js"></script>
+<script src="js/game/projeteis.js"></script>
+<script src="js/game/lutador.js"></script>
+<script src="js/game/ia.js"></script>
+<script src="js/game/hud.js"></script>
+<script src="js/game/batalha.js"></script>
+<script src="js/ui/toque.js"></script>
+<script src="js/ui/menus.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
