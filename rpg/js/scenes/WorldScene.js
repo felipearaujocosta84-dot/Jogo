@@ -117,8 +117,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
   createNPCs() {
     const me = RPG.state.charId;
     for (const id in RPG.NPCS) this.npcs.push(new RPG.NPC(this, id, RPG.NPCS[id]));
-    for (const t of RPG.TOWNSFOLK) this.npcs.push(new RPG.NPC(this, t.id, { name: t.name, lookKey: t.look, patrol: t.patrol, wander: t.wander, lines: t.lines, ambient: t.lines, townsfolk: true }));
-    for (const id of RPG.CHAR_ORDER) if (id !== me) this.npcs.push(new RPG.NPC(this, id, { name: RPG.CHARACTERS[id].name, schedule: RPG.CHAR_NPC[id].schedule }));
+    // personagens jogaveis nao escolhidos so viram NPC se a opcao estiver ligada (desligada: so os 30 NPCs)
+    if (RPG.PLAYABLE_AS_NPC) for (const id of RPG.CHAR_ORDER) if (id !== me) this.npcs.push(new RPG.NPC(this, id, { name: RPG.CHARACTERS[id].name, schedule: RPG.CHAR_NPC[id].schedule }));
     this.timers.marker = 0;
   }
   npcById(id) { return this.npcs.find((n) => n.id === id); }
@@ -134,7 +134,8 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     }
     // Zeca aceito: visita a taverna a noite
     if (RPG.state.flags.zeca_aceito) { const z = this.npcById('zombie'); if (z) z.schedule = [[7, 18, [118, 72], 'wander'], [18, 24, [170, 9], 'sit'], [0, 7, [118, 72], 'wander']]; }
-    if (RPG.state.flags.corvos) { const c = this.npcById('corvo'); if (c && RPG.Quests.isDone('s06')) c.hidden = true, c.schedule = [[0, 24, [200, 60], 'stand']]; }
+    // Kael depois do acordo/luta com os Corvos: larga o acampamento e passa a viver na taverna
+    if (RPG.state.flags.corvos && RPG.Quests.isDone('s06')) { const c = this.npcById('kael'); if (c) c.schedule = [[9, 23, [174, 9], 'sit'], [23, 9, [175, 11], 'sleep']]; }
   }
   // ---------------- camera ----------------
   setupCamera() {
@@ -177,7 +178,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     const s = RPG.state;
     if (RPG.UI.paused()) {
       // mundo parado na conversa, mas o personagem com quem se fala reage (quadros de emocao, se tiver)
-      for (const n of this.npcs) if (n.talking && n.isChar) { n.playAnim('emote'); n.updateAnim(Math.min(delta, 50)); }
+      for (const n of this.npcs) if (n.talking && (n.isChar || n.isSheet)) { n.playAnim(n.isSheet ? 'talk' : 'emote'); n.updateAnim(Math.min(delta, 50)); }
       return;
     }
     if (this.hitstopT > 0) { this.hitstopT -= dt; dt *= 0.08; }
@@ -190,7 +191,13 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     if (Math.floor(s.time / 60) !== prevH) this.hourTick();
     RPG.Input.updateKeyboard();
     this.player.update(dt, time);
-    for (const n of this.npcs) n.update(dt, time);
+    // NPCs longe da camera (ou em outra area) atualizam com menos frequencia: poupa CPU no celular
+    const px = this.player.x, py = this.player.y;
+    for (const n of this.npcs) {
+      const far = !n.follow && !n.talking && (n.areaOf(n.x) !== this.area || Math.abs(n.x - px) > 1300 || Math.abs(n.y - py) > 1000);
+      if (far) { n.lodAcc = (n.lodAcc || 0) + dt; if (n.lodAcc < 250) continue; n.update(Math.min(n.lodAcc, 400), time); n.lodAcc = 0; }
+      else { n.lodAcc = 0; n.update(dt, time); }
+    }
     for (let i = this.enemies.length - 1; i >= 0; i--) { const e = this.enemies[i]; if (e.dead) { this.enemies.splice(i, 1); continue; } const near = Math.abs(e.x - this.player.x) < 1400 && Math.abs(e.y - this.player.y) < 1000; if (near || e.boss) e.update(dt, time); e.setVisible(near && this.areaOfPoint(e.x, e.y) === this.area); }
     this.fx.update(dt);
     this.ground.update(dt);
@@ -473,7 +480,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
   }
   startDuel(npcId, qid, i) {
     const n = this.npcById(npcId); if (!n) return;
-    n.setVisible(false); n.hidden = true;
+    n.setVisible(false); n.hidden = true; n.inDuel = true;
     const e = this.spawnEnemy('bandido', n.x, n.y, { duel: npcId });
     e.def = Object.assign({}, RPG.ENEMIES.bandido, { name: RPG.npcName(npcId), ai: 'duelist', size: 1, def: 6, boss: true, xp: 0, gold: [0, 0], drops: [] });
     e.boss = true; e.duelQ = [qid, i]; e.duelNpc = n; e.hpbar && e.hpbar.destroy(); e.hpbar = null;
@@ -481,7 +488,7 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     RPG.events.emit('banner', 'Duelo!', `${RPG.npcName(npcId)} saca a lâmina`);
   }
   endDuel(e, won) {
-    e.dead = true; e.destroy(); const n = e.duelNpc; n.hidden = false; n.x = e.x; n.y = e.y; this.bossActive = false; RPG.events.emit('boss', null);
+    e.dead = true; e.destroy(); const n = e.duelNpc; n.inDuel = false; n.hidden = false; n.x = e.x; n.y = e.y; this.bossActive = false; RPG.events.emit('boss', null);
     if (won) { RPG.Audio.sfx('quest'); RPG.events.emit('banner', 'Vitória no duelo!'); RPG.Quests.duelWon(e.duelQ[0], e.duelQ[1]); }
     RPG.state.hp = Math.max(RPG.state.hp, 1);
   }
@@ -514,12 +521,6 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
       c.lines.forEach(([who, text], i) => this.time.delayedCall(i * 2600, () => (who === 'a' ? a : b).say(text, 2500)));
       this.time.delayedCall(c.lines.length * 2600, () => { a.chatting = b.chatting = false; });
       return;
-    }
-    // moradores conversam entre si de forma generica
-    const folks = near.filter((n) => n.def.townsfolk && !n.def.patrol);
-    for (let i = 0; i < folks.length; i++) for (let j = i + 1; j < folks.length; j++) {
-      const a = folks[i], b = folks[j];
-      if (Math.hypot(a.x - b.x, a.y - b.y) < 140 && Math.random() < 0.3) { a.say(RPG.util.pick(a.def.lines), 2400); this.time.delayedCall(2500, () => b.say(RPG.util.pick(['Pois é!', 'Nem me fale...', 'Sério?!', 'Hahaha!', 'Hmm, verdade.']), 2000)); return; }
     }
   }
   shake(ms, i) { if (RPG.Settings.data.shake) this.cameras.main.shake(ms, i); }

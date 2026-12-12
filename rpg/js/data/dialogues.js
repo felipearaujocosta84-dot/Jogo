@@ -78,18 +78,24 @@ RPG.CHAR_DIALOGUE = {
 
 // Conversas entre NPCs (aparecem em baloes quando eles se encontram)
 RPG.NPC_CHATS = [
-  { a: 'rosa', b: 'rosaboy', lines: [['a', 'Maninho! Já treinou hoje?'], ['b', 'E-eu li sobre treino... conta?'], ['a', 'NÃO conta!']] },
-  { a: 'rosa', b: 'samurai', lines: [['a', 'Kuro! Duelo! Agora!'], ['b', '...Amanhã.'], ['a', 'Você disse isso ONTEM!']] },
-  { a: 'sasifu', b: 'tico', lines: [['b', 'Sasifu, você vai pagar por esse peixe?'], ['a', '...que peixe?...']] },
-  { a: 'zombie', b: 'g4', lines: [['a', 'Posso entrar só pra comprar sal?'], ['b', 'Regras são regras, Zeca.'], ['a', 'Sal é uma regra também!']] },
-  { a: 'sheep', b: 'zombie', lines: [['a', 'Zeca... posso cochilar aqui?'], ['b', 'Claro! Eu cuido da fogueira!']] },
-  { a: 'lumi', b: 'sheep', lines: [['a', 'Nuvem, olha a lua!'], ['b', '...zzz... que bonita...'], ['a', 'Você nem abriu o olho!']] },
-  { a: 'lumi', b: 'elf', lines: [['b', 'Sua magia assustou os vagalumes de novo.'], ['a', 'Desculpa! Eles ficaram brilhando mais forte, pelo menos?']] },
-  { a: 'elf', b: 'hero', lines: [['a', 'Você pisa como um javali.'], ['b', 'Obrigado...?']] },
-  { a: 'isolda', b: 'g1', lines: [['a', 'Relatório.'], ['b', 'Nada a relatar, capitã!'], ['a', 'Então relate isso mais alto.']] },
-  { a: 'rosalva', b: 'brom', lines: [['a', 'Brom, a ópera volta mês que vem.'], ['b', '...Não estou chorando. É fuligem.']] },
-  { a: 'orvalho', b: 'rosaboy', lines: [['a', 'Piko, terminou o bestiário?'], ['b', 'D-duas vezes!'], ['a', 'Excelente! Agora leia de trás pra frente.']] },
-  { a: 't1', b: 't3', lines: [['a', 'Viu o preço do trigo?'], ['b', 'Um absurdo, meu filho, um absurdo.']] },
-  { a: 'juca', b: 'tico', lines: [['a', 'Tem carta pra você, Tico!'], ['b', 'É cobrança?'], ['a', '...Tchau!']] },
-  { a: 'fausta', b: 't7', lines: [['a', 'Joaquim, os slimes voltaram!'], ['b', 'De novo? Eles adoram nosso trigo.']] },
+  // Vila Trigal
+  { a: 'joaquim', b: 'marta', lines: [['a', 'Marta, os slimes voltaram pro trigo!'], ['b', 'De novo? Eles adoram a nossa colheita.'], ['a', 'Pelo menos não comem a cevada.']] },
+  { a: 'nina', b: 'barnabe', lines: [['a', 'Vovô, conta de novo a história da estrela que caiu?'], ['b', 'Depois do jantar, pequena.'], ['a', 'Você sempre dorme no meio!']] },
+  { a: 'lia', b: 'celia', lines: [['a', 'Dona Célia, trouxe as flores da manhã!'], ['b', 'Lindas, Lia. Vou pôr na janela da venda.']] },
+  { a: 'theo', b: 'lia', lines: [['a', 'Lia! Tem carta pra você!'], ['b', 'É do meu primo de Aurélia?'], ['a', 'Não sei, eu só entrego... mas tem cheiro de doce.']] },
+  { a: 'theo', b: 'barnabe', lines: [['b', 'Alguma notícia da capital, Theo?'], ['a', 'O Capitão Victor dobrou a guarda no portão.'], ['b', 'Hmm. Tempos estranhos.']] },
+  // Aurélia e castelo
+  { a: 'aldric', b: 'elena', lines: [['a', 'Os cristais escuros já chegaram à floresta, Elena.'], ['b', 'Então precisamos de heróis, não de muralhas.']] },
+  { a: 'merlin', b: 'aldric', lines: [['a', 'Majestade, as estrelas estão fora do lugar.'], ['b', 'Fale como gente, Merlin.'], ['a', '...Algo ruim está vindo.']] },
+  { a: 'livia', b: 'elena', lines: [['a', 'Mãe, posso ir ao mercado sozinha?'], ['b', 'Com o Lucas por perto, pode.'], ['a', 'Ele fica me olhando o tempo todo!']] },
+  { a: 'rafael', b: 'livia', lines: [['b', 'Rafael, você treinou com o Capitão de novo?'], ['a', 'E ganhei! ...Uma vez. De cinco.']] },
+  { a: 'victor', b: 'rafael', lines: [['a', 'Guarda alta, Alteza!'], ['b', 'Está alta!'], ['a', 'Mais alta. Inimigo não espera.']] },
+  { a: 'lucas', b: 'livia', lines: [['b', 'Lucas, relaxa, ninguém vai me sequestrar no jardim.'], ['a', 'É meu dever, Alteza.']] },
+  // Taverna
+  { a: 'paulo', b: 'leo', lines: [['a', 'Léo, toca aquela do javali dourado!'], ['b', 'Pela décima vez hoje?'], ['a', 'Os clientes pedem! ...Eu peço.']] },
+  { a: 'theo', b: 'merlin', lines: [['a', 'Mestre Merlin, é verdade que o senhor tem 300 anos?'], ['b', 'Duzentos e oitenta e sete. Não me envelheça.']] },
+  { a: 'leo', b: 'marco', lines: [['b', 'Mapeei a Ponte Velha hoje. Quase caí no rio.'], ['a', 'Isso dá uma balada! "O cartógrafo molhado"!']] },
+  { a: 'otavio', b: 'kael', lines: [['a', 'Você não era dos Corvos?'], ['b', 'Era. Agora só bebo chá.'], ['a', '...Vou contar meu troco duas vezes.']] },
+  // Natureza
+  { a: 'faelan', b: 'sylvanus', lines: [['a', 'Guardião, as raízes do leste estão escurecendo.'], ['b', 'Eu sinto, Faelan. A floresta tem febre.']] },
 ];

@@ -30,7 +30,7 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 ## O que já está pronto (versão 0.1 — Capítulo 1)
 
 - **9 personagens jogáveis**: os 8 da imagem de referência (Ren, Momo, Piko, Sasifu, Kuro, Zeca, Nuvem, Lira) + **Lumi**, a maga lunar ovelha da folha de sprites própria, com tela de seleção animada.
-  Cada um tem atributos, especial e passiva próprios. Os não escolhidos continuam no mundo como NPCs com rotina, falas e missões.
+  Cada um tem atributos, especial e passiva próprios. (Os não escolhidos não aparecem mais como NPCs: o mundo agora é povoado só pelos 30 NPCs abaixo. Para trazê-los de volta, ligue `RPG.PLAYABLE_AS_NPC = true` em `js/data/npcs.js`.)
 - **Animações dos personagens** (geradas por `tools/animate_sprites.py` a partir da arte da referência, com cabeça, tronco, braços e pernas animados separadamente): parado, andar e correr em 3 direções (frente, lado, costas, 6 quadros cada), 3 golpes de combo diferentes com arma e rastro (5–6 quadros), especial com aura, defesa, esquiva rolando, dano, queda, pulo e interação. Cada personagem tem a sua arma: espada (Ren), varinha de coração (Momo), adaga (Piko), garras (Sasifu), katana (Kuro), punhos (Zeca), cajado de pastor (Nuvem) e lâmina de folha (Lira).
 - **Lumi (folha de pixel art oficial)**: importada por `tools/import_sheet.py` direto de `assets/reference/lumi_referencia.png`, **quadro a quadro, em escala 1:1** (sem esticar, sem redesenhar; só a paleta é reduzida a 256 cores para o arquivo ficar leve). Cada quadro é ancorado pelos pés (linha de chão da seção da folha, para manter os quiques do pulo/corrida) e pelo centro da cabeça. Animações usadas no jogo:
   parado (frente/lado/costas), andar (5 quadros), correr (4), ataques 1-2-3 do combo (quadros do "Ataque Básico"; o chute voador foi espelhado para olhar para o mesmo lado dos outros), especial/magia (varinha + habilidade + lua crescente), defesa, esquiva (rolamento), dano, morte, queda e recuperação (ao reviver), pulo (ao subir de nível), interação, uso de item (ao beber poção), emoções (quando alguém conversa com ela como NPC) e expressões (quando fica parada por um tempo).
@@ -38,7 +38,19 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 - **Mundo aberto do Vale de Aurora** (150×120 tiles): Cidade Real de Aurélia (muralhas, 3 portões, castelo, mercado com bancas, ferreiro, taverna, clínica, casas, estábulo, quartel, praça com chafariz, postes de luz), Vila Trigal (fazendas, moinho, pasto), floresta densa, rio com ponte de madeira e de pedra, lago, cascata, montanhas, caverna com masmorra, Ruínas de Elúvia, acampamento de caçadores, acampamento de bandidos, arena, cais.
 - **Interiores acessíveis:** taverna, forja, casas, clínica, castelo e a Caverna do Eco (masmorra).
 - **Ambiente vivo:** árvores balançando, folhas caindo, borboletas, pássaros, coelhos, cervos, ovelhas, vagalumes à noite, partículas de luz, ciclo dia/noite com iluminação dinâmica (lampiões, fogueiras, janelas), nuvens, chuva com respingos, água animada. A vegetação não some ao mover a câmera (culling por blocos com margem).
-- **NPCs** com nome, personalidade, retrato, rotina por horário (trabalham, passeiam, dormem, entram em casas), guardas patrulhando, moradores andando, conversas entre NPCs, reações ao jogador, sistema de amizade e presentes.
+- **30 NPCs com folhas de sprite próprias** (`assets/npcs/<id>.png`, as imagens originais enviadas, sem alteração). Substituíram todos os NPCs antigos (Bento, Isolda, Brom, Orvalho, Rosalva, Clara, os moradores e guardas genéricos etc.). Cada um tem nome (aparece acima da cabeça quando você chega perto e no diálogo, com a profissão), retrato (o rosto recortado da própria folha), personalidade, profissão, casa, rotina por horário, falas próprias, conversas entre eles e, quando faz sentido, loja, missão ou serviço:
+
+  | Onde | NPCs |
+  |---|---|
+  | Vila Trigal | Theo (mensageiro), Lia (florista), Nina (neta do ancião), Ancião Barnabé, Dona Célia (venda da vila) |
+  | Plantações da vila | Joaquim e Marta (agricultores) |
+  | Aurélia (praça e mercado) | Otávio (mercado), Félix (alquimia), Léo (bardo, na fonte de dia e na taverna à noite), Capitão Victor (treino de manhã, praça à tarde, portão à noite), Lucas (cavaleiro, patrulha a frente do castelo) |
+  | Forja / Casa de Cura / Taverna | Bruno (ferreiro e aprimoramentos), Helena (curandeira), Paulo (cozinheiro, quarto para descansar) |
+  | Castelo | Rei Aldric, Rainha Elena, Princesa Lívia (jardim do castelo de dia), Príncipe Rafael (treina de manhã), Mestre Merlin (mago real) |
+  | Campos e arredores | Marco (cartógrafo, oeste de Aurélia), Dario (mestre da arena e armeiro), Tiago (lenhador, orla da floresta), Kael (acampamento dos Corvos) |
+  | Natureza | Faelan (elfo, floresta), Sylvanus (Árvore Anciã), Aurora (Círculo de Pedras), Thorin (Encosta do Minério), Diana (acampamento do caçador), Morgana (Lago Espelhado, só à noite) |
+
+  Animações tiradas da folha (9 linhas de 96×128): parado, andar para baixo/cima/lados, falar (enquanto você conversa com ele), dormir (quem dorme dentro de um interior aparece dormindo; quem dorme numa casa trancada some, como se tivesse entrado), interagir (de vez em quando, e quando recebe um presente/entrega) e trabalhar.
 - **Diálogos com escolhas**, retratos e efeito de digitação, em português.
 - **Combate em tempo real:** combo de 3–4 golpes, especiais diferentes por personagem, esquiva com invencibilidade, defesa e aparar, críticos, empurrão, números de dano, tremor e congelamento de impacto, 11 tipos de inimigo com IAs diferentes, 2 chefes (Lobo Alfa e Golem de Musgo) e duelos contra personagens.
 - **Progressão:** XP e níveis, 3 pontos de atributo por nível (força, defesa, velocidade, energia), árvore de habilidades com 4 ramos (15 nós), habilidades ativas, aprimoramento de equipamentos no ferreiro (+1 a +5).
@@ -53,6 +65,10 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 - **Regiões e cidades:** só existe a 1ª região (Vale de Aurora) com 1 cidade grande (Aurélia) e 1 vila. As outras 2 cidades grandes e as regiões seguintes (ex.: Montes Cinzentos) ainda não foram feitas.
 - **Personagens:** a imagem enviada tem **8** personagens (não 10) + a Lumi, que veio numa folha separada. Se houver mais, envie a folha que eles entram no mesmo sistema (`tools/import_sheet.py`).
 - **Limites da Lumi:** a folha só tem uma vista de costas parada (`idle_3`), então andar/correr para cima usa a vista de lado; andar para baixo usa os quadros 3/4 da caminhada (a folha não tem caminhada de frente). A esquerda é a direita espelhada. Os quadros "Habilidade" 3 a 5 da folha não foram usados porque os efeitos azuis cobrem o corpo e não dá para separá-los sem apagar cabelo; o especial usa os quadros 1 e 2 dessa seção. O quadro 3 da Defesa (com a barreira) também ficou de fora: a barreira é desenhada por cima no jogo. A folha tem ~145px de altura por personagem, então a Lumi fica um pouco menor que os outros (é o tamanho original dela).
+- **Limites das folhas dos 30 NPCs (não inventei quadros):**
+  - **Trabalhar:** só 4 folhas têm quadros de trabalho de verdade na linha 6: Marta (cesta), Bruno (bigorna; as colunas 1 e 5 vêm cortadas na folha e foram puladas), Tiago (machado; a coluna 5 é uma pose sentada e ficou de fora) e Léo (alaúde). Nas outras 26, essa linha é uma cópia da caminhada lateral (ou uma vista de costas). Por isso esses NPCs ficam na animação "parado" enquanto trabalham.
+  - **Direções:** as folhas não seguem o mesmo padrão nas linhas laterais. Conferi uma por uma e anotei em `sheet.side` (`js/data/npcs.js`). Quando a folha só tem um lado, o outro é espelhado. A do Kael só tem um lado verdadeiro. Na do Thorin, as duas linhas laterais são vistas de costas, então de lado ele usa a caminhada de frente.
+  - **Duelo:** o Lucas (missão "Duelo ao Entardecer") não tem quadros de ataque na folha. No duelo ele usa a pose de "interagir" para preparar e golpear, mais o efeito de corte do jogo.
 - **Limites das animações:** elas são feitas animando partes recortadas de um único desenho de frente de cada personagem. A **vista de lado** é esse desenho de frente levemente virado (não existe arte de perfil na referência) e a **vista de costas** foi gerada cobrindo o rosto com a cor do cabelo. As armas são desenhos originais provisórios. Tudo pode ser trocado por quadros desenhados à mão no mesmo formato de atlas.
 - **Arte do cenário, inimigos e moradores** é original e procedural (desenhada por código), feita para ser substituída por arte final.
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
@@ -67,12 +83,14 @@ rpg/
 ├── assets/
 │   ├── reference/          imagem de referência original dos personagens
 │   ├── sprites/<id>.png    atlas de animação de cada personagem + atlas.json
-│   └── portraits/<id>.png  retratos para diálogos e seleção
+│   ├── portraits/<id>.png  retratos para diálogos e seleção
+│   └── npcs/<id>.png       folhas originais dos 30 NPCs (embutidas em js/data/npcSheets.js)
 ├── tools/
 │   ├── extract_frames.py   recorta os quadros da imagem de referência
 │   ├── build_sprites.py    gera os retratos
 │   ├── animate_sprites.py  gera todas as animações (rig de partes) e js/data/spriteData.js
-│   └── import_sheet.py     importa a Lumi da folha de pixel art (quadros 1:1, tabela de animações própria)
+│   ├── import_sheet.py     importa a Lumi da folha de pixel art (quadros 1:1, tabela de animações própria)
+│   └── import_npcs.py      copia as folhas dos NPCs para assets/npcs e gera js/data/npcSheets.js
 └── js/
     ├── core/namespace.js   utilidades, ruído, eventos
     ├── data/               personagens, itens, inimigos, habilidades, NPCs, diálogos, missões, sprites embutidos
@@ -94,12 +112,12 @@ rpg/
   Para usar quadros desenhados à mão: monte `assets/sprites/<id>.png` com os mesmos nomes de quadro (`walk_s0`, `attack1_f2`...) e as posições em `assets/sprites/atlas.json` (`[x, y, largura, altura, deslocX, deslocY]` dentro da célula de 220×196, pés a 3px do fundo) e rode `python3 tools/animate_sprites.py --embed-only`, que regenera `js/data/spriteData.js` (embutido para abrir até via `file://`).
 - **Retratos:** substitua `assets/portraits/<id>.png` e rode `python3 tools/animate_sprites.py --embed-only`.
 - **Personagem vinda de folha de sprites pronta (como a Lumi):** ajuste as seções/quadros no topo de `tools/import_sheet.py` (`SECT`, `ANIMS`) e rode `python3 tools/import_sheet.py --preview /tmp/previa`. Ele grava `assets/sprites/<id>.png`, os quadros em `atlas.json` (`frames.<id>`) e a tabela de animações própria (`charAnims.<id>`), que o jogo usa no lugar da tabela comum. Rodar `animate_sprites.py` de novo preserva esses personagens.
-- **Cenário/inimigos/moradores:** são gerados em `js/world/textures.js` com chaves como `tree_oak0`, `enemy_slime_0`, `npc_bento`. Para usar uma imagem, na `BootScene`, depois de `RPG.Textures.generate`, remova a procedural (`this.textures.remove('tree_oak0')`) e adicione a sua com a mesma chave (`this.textures.addBase64(...)` ou `addImage`).
+- **Cenário/inimigos/moradores:** são gerados em `js/world/textures.js` com chaves como `tree_oak0` e `enemy_slime_0`. Para usar uma imagem, na `BootScene`, depois de `RPG.Textures.generate`, remova a procedural (`this.textures.remove('tree_oak0')`) e adicione a sua com a mesma chave (`this.textures.addBase64(...)` ou `addImage`).
 - **Efeitos sonoros:** `RPG.Audio.loadFile('hit', 'assets/audio/hit.ogg')` troca um efeito sintetizado por um arquivo (precisa de servidor local, não funciona em `file://`). Trocar as **músicas** por arquivos ainda não está implementado.
 
 ## Como adicionar conteúdo
 
 - **Missão nova:** adicione um objeto em `js/data/quests.js` (`RPG.QUESTS`). Tipos de objetivo: `talk`, `reach`, `kill`, `collect`, `inspect`, `enter`, `deliver`, `chest`, `zone`, `escort`, `duel`, `gift`, `race`.
-- **NPC novo:** `js/data/npcs.js` (aparência, rotina por horário, falas).
+- **NPC novo:** salve a folha (576×1152, 6×9 quadros de 96×128) em `assets/npcs/<id>.png`, acrescente o id na lista `IDS` de `tools/import_npcs.py` e rode `python3 tools/import_npcs.py`. Depois crie a entrada em `js/data/npcs.js` com `sheet: { side, work }`, a rotina por horário (`schedule`) ou patrulha (`patrol`) e as falas.
 - **Inimigo novo:** `js/data/enemies.js` + desenho em `textures.js` (`makeEnemies`).
 - **Item novo:** `js/data/items.js`.

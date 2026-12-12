@@ -193,9 +193,9 @@ RPG.buildWorld = function () {
     B.push(o); return o;
   };
   building('tavern', 103.5, 44, 7, 4, true, 'tavern', 'Taverna do Javali Dourado');
-  building('smithy', 119.5, 44, 6, 4, true, 'smithy', 'Forja de Brom');
-  building('house_red', 103.5, 54, 5, 3, true, 'house_momo', 'Casa de Momo e Piko');
-  building('house_blue', 118.5, 54, 5, 3, true, 'clinic', 'Casa de Cura da Irmã Clara');
+  building('smithy', 119.5, 44, 6, 4, true, 'smithy', 'Forja do Bruno');
+  building('house_red', 103.5, 54, 5, 3, true, 'house_momo', 'Casa de Otávio, o Comerciante');
+  building('house_blue', 118.5, 54, 5, 3, true, 'clinic', 'Casa de Cura de Helena');
   building('house_green', 95.5, 40, 4, 3, true, null, 'Casa trancada');
   building('house_red', 127.5, 40, 4, 3, true, null, 'Casa trancada');
   building('house_blue', 95.5, 61, 4, 3, true, null, 'Casa trancada');
@@ -222,11 +222,11 @@ RPG.buildWorld = function () {
   }
   // campo de treino (fora do portao oeste)
   for (const [x, y] of [[82, 49], [84, 48], [86, 49]]) add('dummy', x + 0.5, y + 1, { enemy: 'boneco' });
-  add('sign', 88.5, 44, { text: 'Campo de Treino — "Bata sem medo, eles não reclamam." — Capitã Isolda' });
+  add('sign', 88.5, 44, { text: 'Campo de Treino — "Bata sem medo, eles não reclamam." — Capitão Victor' });
   add('sign', 89.5, 50, { text: 'Oeste: Ponte Velha e Ruínas de Elúvia. Norte: Árvore Anciã e Caverna Eco.' });
 
   // Vila Trigal
-  building('house_village', 97.5, 91, 4, 3, true, 'house_bento', 'Casa do Ancião Bento');
+  building('house_village', 97.5, 91, 4, 3, true, 'house_bento', 'Casa do Ancião Barnabé');
   building('house_village', 108.5, 90, 4, 3, true, null, 'Casa trancada');
   building('house_village', 97.5, 100, 4, 3, true, null, 'Casa trancada');
   building('house_village', 109.5, 101, 4, 3, true, null, 'Casa trancada');
@@ -292,7 +292,7 @@ RPG.buildWorld = function () {
   add('chest', 144.5, 100, { chest: 'corvos', loot: [['anel_brasa', 1], ['gold', 120]] }); blockRect(144, 99, 1, 1);
   // Arena
   for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; const x = 130 + Math.cos(a) * 6, y = 80 + Math.sin(a) * 4.5; if (Math.abs(Math.cos(a) + 1) < 0.15) continue; add('fence_post', x, y + 0.5); }
-  add('sign', 124.5, 77, { text: 'Arena dos Javalis — Fale com Gaspar para o desafio.' });
+  add('sign', 124.5, 77, { text: 'Arena dos Javalis — Fale com Dario para o desafio.' });
   // Colina
   add('bench', 70.5, 39.5); add('flowers_r', 69, 41); add('flowers_y', 72, 40);
   // Baus espalhados
@@ -372,16 +372,16 @@ RPG.buildWorld = function () {
   ifurn('fireplace', 175, 4, 2, 1, { light: true }); ifurn('barrel', 163.5, 6); ifurn('barrel', 163.5, 7);
   for (let x = 167; x <= 171; x++) itile[11 * MW + x] = RPG.ITILE.RUG;
   // ferraria
-  room('smithy', 180, 2, 10, 8, RPG.ITILE.STONE, 'Forja de Brom');
+  room('smithy', 180, 2, 10, 8, RPG.ITILE.STONE, 'Forja do Bruno');
   ifurn('forge', 182.5, 4, 2, 1, { light: true }); ifurn('anvil', 185, 5.5); ifurn('weapon_rack', 188, 4, 1, 1); ifurn('barrel', 188.5, 7.5);
   // casa de momo e piko
-  room('house_momo', 194, 2, 8, 7, RPG.ITILE.WOOD, 'Casa de Momo e Piko');
+  room('house_momo', 194, 2, 8, 7, RPG.ITILE.WOOD, 'Casa de Otávio, o Comerciante');
   ifurn('bed', 195.5, 4.8, 1, 2); ifurn('bed', 197, 4.8, 1, 2); ifurn('shelf', 199.5, 3.9, 2, 1); ifurn('table', 199, 6.5, 2, 1);
   // casa do anciao
-  room('house_bento', 204, 2, 8, 7, RPG.ITILE.WOOD, 'Casa do Ancião Bento');
+  room('house_bento', 204, 2, 8, 7, RPG.ITILE.WOOD, 'Casa do Ancião Barnabé');
   ifurn('bed', 205.5, 4.8, 1, 2); ifurn('fireplace', 209, 4, 2, 1, { light: true }); ifurn('table', 207, 6.5, 2, 1); ifurn('shelf', 210.5, 3.9, 1, 1);
   // casa de cura
-  room('clinic', 214, 2, 9, 7, RPG.ITILE.WOOD, 'Casa de Cura');
+  room('clinic', 214, 2, 9, 7, RPG.ITILE.WOOD, 'Casa de Cura de Helena');
   ifurn('bed', 215.5, 4.8, 1, 2); ifurn('bed', 217, 4.8, 1, 2); ifurn('shelf', 220, 3.9, 2, 1); ifurn('herb_table', 219.5, 6.5, 2, 1);
   // castelo
   room('castle', 162, 16, 19, 14, RPG.ITILE.STONE, 'Salão do Trono');

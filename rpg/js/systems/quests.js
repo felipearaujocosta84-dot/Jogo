@@ -2,8 +2,10 @@
 RPG.npcName = function (id) {
   if (RPG.CHARACTERS[id]) return RPG.CHARACTERS[id].name;
   if (RPG.NPCS[id]) return RPG.NPCS[id].name;
-  const t = RPG.TOWNSFOLK.find((x) => x.id === id); return t ? t.name : id;
+  return id;
 };
+// NPC recebe/mexe em algo: toca os quadros de "interagir" da folha dele
+RPG.pokeNpc = function (id) { const n = RPG.scene && RPG.scene.npcById && RPG.scene.npcById(id); if (n) n.interactT = 1600; };
 // [principal, alternativo] -> o primeiro que nao for o protagonista
 RPG.resolveNpc = function (ref) {
   if (!Array.isArray(ref)) return ref;
@@ -178,13 +180,13 @@ RPG.Quests = {
         if (o.type === 'deliver') {
           const has = RPG.Inv.count(o.item) >= o.n && (!o.take2 || RPG.Inv.count(o.take2[0]) >= o.take2[1]);
           if (!has) return { qid: id, dialog: [`Ainda preciso de: ${RPG.ITEMS[o.item].name} x${o.n}${o.take2 ? `, ${RPG.ITEMS[o.take2[0]].name} x${o.take2[1]}` : ''}.`], done: null };
-          return { qid: id, dialog: o.dialog, done: () => { RPG.Inv.remove(o.item, o.n); if (o.take2) RPG.Inv.remove(o.take2[0], o.take2[1]); this.st(id).prog[i] = 1; this.checkStep(id); } };
+          return { qid: id, dialog: o.dialog, done: () => { RPG.pokeNpc(npc); RPG.Inv.remove(o.item, o.n); if (o.take2) RPG.Inv.remove(o.take2[0], o.take2[1]); this.st(id).prog[i] = 1; this.checkStep(id); } };
         }
         if (o.type === 'gift') {
           const it = o.items.find((x) => RPG.Inv.count(x) > 0);
           if (!it) return { qid: id, dialog: ['...', { s: 'player', t: '(Preciso de um Doce de Mel ou uma Flor da Aurora.)' }], done: null };
-          const ch = RPG.CHAR_DIALOGUE[npc];
-          return { qid: id, dialog: [{ s: 'player', t: `Trouxe isto pra você: ${RPG.ITEMS[it].name}.` }, ch ? ch.likeReply : 'Obrigado(a)!'], done: () => { RPG.Inv.remove(it, 1); this.st(id).prog[i] = 1; this.checkStep(id); } };
+          const ch = RPG.CHAR_DIALOGUE[npc] || RPG.NPCS[npc];
+          return { qid: id, dialog: [{ s: 'player', t: `Trouxe isto pra você: ${RPG.ITEMS[it].name}.` }, (ch && ch.likeReply) || 'Obrigado(a)!'], done: () => { RPG.pokeNpc(npc); RPG.Inv.remove(it, 1); this.st(id).prog[i] = 1; this.checkStep(id); } };
         }
         if (o.type === 'duel') {
           if (!RPG.Cond({ time: o.time })) return { qid: id, dialog: [`Volte entre ${o.time[0]}h e ${o.time[1]}h. O entardecer é a hora certa.`], done: null };

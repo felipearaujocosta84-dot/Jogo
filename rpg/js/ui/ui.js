@@ -7,8 +7,7 @@ RPG.UI = (() => {
   const portrait = (id) => {
     if (id === 'player') id = RPG.state.charId;
     if (RPG.PORTRAIT_DATA[id]) return RPG.PORTRAIT_DATA[id];
-    const t = RPG.TOWNSFOLK.find((x) => x.id === id);
-    if (t) return RPG.Textures.npcPortrait('look_' + t.look, RPG.EXTRA_LOOKS[t.look]);
+    if (RPG.NPC_PORTRAIT && RPG.NPC_PORTRAIT[id]) return RPG.NPC_PORTRAIT[id]; // rosto recortado da folha original
     return RPG.Textures.npcPortrait(id);
   };
   // desenha um quadro do atlas recortado num canvas (titulo e selecao)
@@ -263,7 +262,7 @@ RPG.UI = (() => {
       <div class="info"><h4>${RPG.CHARACTERS[s.charId].name} — Nível ${s.level}</h4>
       <div class="st">Vida ${st.maxHp} • Energia ${st.maxEnergy}<br>Força ${st.atk} • Defesa ${st.def}<br>Velocidade ${st.spd} • Crítico ${Math.round(st.crit * 100)}%</div>
       <p style="font-size:12px">Especial: <b>${RPG.CHARACTERS[s.charId].special.name}</b> (${st.specialCost} energia)<br>${RPG.CHARACTERS[s.charId].passive}</p>
-      <p style="font-size:12px;opacity:.7">Aprimoramentos são feitos com Brom, o ferreiro de Aurélia.</p></div></div>`;
+      <p style="font-size:12px;opacity:.7">Aprimoramentos são feitos com Bruno, o ferreiro de Aurélia.</p></div></div>`;
     b.querySelectorAll('button[data-id]').forEach((el) => el.onclick = () => { RPG.Inv.equip(el.dataset.id); tabEquip(b); });
   }
   function tabSkills(b) {
@@ -338,7 +337,6 @@ RPG.UI = (() => {
     const end = () => { npc.talking = false; npc.updateMarker(); };
     const q = RPG.Quests.talkFor(id);
     if (q) return runDialog(q.dialog, { npc: id, qid: q.qid }, () => { if (q.done) q.done(); end(); });
-    if (npc.def.townsfolk) return runDialog([U.pick(npc.def.lines)], { npc: id }, end);
     const isChar = npc.isChar, D = isChar ? RPG.CHAR_DIALOGUE[id] : npc.def;
     const night = RPG.scene.ambient.isNight();
     let greet;
@@ -357,7 +355,7 @@ RPG.UI = (() => {
     if (npc.def.rest) choices.push({ t: '🛏 Alugar quarto e descansar (20 moedas)', req: { gold: 20 }, a: [['gold', -20], ['rest']] });
     if (npc.def.heal) choices.push({ t: '✚ Pedir uma bênção de cura', a: [['heal']], go: ['Pronto. Vá com a luz.'] });
     const gifts = Object.keys(s.inv).filter((it) => RPG.ITEMS[it].type === 'gift' || (isChar && D.likes && D.likes.includes(it) && RPG.ITEMS[it].type !== 'quest'));
-    if (gifts.length && (isChar || !npc.def.townsfolk)) choices.push({ t: '🎁 Dar um presente', go: [{ c: gifts.slice(0, 5).map((it) => ({ t: `${RPG.ITEMS[it].name} (x${s.inv[it]})`, a: [['_gift', id, it]] })).concat([{ t: 'Deixa pra lá.' }]) }] });
+    if (gifts.length) choices.push({ t: '🎁 Dar um presente', go: [{ c: gifts.slice(0, 5).map((it) => ({ t: `${RPG.ITEMS[it].name} (x${s.inv[it]})`, a: [['_gift', id, it]] })).concat([{ t: 'Deixa pra lá.' }]) }] });
     choices.push({ t: 'Até mais!' });
     runDialog([greet, { c: choices }], { npc: id }, end);
   }
@@ -385,7 +383,7 @@ RPG.UI = (() => {
     };
     const act = (a) => {
       if (a[0] === '_chat') { queue.unshift(chatLine(a[1])); return; }
-      if (a[0] === '_gift') { const [, id, it] = a; const D = RPG.CHAR_DIALOGUE[id]; RPG.Inv.remove(it, 1); const liked = D && D.likes && D.likes.includes(it); RPG.state.rel[id] = (RPG.state.rel[id] || 0) + (liked ? 2 : 1); toast(`Amizade com ${RPG.npcName(id)} +${liked ? 2 : 1}`, 'heart'); queue.unshift(liked ? D.likeReply : 'Oh, obrigado(a)! Que gentileza.'); return; }
+      if (a[0] === '_gift') { const [, id, it] = a; const D = RPG.CHAR_DIALOGUE[id] || RPG.NPCS[id]; RPG.Inv.remove(it, 1); const nn = RPG.scene && RPG.scene.npcById && RPG.scene.npcById(id); if (nn) nn.interactT = 1600; const liked = D && D.likes && D.likes.includes(it); RPG.state.rel[id] = (RPG.state.rel[id] || 0) + (liked ? 2 : 1); toast(`Amizade com ${RPG.npcName(id)} +${liked ? 2 : 1}`, 'heart'); queue.unshift(liked && D.likeReply ? D.likeReply : 'Oh, obrigado(a)! Que gentileza.'); return; }
       RPG.Quests.doAction(a, ctx);
     };
     const showLine = (who, text) => {
@@ -437,11 +435,11 @@ RPG.UI = (() => {
     render();
   }
   function openSmith() {
-    if (!RPG.state.flags.forja_liberada) { runDialog(['A forja grande está fria. Sem minério, não aprimoro nada. Fala comigo sobre "Ferro e Fogo".'], { npc: 'brom' }); return; }
+    if (!RPG.state.flags.forja_liberada) { runDialog(['A forja grande está fria. Sem minério, não aprimoro nada. Fala comigo sobre "Ferro e Fogo".'], { npc: 'bruno' }); return; }
     shopOpen = true; const ov = $('menu'); ov.classList.remove('hidden');
     const render = () => {
       const s = RPG.state; const eqs = Object.keys(s.inv).filter((id) => ['weapon', 'armor', 'acc'].includes(RPG.ITEMS[id].type));
-      ov.innerHTML = `<div class="win"><div class="head"><span class="tab on">Forja de Brom — Aprimoramentos</span><span class="gold" style="margin-left:10px">◉ ${s.gold}</span><button class="x">✕</button></div><div class="body">${eqs.map((id) => { const c = RPG.Inv.upgradeCost(id), can = RPG.Inv.canUpgrade(id); return `<div class="li"><img src="${RPG.Textures.itemIcon(id)}"><span>${RPG.ITEMS[id].name} +${s.upgrades[id] || 0}<small>${c ? `Próximo: ◉ ${c.gold} + ${Object.entries(c.mats).map(([m, n]) => `${RPG.ITEMS[m].name} ${RPG.Inv.count(m)}/${n}`).join(', ')}` : 'Nível máximo'}</small></span><button class="btn small gold" data-u="${id}" ${can === true ? '' : 'disabled'}>${can === true ? 'Aprimorar' : can}</button></div>`; }).join('') || '<i>Nenhum equipamento.</i>'}<p style="font-size:12px;opacity:.7">Cada nível aumenta os atributos do item em 20% (+1 em força/defesa).</p></div></div>`;
+      ov.innerHTML = `<div class="win"><div class="head"><span class="tab on">Forja do Bruno — Aprimoramentos</span><span class="gold" style="margin-left:10px">◉ ${s.gold}</span><button class="x">✕</button></div><div class="body">${eqs.map((id) => { const c = RPG.Inv.upgradeCost(id), can = RPG.Inv.canUpgrade(id); return `<div class="li"><img src="${RPG.Textures.itemIcon(id)}"><span>${RPG.ITEMS[id].name} +${s.upgrades[id] || 0}<small>${c ? `Próximo: ◉ ${c.gold} + ${Object.entries(c.mats).map(([m, n]) => `${RPG.ITEMS[m].name} ${RPG.Inv.count(m)}/${n}`).join(', ')}` : 'Nível máximo'}</small></span><button class="btn small gold" data-u="${id}" ${can === true ? '' : 'disabled'}>${can === true ? 'Aprimorar' : can}</button></div>`; }).join('') || '<i>Nenhum equipamento.</i>'}<p style="font-size:12px;opacity:.7">Cada nível aumenta os atributos do item em 20% (+1 em força/defesa).</p></div></div>`;
       ov.querySelector('.x').onclick = closeShop;
       ov.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { if (RPG.Inv.upgrade(b.dataset.u)) toast(`${RPG.ITEMS[b.dataset.u].name} aprimorado!`, 'quest', b.dataset.u); render(); });
     };

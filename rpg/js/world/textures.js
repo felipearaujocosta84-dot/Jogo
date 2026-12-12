@@ -674,7 +674,6 @@ RPG.Textures = (() => {
     scene = sc;
     makeTrees(); makeFlora(); makeBuildings(); makeFurniture(); makeEnemies(); makeCritters(); makeFx();
     for (const id in RPG.NPCS) if (RPG.NPCS[id].look) makeVillager('npc_' + id, RPG.NPCS[id].look);
-    for (const k in RPG.EXTRA_LOOKS) makeVillager('npc_' + k, RPG.EXTRA_LOOKS[k]);
   }
   return { generate, itemIcon, npcPortrait, villagerDraw, canvas };
 })();

@@ -3,14 +3,16 @@
 RPG.NPC = class NPC extends RPG.Actor {
   constructor(scene, id, def) {
     const isChar = !!RPG.CHARACTERS[id];
-    const tex = isChar ? 'char_' + id : def.critter ? def.critter + '_0' : 'npc_' + (def.lookKey || id);
-    super(scene, 0, 0, { kind: isChar ? 'char' : def.critter ? 'critter' : 'villager', tex, scale: isChar ? 0.5 : def.critter ? 0.9 : 0.85, radius: 9 });
-    this.id = id; this.def = def; this.isChar = isChar; this.name = def.name || RPG.npcName(id);
+    // NPCs com folha propria (assets/npcs/<id>.png): 9 linhas de animacao
+    const isSheet = !isChar && !!(def.sheet && RPG.NPC_SHEET_DATA && RPG.NPC_SHEET_DATA[id]);
+    const tex = isChar ? 'char_' + id : isSheet ? 'npcs_' + id : def.critter ? def.critter + '_0' : 'npc_' + (def.lookKey || id);
+    super(scene, 0, 0, { kind: isChar ? 'char' : isSheet ? 'sheet' : def.critter ? 'critter' : 'villager', tex, scale: isChar ? 0.5 : isSheet ? RPG.NPC_SHEET.scale : def.critter ? 0.9 : 0.85, radius: 9 });
+    this.id = id; this.def = def; this.isChar = isChar; this.isSheet = isSheet; this.interactT = 0; this.name = def.name || RPG.npcName(id);
     this.schedule = def.schedule; this.patrol = def.patrol; this.wanderC = def.wander;
     this.path = null; this.target = null; this.activity = 'stand'; this.hidden = false; this.follow = false;
     this.talkCool = 0; this.bubbleT = 0; this.greetCool = 0; this.chatting = false; this.patrolI = 0; this.waitT = 0;
     this.speed = isChar ? 95 : 80;
-    if (isChar) this.playAnim('idle');
+    if (isChar || isSheet) this.playAnim('idle');
     const start = this.currentGoal();
     const p = RPG.Path.nearestFree(start.tx, start.ty) || [start.tx, start.ty];
     this.x = p[0] * 48 + 24; this.y = p[1] * 48 + 30;
@@ -31,7 +33,8 @@ RPG.NPC = class NPC extends RPG.Actor {
   }
   update(dt, time) {
     const sc = this.scene, p = sc.player, sec = dt / 1000;
-    this.talkCool -= dt; this.greetCool -= dt; this.waitT -= dt;
+    if (this.inDuel) { this.hidden = true; this.setVisible(false); this.marker.setVisible(false); this.nameTag.setVisible(false); return; } // virou o duelista
+    this.talkCool -= dt; this.greetCool -= dt; this.waitT -= dt; if (this.interactT > 0) this.interactT -= dt;
     if (this.bubble) { this.bubbleT -= dt; if (this.bubbleT <= 0) { this.bubble.destroy(); this.bubble = null; } }
     this.moving = false;
     const goal = this.currentGoal();
@@ -103,6 +106,8 @@ RPG.NPC = class NPC extends RPG.Actor {
   onArrive(goal) {
     this.activity = goal.act; this.homeX = this.x; this.homeY = this.y;
     if (goal.act === 'sleep' && RPG.world.areaAt(goal.tx, goal.ty) === 'world' && !this.isChar && !this.def.critter) this.hidden = true; // entrou em casa
+    // de vez em quando mexe em algo do lugar (quadros de "interagir" da folha)
+    if (this.isSheet && goal.act !== 'sleep' && goal.act !== 'patrol' && Math.random() < 0.15) this.interactT = 1400;
     if (goal.act === 'patrol') { this.patrolI++; this.waitT = RPG.util.rand(800, 2500); this.goalKey = null; }
   }
   doActivity(goal, dt, sec, time) {
@@ -121,7 +126,8 @@ RPG.NPC = class NPC extends RPG.Actor {
       if (this.waitT <= 0) this.arrived = false;
     } else if (act === 'work' && this.isChar) {
       if (Math.floor(time / 900) % 3 === 0) this.playAnim('attack1'); else this.playAnim('idle');
-    } else if (act === 'sleep' && !this.hidden && Math.random() < 0.01) this.scene.fx.float(this.x + 10, this.y - 60, 'zzz');
+    } else if (act === 'sleep' && !this.hidden && !this.isSheet && Math.random() < 0.01) this.scene.fx.float(this.x + 10, this.y - 60, 'zzz');
+    else if (this.isSheet && (act === 'stand' || act === 'work' || act === 'sit') && this.interactT <= 0 && Math.random() < sec * 0.012) this.interactT = 1400;
   }
   faceTo(x) { if (Math.abs(x - this.x) > 6) this.setFacing(x < this.x ? 'left' : 'right'); if (this.facing === 'up') this.facing = 'down'; }
   say(text, ms = 3000) {
@@ -141,10 +147,19 @@ RPG.NPC = class NPC extends RPG.Actor {
         else if (this.talking) this.playAnim('emote'); // quem tem quadros de emocao reage na conversa
         else if (!(this.activity === 'work' && this.arrived)) this.playAnim('idle');
       }
+    } else if (this.isSheet) {
+      // folha do NPC: andar (4 direcoes), falar, dormir, interagir, trabalhar ou parado
+      let a = 'idle';
+      if (this.moving) a = 'walk';
+      else if (this.talking) a = 'talk';
+      else if (this.activity === 'sleep' && this.arrived) a = 'sleep';
+      else if (this.interactT > 0) a = 'interact';
+      else if (this.activity === 'work' && this.arrived) a = 'work';
+      this.playAnim(a);
     } else if (this.kind === 'critter') { if (this.moving) { this.animT += dt; this.spr.setTexture(this.def.critter + '_' + (Math.floor(this.animT / 200) % 2)); } this.spr.setFlipX(this.facing === 'right'); }
     this.updateAnim(dt);
     this.sync(time);
-    const top = this.y - (this.isChar ? 92 : 96);
+    const top = this.y - (this.isChar ? 92 : this.isSheet ? RPG.NPC_SHEET.top : 96);
     this.marker.setPosition(this.x, top - 4 + Math.sin(time * 0.006) * 3);
     this.nameTag.setPosition(this.x, top + 8);
     const d = Math.hypot(sc.player.x - this.x, sc.player.y - this.y);

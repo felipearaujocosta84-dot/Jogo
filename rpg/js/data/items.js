@@ -38,18 +38,20 @@ RPG.ITEMS = {
   cogumelo: { name: 'Cogumelo Saltitante', type: 'material', icon: 'mushroom', tint: '#ff6b5a', price: 7, desc: 'Ele pula quando você não olha.' },
   // Raros / missao
   fragmento_estelar: { name: 'Fragmento Estelar', type: 'rare', icon: 'star', tint: '#fff08a', price: 300, desc: 'Caiu do céu há muito tempo.' },
-  carta_perdida: { name: 'Carta Lacrada', type: 'quest', icon: 'letter', tint: '#f3e3c3', price: 0, desc: 'Endereçada a "S.". Cheira a peixe.' },
+  carta_perdida: { name: 'Carta Lacrada', type: 'quest', icon: 'letter', tint: '#f3e3c3', price: 0, desc: 'Endereçada a "S.". Cheira a musgo e folhas.' },
   flor_aurora: { name: 'Flor da Aurora', type: 'gift', icon: 'flower', tint: '#ffb3d9', price: 15, desc: 'Ótimo presente.' },
-  doce_mel: { name: 'Doce de Mel', type: 'gift', icon: 'candy', tint: '#ffc94d', price: 12, desc: 'Momo ama isso.' },
+  doce_mel: { name: 'Doce de Mel', type: 'gift', icon: 'candy', tint: '#ffc94d', price: 12, desc: 'A pequena Nina ama isso.' },
   mapa_antigo: { name: 'Mapa do Cartógrafo', type: 'quest', icon: 'letter', tint: '#e8d3a0', price: 0, desc: 'Ainda cheio de espaços vazios.' },
   medalha_contrabando: { name: 'Insígnia dos Corvos', type: 'quest', icon: 'ring', tint: '#444', price: 0, desc: 'Símbolo dos contrabandistas.' },
 };
 
 // Lojas
 RPG.SHOPS = {
-  ferreiro: { name: 'Forja de Brom', stock: ['espada_ferro', 'machado_lenhador', 'lamina_vale', 'gibao_couro', 'cota_malha'], buyRate: 0.5 },
+  ferreiro: { name: 'Forja do Bruno', stock: ['espada_ferro', 'machado_lenhador', 'lamina_vale', 'gibao_couro', 'cota_malha'], buyRate: 0.5 },
   mercado: { name: 'Mercado de Aurélia', stock: ['pocao_vida', 'pocao_energia', 'elixir', 'pao', 'amuleto_vento', 'anel_brasa', 'pingente_la', 'flor_aurora', 'doce_mel'], buyRate: 0.5 },
   taverna: { name: 'Taverna do Javali Dourado', stock: ['pao', 'pocao_vida', 'ensopado', 'doce_mel'], buyRate: 0.4 },
+  alquimia: { name: 'Bancada de Alquimia do Félix', stock: ['pocao_vida', 'pocao_energia', 'elixir', 'amuleto_vento', 'pingente_la'], buyRate: 0.55 },
+  arena: { name: 'Arsenal da Arena (Dario)', stock: ['espada_madeira', 'espada_ferro', 'lamina_vale', 'gibao_couro', 'cota_malha', 'anel_brasa'], buyRate: 0.5 },
   vila: { name: 'Banca da Vila Trigal', stock: ['pao', 'pocao_vida', 'pocao_energia', 'roupa_viagem', 'flor_aurora'], buyRate: 0.45 },
 };
 

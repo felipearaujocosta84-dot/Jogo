@@ -8,7 +8,12 @@ RPG.Enemy = class Enemy {
     this.vx = 0; this.vy = 0; this.radius = 12 * D.size; this.boss = !!D.boss; this.frameT = 0; this.frame = 0;
     this.stunT = 0; this.hitBy = {}; this.group = opts.group; this.qid = opts.qid; this.spawner = opts.spawner;
     this.duel = opts.duel; // personagem principal como duelista
-    if (this.duel) {
+    this.duelSheet = !!(this.duel && !RPG.CHARACTERS[this.duel]); // NPC com folha propria (ex.: Lucas)
+    this.duelFx = this.duel ? (RPG.CHARACTERS[this.duel] ? RPG.CHARACTERS[this.duel].fx : 0xcfe0ff) : 0xffffff;
+    if (this.duelSheet) {
+      this.spr = scene.add.sprite(x, y, 'npcs_' + this.duel, '0_0').setOrigin(0.5, RPG.NPC_SHEET.feet / RPG.NPC_SHEET.fh).setScale(RPG.NPC_SHEET.scale);
+      this.maxHp = this.hp = 380 + RPG.state.level * 30; this.radius = 11;
+    } else if (this.duel) {
       this.spr = scene.add.sprite(x, y, 'char_' + this.duel, RPG.animFrames('idle', 'right', this.duel)[0]); const L = RPG.SPRITE_LAYOUT; this.spr.setOrigin(0.5, (L.cellH - 3) / L.cellH).setScale(0.5);
       this.maxHp = this.hp = 380 + RPG.state.level * 30; this.radius = 11;
     } else {
@@ -137,9 +142,9 @@ RPG.Enemy = class Enemy {
         if (d < 80 && this.cool <= 0) { this.state = 'windup'; this.stateT = 0; this.aim = Math.atan2(p.y - this.y, p.x - this.x); this.telegraph(); this.combo = 0; }
         if (this.cool <= -2500 && d < 300) { this.state = 'dash'; this.stateT = 0; this.aim = Math.atan2(p.y - this.y, p.x - this.x); this.telegraph(); this.hitDone = false; }
         break;
-      case 'windup': this.moving = false; if (this.stateT > 360) { this.state = 'attack'; this.stateT = 0; this.combo++; this.scene.fx.slash(this.x + Math.cos(this.aim) * 20, this.y - 24, this.aim, 0.9, RPG.CHARACTERS[this.duel].fx); RPG.Audio.sfx('swing'); this.strike(70, 1.2, 1, 200); } break;
+      case 'windup': this.moving = false; if (this.stateT > 360) { this.state = 'attack'; this.stateT = 0; this.combo++; this.scene.fx.slash(this.x + Math.cos(this.aim) * 20, this.y - 24, this.aim, 0.9, this.duelFx); RPG.Audio.sfx('swing'); this.strike(70, 1.2, 1, 200); } break;
       case 'attack': if (this.stateT > 230) { if (this.combo < 3 && d < 90) { this.state = 'windup'; this.stateT = 200; this.aim = Math.atan2(p.y - this.y, p.x - this.x); } else { this.state = 'recover'; this.stateT = 0; this.cool = RPG.util.rand(700, 1300); } } break;
-      case 'dash': if (this.stateT < 300) { if (this.stateT < 100) break; this.moveBy(Math.cos(this.aim) * 900 * sec, Math.sin(this.aim) * 900 * sec); this.scene.fx.afterimage(this, RPG.CHARACTERS[this.duel].fx); if (!this.hitDone && d < 50) { this.hitDone = true; p.takeHit(this.atk() * 1.6, this.x, this.y, { knock: 300, source: this }); } } else { this.state = 'recover'; this.stateT = 0; this.cool = 1200; } break;
+      case 'dash': if (this.stateT < 300) { if (this.stateT < 100) break; this.moveBy(Math.cos(this.aim) * 900 * sec, Math.sin(this.aim) * 900 * sec); this.scene.fx.afterimage(this, this.duelFx); if (!this.hitDone && d < 50) { this.hitDone = true; p.takeHit(this.atk() * 1.6, this.x, this.y, { knock: 300, source: this }); } } else { this.state = 'recover'; this.stateT = 0; this.cool = 1200; } break;
       case 'recover': this.moving = false; if (this.stateT > 500) this.state = 'chase'; break;
     }
   }
@@ -208,7 +213,16 @@ RPG.Enemy = class Enemy {
   }
   render(time) {
     const D = this.def; let frame = 0;
-    if (this.duel) {
+    if (this.duelSheet) {
+      // a folha do NPC nao tem quadros de ataque: postura de "interagir" na preparacao/golpe, andar ao se mover
+      const S = this.state, mv = this.moving || S === 'dash';
+      const name = S === 'windup' || S === 'attack' ? 'interact' : mv ? 'walk' : 'idle';
+      const facing = this.face !== undefined && this.face < 0 ? 'left' : 'right';
+      if (name !== this.duelAnim) { this.duelAnim = name; this.frameT = 0; }
+      const A = RPG.npcAnim(this.duel, name, facing);
+      this.spr.setFrame(A.row + '_' + A.frames[Math.floor(this.frameT / (1000 / A.fps)) % A.frames.length]);
+      this.spr.setFlipX(A.flip);
+    } else if (this.duel) {
       const A = this.state === 'windup' ? 'attack3' : this.state === 'attack' ? (this.combo % 2 ? 'attack1' : 'attack2') : this.state === 'dash' ? 'dodge' : this.moving ? 'run' : 'idle';
       if (A !== this.duelAnim) { this.duelAnim = A; this.frameT = 0; }
       const AD = RPG.animDef(A, this.duel), fr = RPG.animFrames(A, 'right', this.duel), rate = AD.rate, k = Math.floor(this.frameT / (1000 / rate));
