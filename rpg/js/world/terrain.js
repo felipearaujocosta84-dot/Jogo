@@ -95,6 +95,123 @@ RPG.Terrain = (() => {
     }
   }
 
+
+  // ================= GRAMA DETALHADA =================
+  // Base: textura periodica de 8x8 tiles (64 variantes posicionais = pouca repeticao), pintada em camadas:
+  // manchas de tom (verde escuro/claro, amarelado, azulado), sombras suaves, milhares de fiapos de grama
+  // (escuros embaixo, claros nas pontas), touceiras, trevos, florzinhas, folhas caidas e pedrinhas.
+  const GP = 8; // periodo da grama em tiles
+  function wrapDraw(P, x, y, r, fn) { for (const ox of [0, x < r ? P : x > P - r ? -P : 0]) for (const oy of [0, y < r ? P : y > P - r ? -P : 0]) fn(x + ox, y + oy); }
+  function blade(g, x, y, h, lean, w) {
+    g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.3 + lean * 0.4, y - h * 0.6, x + lean, y - h); g.quadraticCurveTo(x + w * 0.3 + lean * 0.4, y - h * 0.6, x + w, y); g.closePath(); g.fill();
+  }
+  function buildGrass(scene) {
+    const P = GP * S, c = RPG.Textures.canvas(P, P), g = c.getContext('2d'), img = g.createImageData(P, P);
+    const deep = hexToRgb('#3b7a38'), mid = hexToRgb('#55a046'), light = hexToRgb('#72b955'), yel = hexToRgb('#a2c45c'), blu = hexToRgb('#3f8a58');
+    for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+      const n1 = U.pfbm(x / 96, y / 96, P / 96, 61, 3), n2 = U.pfbm(x / 40, y / 40, P / 40, 62, 3), n3 = U.pnoise(x / 9, y / 9, P / 9, 63);
+      let col = n1 < 0.5 ? mix(deep, mid, U.clamp(n1 * 2, 0, 1)) : mix(mid, light, U.clamp((n1 - 0.5) * 2.2, 0, 1));
+      if (n2 > 0.6) col = mix(col, yel, Math.min(0.55, (n2 - 0.6) * 2.2));
+      else if (n2 < 0.32) col = mix(col, blu, Math.min(0.5, (0.32 - n2) * 2.2));
+      if (n3 > 0.68) col = mix(col, deep, (n3 - 0.68) * 1.6); // sombrinhas entre os tufos
+      const gr = (U.hash2(x, y, 64) - 0.5) * 10;
+      const i = (y * P + x) * 4; img.data[i] = col[0] + gr; img.data[i + 1] = col[1] + gr; img.data[i + 2] = col[2] + gr * 0.6; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const r = U.seeded(77), dens = (x, y) => U.pfbm(x / 64, y / 64, P / 64, 65, 2); // densidade varia pelo terreno
+    // touceiras: sombra suave + leque de fiapos
+    for (let i = 0; i < 150; i++) {
+      const x = r() * P, y = r() * P; if (dens(x, y) < 0.42) continue;
+      wrapDraw(P, x, y, 16, (X, Y) => { g.fillStyle = 'rgba(25,70,30,0.22)'; g.beginPath(); g.ellipse(X, Y, 9, 3.5, 0, 0, 7); g.fill(); });
+      const k = 6 + (r() * 6) | 0;
+      for (let j = 0; j < k; j++) { const lx = x + (r() - 0.5) * 10, h = 5 + r() * 7, ln = (lx - x) * 0.5 + (r() - 0.5) * 3; g.fillStyle = r() < 0.5 ? 'rgba(48,120,50,0.85)' : 'rgba(96,170,72,0.85)'; wrapDraw(P, lx, y, 16, (X, Y) => blade(g, X, Y, h, ln, 1)); }
+    }
+    // fiapos individuais em 3 camadas (escuro, medio, pontas claras)
+    const layers = [[2600, 'rgba(36,96,42,0.55)', 4, 8], [2200, 'rgba(84,160,66,0.6)', 3, 7], [1300, 'rgba(160,214,104,0.55)', 2, 4.5]];
+    for (const [n, col, h0, h1] of layers) {
+      g.fillStyle = col;
+      for (let i = 0; i < n; i++) { const x = r() * P, y = r() * P; if (r() > 0.35 + dens(x, y)) continue; const h = h0 + r() * (h1 - h0), ln = (r() - 0.5) * 3.2; wrapDraw(P, x, y, 10, (X, Y) => blade(g, X, Y, h, ln, 0.7)); }
+    }
+    // trevos
+    for (let i = 0; i < 34; i++) {
+      const x = r() * P, y = r() * P, n = 3 + (r() * 4) | 0;
+      for (let j = 0; j < n; j++) { const cx = x + (r() - 0.5) * 12, cy = y + (r() - 0.5) * 6; wrapDraw(P, cx, cy, 8, (X, Y) => { g.fillStyle = 'rgba(46,118,52,0.9)'; for (let a = 0; a < 3; a++) { g.beginPath(); g.arc(X + Math.cos(a * 2.1) * 1.6, Y + Math.sin(a * 2.1) * 1.3, 1.5, 0, 7); g.fill(); } g.fillStyle = 'rgba(140,200,110,0.6)'; g.fillRect(X - 0.5, Y - 0.5, 1, 1); }); }
+    }
+    // florzinhas, folhas caidas e pedrinhas
+    const fcol = ['#fffaf0', '#ffe066', '#e8b4ff', '#ffb3c8', '#a8d4ff'];
+    for (let i = 0; i < 30; i++) { const x = r() * P, y = r() * P, cc = fcol[(r() * fcol.length) | 0]; wrapDraw(P, x, y, 4, (X, Y) => { g.fillStyle = 'rgba(30,80,35,0.35)'; g.fillRect(X - 1, Y + 1, 3, 1.5); g.fillStyle = cc; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(X + Math.cos(a * 1.57) * 1.2, Y + Math.sin(a * 1.57) * 1.2, 1, 0, 7); g.fill(); } g.fillStyle = '#f2b13a'; g.fillRect(X - 0.5, Y - 0.5, 1, 1); }); }
+    const lcol = ['rgba(196,128,52,0.85)', 'rgba(222,178,72,0.85)', 'rgba(150,96,50,0.8)', 'rgba(170,190,70,0.8)'];
+    for (let i = 0; i < 18; i++) { const x = r() * P, y = r() * P, a = r() * 3.14, cc = lcol[(r() * lcol.length) | 0]; wrapDraw(P, x, y, 6, (X, Y) => { g.fillStyle = 'rgba(30,60,30,0.25)'; g.beginPath(); g.ellipse(X + 1, Y + 1, 3, 1.5, a, 0, 7); g.fill(); g.fillStyle = cc; g.beginPath(); g.ellipse(X, Y, 3, 1.5, a, 0, 7); g.fill(); }); }
+    for (let i = 0; i < 16; i++) { const x = r() * P, y = r() * P, s2 = 1.2 + r() * 1.6; wrapDraw(P, x, y, 5, (X, Y) => { g.fillStyle = 'rgba(30,50,30,0.3)'; g.beginPath(); g.ellipse(X + 0.6, Y + 0.8, s2, s2 * 0.7, 0, 0, 7); g.fill(); g.fillStyle = '#a7a39a'; g.beginPath(); g.ellipse(X, Y, s2, s2 * 0.7, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(X - s2 * 0.5, Y - s2 * 0.4, s2 * 0.6, 0.8); }); }
+    addPadded(scene, 'ter_grass', c, GP, GP, (q, rr) => 'g' + (rr * GP + q));
+  }
+
+  // mesma fronteira usada pelas camadas de terreno (paintMaskTile): >0.47 = terreno, <0.47 = grama
+  function maskVal(mask, u, v) {
+    const c0 = mask & 1 ? 1 : 0, c1 = mask & 2 ? 1 : 0, c2 = mask & 4 ? 1 : 0, c3 = mask & 8 ? 1 : 0;
+    const n = (U.noise2(u * 3.2 + mask * 1.7, v * 3.2 + mask * 0.9, 41) - 0.5) * 0.7 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+    return c0 * (1 - u) * (1 - v) + c1 * u * (1 - v) + c2 * u * v + c3 * (1 - u) * v + n;
+  }
+  // franja: fiapos que nascem na beirada da grama e invadem um pouco a terra/estrada (transicao natural)
+  function buildFringe(scene) {
+    const V = 4, c = RPG.Textures.canvas(16 * S, V * S), g = c.getContext('2d');
+    for (let m = 1; m < 15; m++) for (let vv = 0; vv < V; vv++) {
+      const r = U.seeded(m * 31 + vv * 7 + 5), ox = m * S, oy = vv * S;
+      g.save(); g.beginPath(); g.rect(ox, oy, S, S); g.clip();
+      for (let i = 0; i < 150; i++) {
+        const u = 0.02 + r() * 0.96, v = 0.02 + r() * 0.96, val = maskVal(m, u, v);
+        if (val < 0.33 || val > 0.47) continue;
+        const e = 0.02, gx = maskVal(m, u + e, v) - maskVal(m, u - e, v), gy = maskVal(m, u, v + e) - maskVal(m, u, v - e), gl = Math.hypot(gx, gy) || 1;
+        const h = 4 + r() * 6 + (0.47 - val) * 10, x = ox + u * S, y = oy + v * S;
+        // a ponta aponta para fora da grama (para a terra) e um pouco para cima
+        const dx = gx / gl, dy = gy / gl;
+        g.fillStyle = r() < 0.45 ? 'rgba(44,110,46,0.95)' : r() < 0.7 ? 'rgba(86,160,66,0.95)' : 'rgba(132,196,90,0.9)';
+        g.beginPath(); g.moveTo(x - dy * 1.1, y + dx * 1.1); g.quadraticCurveTo(x + dx * h * 0.5, y + dy * h * 0.5 - h * 0.35, x + dx * h, y + dy * h - h * 0.5); g.lineTo(x + dy * 1.1, y - dx * 1.1); g.closePath(); g.fill();
+      }
+      g.restore();
+    }
+    const tex = scene.textures.addCanvas('ter_fringe', c);
+    for (let m = 1; m < 15; m++) for (let vv = 0; vv < V; vv++) tex.add(`f${m}_${vv}`, 0, m * S, vv * S, S, S);
+  }
+
+  // tufos/flores/capim alto com quadros de balanco (vento): desenhados em Blitter, sem objetos individuais
+  const TUFT_NF = 7, TCELL = 44, TBASE = 38;
+  const TUFTS = [
+    { h: 12, n: 8, w: 9 }, { h: 14, n: 10, w: 11 }, { h: 11, n: 7, w: 8 }, // baixos
+    { h: 19, n: 12, w: 13 }, { h: 21, n: 14, w: 14 }, // medios
+    { h: 30, n: 16, w: 15, tall: true }, { h: 33, n: 18, w: 17, tall: true, seeds: true }, // capim alto
+    { h: 17, n: 10, w: 12, fl: '#fffaf0' }, { h: 16, n: 9, w: 11, fl: '#ffd84a' }, { h: 18, n: 10, w: 12, fl: '#ff9fc4' }, { h: 17, n: 9, w: 11, fl: '#9cc8ff' }, // com flores
+  ];
+  function buildTufts(scene) {
+    const c = RPG.Textures.canvas(TUFT_NF * TCELL, TUFTS.length * TCELL), g = c.getContext('2d');
+    TUFTS.forEach((T0, vi) => {
+      for (let f = 0; f < TUFT_NF; f++) {
+        const r = U.seeded(900 + vi * 13), bend = (f / (TUFT_NF - 1)) * 2 - 1, cx = f * TCELL + TCELL / 2, by = vi * TCELL + TBASE;
+        g.fillStyle = 'rgba(20,55,25,0.28)'; g.beginPath(); g.ellipse(cx, by, T0.w * 0.75, 3, 0, 0, 7); g.fill(); // sombra suave
+        const bl = [];
+        for (let i = 0; i < T0.n; i++) { const x = (r() - 0.5) * T0.w * 1.2, h = T0.h * (0.55 + r() * 0.45), ln = x * 0.35 + (r() - 0.5) * 3; bl.push([x, h, ln, r()]); }
+        bl.sort((a, b) => a[3] - b[3]);
+        for (const [x, h, ln, k] of bl) {
+          const sway = bend * h * 0.28; // as pontas balancam mais que a base
+          g.fillStyle = k < 0.35 ? '#2f7a34' : k < 0.7 ? '#4f9a40' : '#6fb44c'; blade(g, cx + x, by, h, ln + sway, T0.tall ? 1.3 : 1.1);
+          g.fillStyle = 'rgba(190,232,130,0.55)'; blade(g, cx + x + (ln + sway) * 0.55, by - h * 0.55, h * 0.45, (ln + sway) * 0.45, 0.45);
+          if (T0.seeds && k > 0.75) { g.fillStyle = '#d8c27a'; g.beginPath(); g.ellipse(cx + x + ln + sway, by - h - 1, 1.3, 2.6, 0.2 * bend, 0, 7); g.fill(); }
+        }
+        if (T0.fl) {
+          const r2 = U.seeded(500 + vi);
+          for (let j = 0; j < 3; j++) {
+            const x = (r2() - 0.5) * T0.w, h = T0.h * (0.8 + r2() * 0.35), tx = cx + x + bend * h * 0.3, ty = by - h;
+            g.strokeStyle = '#3d8a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + x, by); g.quadraticCurveTo(cx + x, by - h * 0.5, tx, ty); g.stroke();
+            g.fillStyle = T0.fl; for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(tx + Math.cos(a * 1.257) * 1.9, ty + Math.sin(a * 1.257) * 1.9, 1.5, 0, 7); g.fill(); }
+            g.fillStyle = T0.fl === '#ffd84a' ? '#e08a20' : '#f4c430'; g.beginPath(); g.arc(tx, ty, 1.1, 0, 7); g.fill();
+          }
+        }
+      }
+    });
+    const tex = scene.textures.addCanvas('ter_tuft', c);
+    TUFTS.forEach((_, vi) => { for (let f = 0; f < TUFT_NF; f++) tex.add(`t${vi}_${f}`, 0, f * TCELL, vi * TCELL, TCELL, TCELL); });
+  }
+
   // copia cada quadro para um atlas com borda extrudada (evita linhas entre tiles com zoom fracionado)
   const PAD = 2;
   function addPadded(scene, key, src, cols, rows, name) {
@@ -112,20 +229,9 @@ RPG.Terrain = (() => {
     return tex;
   }
   function buildAtlases(scene) {
-    // grama: 16 variantes posicionais
-    {
-      const P = 192, c = RPG.Textures.canvas(P, P), g = c.getContext('2d'), img = g.createImageData(P, P), pat = makePattern('grass', P);
-      for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const col = pat(x, y), i = (y * P + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255; }
-      g.putImageData(img, 0, 0);
-      // folhinhas desenhadas com repeticao periodica
-      const r = U.seeded(55);
-      for (let i = 0; i < 520; i++) {
-        const x = r() * P, y = r() * P, h = 3 + r() * 5;
-        g.strokeStyle = r() < 0.5 ? 'rgba(120,200,90,0.55)' : 'rgba(40,110,50,0.45)'; g.lineWidth = 1.3;
-        for (const ox of [-P, 0, P]) for (const oy of [-P, 0, P]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + (r() - 0.5) * 3, y + oy - h); g.stroke(); }
-      }
-      addPadded(scene, 'ter_grass', c, 4, 4, (q, r) => 'g' + (r * 4 + q));
-    }
+    buildGrass(scene);
+    buildFringe(scene);
+    buildTufts(scene);
     for (const L of LAYERS) {
       if (L.water) continue;
       const P = 192, W = 16 * S, H = 16 * S;
@@ -176,6 +282,9 @@ RPG.Terrain = (() => {
       this.grass = scene.add.blitter(0, 0, 'ter_grass').setDepth(-10000);
       this.layers = LAYERS.map((L, i) => ({ L, b: scene.add.blitter(0, 0, L.key).setDepth(-9999 + i) }));
       this.int = scene.add.blitter(0, 0, 'ter_int').setDepth(-9990);
+      this.fringe = scene.add.blitter(0, 0, 'ter_fringe').setDepth(-9989); // grama invadindo a beira da terra/estrada
+      this.tufts = scene.add.blitter(0, 0, 'ter_tuft').setDepth(-9988);    // tufos com vento (sempre abaixo de personagens e objetos)
+      this.tuftList = []; this.tuftT = 0; this.clock = 0;
       this.rect = null; this.waterBobs = []; this.waterFrame = 0; this.waterT = 0;
     }
     update(dt) {
@@ -184,16 +293,35 @@ RPG.Terrain = (() => {
       const x1 = Math.min(this.w.MW - 1, Math.ceil((v.x + v.width) / S) + 2), y1 = Math.min(this.w.MH - 1, Math.ceil((v.y + v.height) / S) + 2);
       const r = this.rect;
       if (!r || r[0] !== x0 || r[1] !== y0 || r[2] !== x1 || r[3] !== y1) { this.rect = [x0, y0, x1, y1]; this.rebuild(); }
+      this.clock += dt; this.tuftT += dt;
+      if (this.tuftT > (RPG.LOW ? 150 : 90)) { this.tuftT = 0; this.windTufts(); }
       this.waterT += dt;
       if (this.waterT > 140) {
         this.waterT = 0; this.waterFrame = (this.waterFrame + 1) % WATER_FRAMES;
         for (const o of this.waterBobs) o.b.setFrame(`${this.waterFrame}_${o.m}_${o.p}`);
       }
     }
+    // balanco: onda de vento que atravessa o campo + rajadas; o capim se abre quando o jogador passa
+    windTufts() {
+      const t = this.clock, p = this.scene.player, rain = RPG.state && RPG.state.weather === 'rain';
+      const amp = rain ? 1 : 0.55 + 0.25 * Math.sin(t * 0.00023), last = TUFT_NF - 1;
+      for (const o of this.tuftList) {
+        let sv = (Math.sin(t * 0.0017 + o.ph) * 0.75 + Math.sin(t * 0.0043 + o.ph * 1.9) * 0.25) * amp * o.k;
+        if (p) { const dx = o.x - p.x, dy = o.y - p.y; if (dx > -22 && dx < 22 && dy > -16 && dy < 12) sv = dx < 0 ? -1 : 1; }
+        const f = Math.round((sv + 1) * 0.5 * last);
+        if (f !== o.f) { o.f = f; o.b.setFrame(o.v + f); }
+      }
+    }
+    addTuft(x, y, vi, k) {
+      const f = TUFT_NF >> 1, b = this.tufts.create(x - TCELL / 2, y - TBASE, `t${vi}_${f}`);
+      this.tuftList.push({ b, x, y, v: `t${vi}_`, f, ph: x * 0.011 + y * 0.004, k: TUFTS[vi].tall ? 1 : k });
+    }
     rebuild() {
       const [x0, y0, x1, y1] = this.rect, w = this.w;
       this.grass.clear(); this.int.clear(); for (const l of this.layers) l.b.clear();
+      this.fringe.clear(); this.tufts.clear(); this.tuftList = [];
       this.waterBobs = [];
+      const low = RPG.LOW;
       for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
         const px = tx * S, py = ty * S;
         if (tx >= w.W) {
@@ -206,7 +334,15 @@ RPG.Terrain = (() => {
         const top = Math.max(pr[0], pr[1], pr[2], pr[3]);
         const minp = Math.min(pr[0], pr[1], pr[2], pr[3]);
         const pos16 = (tx % 4) + (ty % 4) * 4;
-        if (minp === 0) this.grass.create(px, py, 'g' + pos16);
+        if (minp === 0) this.grass.create(px, py, 'g' + ((tx % GP) + (ty % GP) * GP));
+        if (top === 0) this.placeTufts(tx, ty, px, py, low);
+        else if (minp === 0 && pr[0] !== 2 && pr[1] !== 2 && pr[2] !== 2 && pr[3] !== 2) {
+          // beirada grama/terreno: franja de fiapos + um tufo baixo no canto de grama
+          let m = 0; if (pr[0] > 0) m |= 1; if (pr[1] > 0) m |= 2; if (pr[2] > 0) m |= 4; if (pr[3] > 0) m |= 8;
+          this.fringe.create(px, py, `f${m}_${(tx + ty * 3) & 3}`);
+          const h = U.hash2(tx, ty, 81);
+          if (h < (low ? 0.25 : 0.5)) { const ci = [0, 1, 2, 3].find((i) => pr[(i + ((h * 40) | 0)) % 4] === 0); if (ci !== undefined) { const i = (ci + ((h * 40) | 0)) % 4, cx = i === 1 || i === 2 ? S - 9 : 9, cy = i >= 2 ? S - 4 : 12; this.addTuft(px + cx, py + cy, (h * 60 | 0) % 3, 0.7); } }
+        }
         for (const { L, b } of this.layers) {
           if (L.prio > top) break;
           let m = 0;
@@ -223,6 +359,22 @@ RPG.Terrain = (() => {
       }
     }
   }
+
+  // tufos de um tile de grama: densidade por regiao (campinas com capim alto, gramados mais ralos)
+  GroundRenderer.prototype.placeTufts = function (tx, ty, px, py, low) {
+    const w = this.w; if (w.block[ty * w.MW + tx] === 1) return; // arvores, construcoes, cercas
+    const meadow = U.noise2(tx / 7, ty / 7, 91) * 0.7 + U.noise2(tx / 2.5, ty / 2.5, 92) * 0.3;
+    let n = meadow > 0.64 ? 3 : meadow > 0.5 ? 2 : meadow > 0.36 ? 1 : (U.hash2(tx, ty, 93) < 0.3 ? 1 : 0);
+    if (low) n = Math.ceil(n / 2);
+    for (let i = 0; i < n; i++) {
+      const h1 = U.hash2(tx * 3 + i, ty, 94), h2 = U.hash2(tx, ty * 3 + i, 95), h3 = U.hash2(tx + i * 7, ty + i * 5, 96);
+      let vi;
+      if (meadow > 0.6 && h3 < 0.55) vi = 5 + (h3 < 0.27 ? 0 : 1);
+      else if (h3 > 0.9) vi = 7 + ((h1 * 97) | 0) % 4;
+      else vi = h3 < 0.45 ? ((h2 * 31) | 0) % 3 : 3 + (((h2 * 31) | 0) % 2);
+      this.addTuft(px + 6 + h1 * 36, py + 14 + h2 * 32, vi, 0.85);
+    }
+  };
 
   return { buildAtlases, GroundRenderer, PRIO };
 })();

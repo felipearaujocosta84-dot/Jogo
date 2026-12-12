@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#1d1424">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Crônicas de Aurora — RPG</title>
+<title>A Sombra Sobre o Vale — Crônicas de Aurora</title>
 <meta name="claude:search" content="Um RPG de ação 2D com visão de cima, em estilo anime de fantasia medieval. O jogador escolhe um de oito heróis, explora um vale com vila, cidade murada, floresta, rio e caverna, conversa com moradores, aceita missões e luta em tempo real. Funciona com teclado ou com joystick virtual no celular.">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,23 +16,32 @@
 
 <!-- carregamento -->
 <div id="loading" class="screen">
-  <div class="logo">Crônicas de Aurora<small>UM RPG DE FANTASIA</small></div>
+  <div class="logo2"><span class="pre">Crônicas de Aurora</span><h1>A Sombra Sobre o Vale</h1></div>
   <div class="bar"><div class="fill" id="loadfill"></div></div>
   <div class="msg" id="loadmsg">Carregando...</div>
 </div>
 
 <!-- titulo -->
 <div id="title" class="screen hidden">
-  <div class="logo">Crônicas de Aurora<small>A SOMBRA SOBRE O VALE</small></div>
-  <div class="parade" id="parade"></div>
-  <div class="menu">
-    <button class="btn gold" id="btn-continue">Continuar</button>
-    <button class="btn" id="btn-new">Novo jogo</button>
-    <button class="btn" id="btn-load">Carregar jogo</button>
-    <button class="btn small" id="btn-fs">Tela cheia</button>
+  <canvas id="titlebg"></canvas>
+  <div class="t-wrap">
+    <div class="logo2 t-in">
+      <span class="pre">Crônicas de Aurora</span>
+      <h1>A Sombra Sobre o Vale</h1>
+      <span class="orn"><i></i><b>✦</b><i></i></span>
+    </div>
+    <div class="parade" id="parade"></div>
+    <div class="menu2" id="titlemenu">
+      <button class="mbtn primary" id="btn-continue"><span class="ic">▶</span><span class="lb">Continuar<small id="cont-info"></small></span></button>
+      <button class="mbtn" id="btn-new"><span class="ic">✦</span><span class="lb">Novo Jogo<small>Iniciar uma nova aventura</small></span></button>
+      <button class="mbtn" id="btn-load"><span class="ic">❖</span><span class="lb">Carregar Jogo<small>Escolher um jogo salvo</small></span></button>
+      <button class="mbtn" id="btn-settings"><span class="ic">⚙</span><span class="lb">Configurações<small>Gráficos, áudio e controles</small></span></button>
+    </div>
   </div>
-  <div class="ver">v0.1 — Capítulo 1</div>
+  <button class="iconbtn" id="btn-fs" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+  <div class="ver">v0.2 — Capítulo 1</div>
 </div>
+<div id="settings" class="overlay hidden"></div>
 <div id="loadlist" class="overlay hidden"></div>
 
 <!-- selecao -->
@@ -125,6 +135,7 @@
 <script src="js/entities/npc.js"></script>
 <script src="js/scenes/BootScene.js"></script>
 <script src="js/scenes/WorldScene.js"></script>
+<script src="js/ui/titlebg.js"></script>
 <script src="js/ui/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

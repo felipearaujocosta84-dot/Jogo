@@ -16,12 +16,14 @@ RPG.UI = (() => {
   function spriteCss(el, id, frame, scale) {
     const L = RPG.SPRITE_LAYOUT, f = L.frames[id][frame]; if (!f) return;
     if (el.tagName !== 'CANVAS') return;
-    const w = Math.round(L.cellW * scale), h = Math.round(L.cellH * scale);
-    if (el.width !== w) { el.width = w; el.height = h; el.style.width = w + 'px'; el.style.height = h + 'px'; }
-    const g = el.getContext('2d'), im = sheetImg(id); g.clearRect(0, 0, w, h);
+    // desenha na densidade real da tela (sem borrar no celular); o tamanho em CSS continua o mesmo
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), w = Math.round(L.cellW * scale), h = Math.round(L.cellH * scale), k = scale * dpr;
+    if (el.width !== Math.round(w * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); el.style.width = w + 'px'; el.style.height = h + 'px'; }
+    const g = el.getContext('2d'), im = sheetImg(id); g.clearRect(0, 0, el.width, el.height);
     if (!im.complete) { im.onload = () => spriteCss(el, id, frame, scale); return; }
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(im, f[0], f[1], f[2], f[3], f[4] * scale, f[5] * scale, f[2] * scale, f[3] * scale);
+    const pixel = RPG.CHARACTERS[id] && RPG.CHARACTERS[id].pixelArt; // folha de pixel art (Lumi): ampliar sem suavizar
+    g.imageSmoothingEnabled = !(pixel && k >= 1.9); g.imageSmoothingQuality = 'high';
+    g.drawImage(im, f[0], f[1], f[2], f[3], f[4] * k, f[5] * k, f[2] * k, f[3] * k);
   }
   const animSeq = (id, name, dir) => RPG.animFrames(name, dir === 'b' ? 'up' : dir === 's' ? 'right' : 'down', id) || RPG.animFrames('idle', 'down', id);
 
@@ -30,20 +32,76 @@ RPG.UI = (() => {
   }
   // ================= TELAS =================
   function loading(p, msg) { $('loadfill').style.width = Math.round(p * 100) + '%'; if (msg) $('loadmsg').textContent = msg; }
+  // efeito ao pressionar os botoes do menu: onda de luz + leve atraso para o efeito aparecer
+  function pressFx(btn, ev, go) {
+    if (btn.disabled) return;
+    const r = btn.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, sp = document.createElement('span');
+    sp.className = 'ripple'; sp.style.width = sp.style.height = d + 'px';
+    sp.style.left = ((ev && ev.clientX ? ev.clientX : r.left + r.width / 2) - r.left) + 'px'; sp.style.top = ((ev && ev.clientY ? ev.clientY : r.top + r.height / 2) - r.top) + 'px';
+    btn.appendChild(sp); btn.classList.add('press'); setTimeout(() => { sp.remove(); btn.classList.remove('press'); }, 560);
+    RPG.Audio.init(); RPG.Audio.sfx('click'); setTimeout(go, 170);
+  }
   function showTitle() {
     $('loading').classList.add('hidden'); $('title').classList.remove('hidden');
+    RPG.TitleBG.start($('titlebg'));
+    // personagens do jogo em fila, parados (idle) com um leve desencontro; tocar num deles faz um golpe
     const par = $('parade'); par.innerHTML = '';
-    const els = RPG.CHAR_ORDER.map((id) => { const d = document.createElement('canvas'); par.appendChild(d); return { d, id }; });
-    let f = 0;
-    const tick = () => { f++; els.forEach((e, k) => { const seq = animSeq(e.id, 'walk', 'f'); spriteCss(e.d, e.id, seq[(f + k) % seq.length], 0.5); }); };
-    tick(); clearInterval(paradeTimer); paradeTimer = setInterval(tick, 100);
-    const latest = RPG.Save.latest();
+    const low = window.innerHeight < 560, sc = low ? Math.max(0.3, Math.min(0.42, window.innerHeight / 1150)) : Math.min(0.56, window.innerHeight / 1500);
+    par.style.setProperty('--pw', Math.round(RPG.SPRITE_LAYOUT.cellW * sc) + 'px');
+    const order = ['rosa', 'sasifu', 'elf', 'hero', 'lumi', 'samurai', 'sheep', 'zombie', 'rosaboy'].filter((id) => RPG.CHARACTERS[id]).concat(RPG.CHAR_ORDER.filter((id) => !['rosa', 'sasifu', 'elf', 'hero', 'lumi', 'samurai', 'sheep', 'zombie', 'rosaboy'].includes(id)));
+    const els = order.map((id, k) => {
+      const wrap = document.createElement('div'); wrap.className = 'pc'; wrap.style.animationDelay = (0.35 + Math.abs(k - (order.length - 1) / 2) * 0.09) + 's'; wrap.title = RPG.CHARACTERS[id].name;
+      const d = document.createElement('canvas'); wrap.appendChild(d); par.appendChild(wrap);
+      const e = { d, id, k, act: null, f: (k * 3) % 7 };
+      wrap.onclick = () => { if (e.act) return; const seq = [].concat(animSeq(id, 'attack1', 's'), animSeq(id, 'attack2', 's')); e.act = seq; e.f = 0; RPG.Audio.init(); RPG.Audio.sfx('swing'); };
+      return e;
+    });
+    const tick = () => {
+      for (const e of els) {
+        e.f++;
+        if (e.act) { if (e.f >= e.act.length) { e.act = null; e.f = 0; } else { spriteCss(e.d, e.id, e.act[e.f], sc); continue; } }
+        const seq = animSeq(e.id, 'idle', 'f'); spriteCss(e.d, e.id, seq[Math.floor(e.f / 2) % seq.length], sc);
+      }
+    };
+    tick(); clearInterval(paradeTimer); paradeTimer = setInterval(tick, 90);
+    // botoes (entram em sequencia)
+    const latest = RPG.Save.latest(), m = latest && RPG.Save.meta(latest);
     $('btn-continue').disabled = !latest;
-    $('btn-continue').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); const st = RPG.Save.load(latest); if (st) startGame(st); };
-    $('btn-new').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); showSelect(); };
-    $('btn-load').onclick = () => { RPG.Audio.init(); RPG.Audio.sfx('click'); openLoadList(); };
+    $('cont-info').textContent = m ? `${RPG.CHARACTERS[m.char] ? RPG.CHARACTERS[m.char].name : ''} • Nv ${m.level} • Dia ${m.day}` : 'Nenhum jogo salvo';
+    $('titlemenu').querySelectorAll('.mbtn').forEach((b, i) => { b.style.animationDelay = (0.55 + i * 0.1) + 's'; if (!b.querySelector('.shine')) b.insertAdjacentHTML('afterbegin', '<span class="shine"></span>'); });
+    $('btn-continue').onclick = (ev) => pressFx($('btn-continue'), ev, () => { const st = RPG.Save.load(latest); if (st) startGame(st); });
+    $('btn-new').onclick = (ev) => pressFx($('btn-new'), ev, showSelect);
+    $('btn-load').onclick = (ev) => pressFx($('btn-load'), ev, openLoadList);
+    $('btn-settings').onclick = (ev) => pressFx($('btn-settings'), ev, openSettings);
     $('btn-fs').onclick = toggleFs;
     document.addEventListener('pointerdown', () => { RPG.Audio.init(); if (!RPG.scene) RPG.Audio.music('title'); }, { once: true });
+  }
+  // configuracoes a partir do titulo: graficos, audio, controles e jogo (mesmas opcoes do menu do jogo)
+  function openSettings() {
+    const S = RPG.Settings.data, box = $('settings'); box.classList.remove('hidden');
+    const sel = (k, opts) => `<select data-s="${k}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+    box.innerHTML = `<div class="win"><div class="head"><span class="tab on">Configurações</span><button class="x">✕</button></div><div class="body"><div class="setgrid">
+      <h4>Gráficos</h4>
+      <div class="setting">Qualidade ${sel('quality', [['auto', 'Automática'], ['high', 'Alta'], ['low', 'Leve (celular)']])}</div>
+      <div class="setting">Tremor de tela <input type="checkbox" data-s="shake" ${S.shake ? 'checked' : ''}></div>
+      <div class="setting">Mostrar FPS <input type="checkbox" data-s="showFps" ${S.showFps ? 'checked' : ''}></div>
+      <div class="setting">Tela cheia <button class="btn small" id="set-fs">Alternar</button></div>
+      <h4>Áudio</h4>
+      <div class="setting">Música <input type="range" min="0" max="1" step="0.05" value="${S.music}" data-s="music"></div>
+      <div class="setting">Efeitos <input type="range" min="0" max="1" step="0.05" value="${S.sfx}" data-s="sfx"></div>
+      <h4>Controles</h4>
+      <div class="setting">Controles de toque ${sel('touch', [['auto', 'Automático'], ['on', 'Sempre'], ['off', 'Desligado']])}</div>
+      <div class="setting">Velocidade do texto ${sel('textSpeed', [['1', 'Lenta'], ['2', 'Normal'], ['3', 'Rápida']])}</div>
+      <div class="setting">Salvamento automático <input type="checkbox" data-s="autosave" ${S.autosave ? 'checked' : ''}></div>
+      <p style="grid-column:1/-1;font-size:11px;opacity:.65;margin:4px 0 0">Teclado: WASD/setas mover • Shift correr • J/Espaço atacar • K especial • L esquivar • F defender • E interagir • 1/2 habilidades • Q poção • I inventário • U missões • M mapa • Esc menu. No celular: joystick à esquerda e botões de ação à direita.</p>
+      <p id="set-note" style="grid-column:1/-1;font-size:12px;color:var(--gold);margin:2px 0 0"></p>
+    </div></div></div>`;
+    const close = () => { box.classList.add('hidden'); RPG.Audio.sfx('close'); };
+    box.querySelector('.x').onclick = close; box.onclick = (e) => { if (e.target === box) close(); };
+    box.querySelectorAll('select[data-s]').forEach((el) => { el.value = String(S[el.dataset.s]); el.onchange = () => { S[el.dataset.s] = el.dataset.s === 'textSpeed' ? parseInt(el.value, 10) : el.value; RPG.Settings.save(); if (el.dataset.s === 'quality') $('set-note').textContent = 'A qualidade gráfica é aplicada ao recarregar o jogo.'; }; });
+    box.querySelectorAll('input[type=range]').forEach((el) => el.oninput = () => { S[el.dataset.s] = parseFloat(el.value); RPG.Settings.save(); RPG.Audio.init(); RPG.events.emit('settings'); });
+    box.querySelectorAll('input[type=checkbox]').forEach((el) => el.onchange = () => { S[el.dataset.s] = el.checked; RPG.Settings.save(); });
+    $('set-fs').onclick = toggleFs;
   }
   function openLoadList() {
     const box = $('loadlist'); box.classList.remove('hidden');
@@ -85,6 +143,7 @@ RPG.UI = (() => {
   }
   function startGame(state) {
     clearInterval(paradeTimer); clearInterval(detailTimer);
+    $('settings').classList.add('hidden');
     RPG.state = state; RPG.state.charId = state.charId;
     ['title', 'select', 'loadlist'].forEach((i) => $(i).classList.add('hidden'));
     RPG.Audio.init();

@@ -75,7 +75,7 @@ RPG.CHARACTERS = {
   },
   // Importada da folha de sprites oficial (assets/reference/lumi_referencia.png) por tools/import_sheet.py
   lumi: {
-    id: 'lumi', name: 'Lumi', title: 'Maga Lunar (Ovelha)', color: '#cfd8ff', fx: 0xa9c4ff,
+    id: 'lumi', pixelArt: true, name: 'Lumi', title: 'Maga Lunar (Ovelha)', color: '#cfd8ff', fx: 0xa9c4ff,
     desc: 'Pequena maga de cabelos brancos, chifres enrolados e rabinho de algodão. Guarda a luz da lua numa varinha de estrela.',
     personality: 'curiosa, educada e um pouco tímida; fala com carinho e se empolga com estrelas',
     base: { hp: 100, atk: 11, def: 8, spd: 106, energy: 120 },

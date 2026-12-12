@@ -1,4 +1,4 @@
-# Crônicas de Aurora — RPG 2D de fantasia medieval anime
+# A Sombra Sobre o Vale — Crônicas de Aurora (RPG 2D de fantasia medieval anime)
 
 RPG de ação 2D com visão de cima, feito em **HTML5 + CSS + JavaScript** com **Phaser 3.90** (incluído em `vendor/`).
 Roda no navegador do PC e do celular Android (toque e teclado).
@@ -37,6 +37,11 @@ Roda no navegador do PC e do celular Android (toque e teclado).
   A **lua crescente** da folha foi separada e virou o projétil do especial *Lua de Algodão* e a barreira da passiva *Barreira de Luar*.
 - **Mundo aberto do Vale de Aurora** (150×120 tiles): Cidade Real de Aurélia (muralhas, 3 portões, castelo, mercado com bancas, ferreiro, taverna, clínica, casas, estábulo, quartel, praça com chafariz, postes de luz), Vila Trigal (fazendas, moinho, pasto), floresta densa, rio com ponte de madeira e de pedra, lago, cascata, montanhas, caverna com masmorra, Ruínas de Elúvia, acampamento de caçadores, acampamento de bandidos, arena, cais.
 - **Interiores acessíveis:** taverna, forja, casas, clínica, castelo e a Caverna do Eco (masmorra).
+- **Grama detalhada** (`js/world/terrain.js`), feita para rodar bem no celular:
+  - **Chão:** uma textura de grama de 8×8 tiles com 64 variações, então quase não se percebe repetição. Ela tem manchas de tom (verde escuro, claro, amarelado e azulado), sombras suaves, milhares de fiapos (escuros embaixo, pontas claras), touceiras, trevos, florzinhas, folhas caídas e pedrinhas.
+  - **Beiradas:** uma franja de fiapos nasce na borda da grama e invade um pouco a terra e as estradas, deixando a transição natural sem cobrir o caminho.
+  - **Tufos com vento:** tufos baixos e médios, capim alto nas campinas e tufos com flores (brancas, amarelas, rosas e azuis). Eles balançam com uma onda de vento, ficam mais fortes na chuva e se abrem quando o jogador passa.
+  - **Desempenho:** são desenhados com um Blitter (um único lote, sem objetos individuais) e só no que a câmera vê, em torno de 250 tufos na tela, com 0,02 ms por atualização. No modo gráfico "Leve", a densidade cai pela metade. Os tufos ficam sempre no nível do chão, abaixo de personagens, construções e objetos.
 - **Ambiente vivo:** árvores balançando, folhas caindo, borboletas, pássaros, coelhos, cervos, ovelhas, vagalumes à noite, partículas de luz, ciclo dia/noite com iluminação dinâmica (lampiões, fogueiras, janelas), nuvens, chuva com respingos, água animada. A vegetação não some ao mover a câmera (culling por blocos com margem).
 - **30 NPCs com folhas de sprite próprias** (`assets/npcs/<id>.png`, as imagens originais enviadas, sem alteração). Substituíram todos os NPCs antigos (Bento, Isolda, Brom, Orvalho, Rosalva, Clara, os moradores e guardas genéricos etc.). Cada um tem nome (aparece acima da cabeça quando você chega perto e no diálogo, com a profissão), retrato (o rosto recortado da própria folha), personalidade, profissão, casa, rotina por horário, falas próprias, conversas entre eles e, quando faz sentido, loja, missão ou serviço:
 
@@ -55,6 +60,7 @@ Roda no navegador do PC e do celular Android (toque e teclado).
 - **Combate em tempo real:** combo de 3–4 golpes, especiais diferentes por personagem, esquiva com invencibilidade, defesa e aparar, críticos, empurrão, números de dano, tremor e congelamento de impacto, 11 tipos de inimigo com IAs diferentes, 2 chefes (Lobo Alfa e Golem de Musgo) e duelos contra personagens.
 - **Progressão:** XP e níveis, 3 pontos de atributo por nível (força, defesa, velocidade, energia), árvore de habilidades com 4 ramos (15 nós), habilidades ativas, aprimoramento de equipamentos no ferreiro (+1 a +5).
 - **Itens:** armas, armaduras, acessórios, poções, materiais, itens raros, baús, coleta de ervas, mineração, colheita, lojas com compra e venda, moedas.
+- **Menu principal** (`js/ui/titlebg.js` + `css/style.css`): fundo ilustrado pintado por código, com um reino ao entardecer (céu, sol, nuvens, montanhas, castelo com janelas acesas e bandeiras, vila, lago, floresta e névoa) e animação leve: estrelas, raios de sol, vagalumes e brilho no lago. O título usa a fonte Cinzel (licença OFL, embutida em `css/fonts.css`). Os 9 personagens aparecem com animação parada, desenhados na densidade real da tela (sem borrar); tocar em um faz ele dar um golpe. Os 4 botões têm moldura dourada, efeito de onda ao tocar e entrada animada. No celular deitado, os botões ficam em 2×2.
 - **Interface completa:** título, seleção, barras de vida/energia/XP, nível, moedas, relógio e clima, minimapa com marcadores, rastreador de missão, inventário, equipamento, atributos e habilidades, diário de missões, mapa grande com névoa de exploração, configurações, salvar/carregar.
 - **Salvamento:** automático (a cada minuto, ao concluir missões, ao descansar e ao minimizar) + 3 espaços manuais (localStorage).
 - **Áudio:** efeitos e músicas sintetizados em tempo real (WebAudio), diferentes para campo, floresta, cidade, noite, caverna, batalha, chefe e interiores.
@@ -96,6 +102,7 @@ rpg/
 │   ├── sprites/<id>.png    atlas de animação de cada personagem + atlas.json
 │   ├── portraits/<id>.png  retratos para diálogos e seleção
 │   └── npcs/<id>.png       folhas originais dos 30 NPCs (embutidas em js/data/npcSheets.js)
+├── css/fonts/              fontes Cinzel (OFL) — embutidas em css/fonts.css
 ├── android/              app Android (WebView), build_apk.sh e make_icon.py (ícone)
 ├── tools/
 │   ├── extract_frames.py   recorta os quadros da imagem de referência
