@@ -243,9 +243,52 @@
   };
 
   C.obter = function (id) {
-    if (!C.cache[id]) C.cache[id] = GER[id]();
+    if (!C.cache[id]) { C.cache[id] = GER[id] ? GER[id]() : cenarioImagem(id); C.cache[id].idArena = id; }
     return C.cache[id];
   };
+
+  /* ---------- Arenas com imagem (cenários enviados) ---------- */
+  const IMGS = {};  // id -> HTMLImageElement carregada
+  const PARALAXE_IMG = 0.3;  // fração do movimento da câmera que a imagem acompanha
+
+  C.carregarImagens = function () {
+    const lista = window.ARENAS.filter((a) => a.imagem);
+    return Promise.all(lista.map((a) => new Promise((ok) => {
+      const im = new Image();
+      im.onload = () => { IMGS[a.id] = im; ok(); };
+      im.onerror = () => { console.warn('Cenário não carregou: ' + a.id); ok(); };
+      im.src = window.ARENA_IMAGENS[a.id].src;
+    })));
+  };
+
+  function cenarioImagem(id) {
+    const a = window.ARENAS.find((x) => x.id === id);
+    const info = window.ARENA_IMAGENS[id];
+    // escala: a imagem precisa cobrir a visão mais larga (720) somada ao trecho que a paralaxe percorre
+    const s = Math.max((720 + (G.LARGURA_ARENA - 720) * PARALAXE_IMG) / info.w, a.imagem.escala || 0);
+    return { imagem: Object.assign({ s, chao: a.imagem.chao }, info), clima: a.clima, neblina: a.neblina || '#ffffff' };
+  }
+
+  // quadro atual (GIFs animados viram grades de quadros)
+  function quadroImagem(I, t) {
+    if (I.n <= 1) return [0, 0];
+    const q = Math.floor(t * (1000 / 60) / I.ms) % I.n;
+    return [(q % I.colunas) * I.w, Math.floor(q / I.colunas) * I.h];
+  }
+
+  function desenharImagem(ctx, cen, id, x0, t) {
+    const I = cen.imagem, im = IMGS[id];
+    if (!im) { ctx.fillStyle = '#000'; ctx.fillRect(x0 - 100, -200, I.w * I.s + 200, 700); return; }
+    const [qx, qy] = quadroImagem(I, t);
+    const s = I.s, W = I.w * s, H = I.h * s;
+    const topo = G.CHAO - I.chao * s;
+    const suave = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(im, qx, qy, I.w, I.h, x0, topo, W, H);
+    // a câmera pode ver um pouco acima/abaixo da imagem: estende a primeira e a última linha
+    if (topo > -60) ctx.drawImage(im, qx, qy, I.w, 1, x0, -60, W, topo + 60 + 0.5);
+    if (topo + H < G.ALTURA + 60) ctx.drawImage(im, qx, qy + I.h - 2, I.w, 2, x0, topo + H - 0.5, W, G.ALTURA + 60 - (topo + H));
+    ctx.imageSmoothingEnabled = suave;
+  }
 
   /* ---------- Clima e animação ---------- */
   class Clima {
@@ -254,11 +297,12 @@
       this.t++;
       const lim = cam.limitesVisao();
       const n = G.config.qualidade === 'baixa' ? 25 : G.config.qualidade === 'media' ? 50 : 90;
+      if (this.tipo === 'nenhum') return;
       while (this.p.length < n) this.p.push(this.nova(lim, true));
       for (let i = 0; i < this.p.length; i++) {
         const q = this.p[i];
         q.x += q.vx; q.y += q.vy; q.f += 0.05;
-        if (this.tipo === 'vagalumes' || this.tipo === 'penas') q.x += Math.sin(q.f) * 0.4;
+        if (this.tipo === 'vagalumes' || this.tipo === 'penas' || this.tipo === 'folhas' || this.tipo === 'luz') q.x += Math.sin(q.f) * 0.4;
         if (q.y > G.ALTURA + 20 || q.y < -40 || q.x < lim.esq - 60 || q.x > lim.dir + 60) this.p[i] = this.nova(lim, false);
       }
       if (this.tipo === 'chuva' && Math.random() < 0.003) this.relampago = 10;
@@ -274,6 +318,10 @@
         case 'vagalumes': return { x, y: inicio ? U.rand(100, 250) : U.rand(100, 250), vx: U.rand(-0.2, 0.2), vy: U.rand(-0.15, 0.15), tam: 1.6, f: Math.random() * 6, cor: '#d8ff7a', luz: true, vaga: true };
         case 'cinzas': return { x, y: inicio ? y : G.ALTURA + 10, vx: U.rand(-0.2, 0.3), vy: -U.rand(0.2, 0.8), tam: U.rand(1, 2), f: 0, cor: U.escolher(['#ff7a2a', '#5a4a4a', '#ffb05a']), luz: true };
         case 'chuva': return { x, y, vx: -1.2, vy: U.rand(6, 8), tam: 1, f: 0, cor: '#a89ad8', chuva: true };
+        case 'folhas': return { x, y, vx: U.rand(-0.8, -0.2), vy: U.rand(0.4, 0.9), tam: U.rand(1.5, 2.5), f: Math.random() * 6, cor: U.escolher(['#ff7a2a', '#e8401a', '#ffb04a']), folha: true };
+        case 'poeira': return { x: inicio ? x : lim.dir + 40, y: U.rand(150, G.CHAO), vx: -U.rand(0.8, 2.2), vy: U.rand(-0.1, 0.1), tam: U.rand(1, 2), f: 0, cor: U.escolher(['#f0d090', '#d8b070', '#fff0c0']) };
+        case 'estrelas': return { x, y: inicio ? U.rand(0, 200) : U.rand(0, 200), vx: U.rand(-0.1, 0.1), vy: U.rand(-0.05, 0.05), tam: 1.4, f: Math.random() * 6, cor: U.escolher(['#ffffff', '#c8b8ff', '#9ad8ff']), luz: true, vaga: true };
+        case 'luz': return { x, y: inicio ? U.rand(60, G.CHAO) : G.CHAO, vx: U.rand(-0.15, 0.15), vy: -U.rand(0.1, 0.35), tam: 1.2, f: Math.random() * 6, cor: '#ffe0a0', luz: true, vaga: true };
       }
       return { x, y, vx: 0, vy: 1, tam: 1, f: 0, cor: '#fff' };
     }
@@ -287,7 +335,8 @@
         if (q.luz) ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = q.vaga ? 0.5 + 0.5 * Math.sin(q.f * 3) : 0.85;
         ctx.fillStyle = q.cor;
-        if (q.pena) { ctx.fillRect(q.x, q.y, q.tam * 2, 1); ctx.fillRect(q.x + 1, q.y - 1, q.tam, 1); }
+        if (q.folha) { ctx.fillRect(q.x, q.y, q.tam + 1, 1); ctx.fillRect(q.x + (Math.sin(q.f * 2) > 0 ? 1 : 0), q.y + 1, q.tam, 1); }
+        else if (q.pena) { ctx.fillRect(q.x, q.y, q.tam * 2, 1); ctx.fillRect(q.x + 1, q.y - 1, q.tam, 1); }
         else ctx.fillRect(q.x, q.y, q.tam, q.tam);
         if (q.vaga) { ctx.globalAlpha *= 0.25; ctx.fillRect(q.x - 2, q.y - 2, 5, 5); }
         ctx.globalCompositeOperation = 'source-over';
@@ -299,6 +348,16 @@
 
   /* Desenha o fundo (todas as camadas, menos o chão vai junto) com paralaxe */
   C.desenharFundo = function (ctx, cen, cam, t) {
+    if (cen.imagem) {
+      const W = cen.imagem.w * cen.imagem.s;
+      const x0 = G.LARGURA_ARENA / 2 - W / 2 + (cam.x - G.LARGURA_ARENA / 2) * (1 - PARALAXE_IMG);
+      desenharImagem(ctx, cen, cen.idArena, x0, t);
+      // sombra suave no chão, para os lutadores "pisarem" no cenário
+      const g = ctx.createLinearGradient(0, G.CHAO - 6, 0, G.CHAO + 30);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.18)');
+      ctx.fillStyle = g; ctx.fillRect(-100, G.CHAO - 6, G.LARGURA_ARENA + 200, 120);
+      return;
+    }
     for (const [img, p] of cen.camadas) {
       const ox = (cam.x - G.LARGURA_ARENA / 2) * (1 - p) - (LW - G.LARGURA_ARENA) / 2;
       ctx.drawImage(img, Math.round(ox), 0);
@@ -350,6 +409,14 @@
     const x = canvas.getContext('2d');
     canvas.width = 320; canvas.height = 140;
     x.imageSmoothingEnabled = false;
+    if (cen.imagem) {
+      // recorte central da imagem, terminando um pouco abaixo da linha do chão
+      const I = cen.imagem, im = IMGS[id];
+      if (!im) return;
+      const alt = Math.min(I.h, I.w * 140 / 320), y0 = Math.max(0, Math.min(I.h - alt, I.chao + 20 - alt));
+      x.drawImage(im, 0, y0, I.w, alt, 0, 0, 320, 140 * Math.min(1, alt / (I.w * 140 / 320)));
+      return;
+    }
     const s = 140 / 230;
     x.save(); x.scale(s, s); x.translate(-(G.LARGURA_ARENA / 2 - 260), -70);
     for (const [img] of cen.camadas) x.drawImage(img, -(LW - G.LARGURA_ARENA) / 2, 0);

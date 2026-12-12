@@ -32,7 +32,7 @@
   function focaveis() {
     const t = document.getElementById('tela-' + M.tela);
     if (!t) return [];
-    return $$('.opcao, .config-item', t);
+    return $$('.opcao, .config-item', t).filter((e) => !e.hidden);
   }
   M.atualizarFoco = function () {
     const lista = focaveis();
@@ -44,15 +44,20 @@
 
   /* ---------- Título ---------- */
   function montarTitulo() {
-    const f = $('#titulo-fundo');
-    f.innerHTML = '';
-    ['cavaleiro', 'samurai', 'anjo'].forEach((id, i) => { if (i === 0) { const im = new Image(); im.src = G.sprites.retratoSrc(id); f.appendChild(im); } });
-    const im2 = new Image(); im2.src = G.sprites.retratoSrc('bruxa'); im2.style.transform = 'scaleX(-1)'; f.appendChild(im2);
-    $('#dica-titulo').textContent = G.ehToque ? 'Toque em uma opção' : 'Setas / W S para navegar · ENTER para escolher';
-    $$('#menu-principal .opcao').forEach((b) => b.onclick = () => acaoTitulo(b.dataset.acao));
+    // grupo de heróis à direita (retratos originais com contorno vermelho), do fundo para a frente
+    // (arte montada por tools/montar_titulo.py a partir dos retratos dos personagens)
+    $('#titulo-fundo').innerHTML = '<img src="assets/titulo/herois.png" alt="">';
+    $('#dica-titulo').innerHTML = G.ehToque ? 'Toque para selecionar' : '<span class="botao-a">A</span> / ENTER  Selecionar';
+    // "Sair do jogo" só aparece no app Android (onde há como fechar o jogo)
+    $('#opcao-sair').hidden = !(window.LaminasApp && window.LaminasApp.sair);
+    $$('#menu-principal .opcao').forEach((b, i) => {
+      b.onclick = () => acaoTitulo(b.dataset.acao);
+      b.onpointerenter = () => { if (M.tela === 'titulo' && M.foco !== i) { M.foco = i; M.atualizarFoco(); G.audio.tocar('menu'); } };
+    });
   }
   function acaoTitulo(a) {
     G.audio.iniciar(); G.audio.tocar('confirmar');
+    if (a === 'sair') { if (window.LaminasApp) window.LaminasApp.sair(); return; }
     if (a === 'config') { montarConfig(); M.mostrar('config'); return; }
     if (a === 'comandos') { montarComandos(); M.mostrar('comandos'); return; }
     M.fluxo = { modo: a };
@@ -550,9 +555,11 @@
       return;
     }
     if (M.tela === 'arena') {
-      if (acao === 'esquerda') arenaFoco = (arenaFoco + 5) % 6;
-      if (acao === 'direita') arenaFoco = (arenaFoco + 1) % 6;
-      if (acao === 'cima' || acao === 'baixo') arenaFoco = (arenaFoco + 3) % 6;
+      const n = window.ARENAS.length, COLS = 4;
+      if (acao === 'esquerda') arenaFoco = (arenaFoco + n - 1) % n;
+      if (acao === 'direita') arenaFoco = (arenaFoco + 1) % n;
+      if (acao === 'cima') arenaFoco = (arenaFoco + n - COLS) % n;
+      if (acao === 'baixo') arenaFoco = (arenaFoco + COLS) % n;
       if (['esquerda', 'direita', 'cima', 'baixo'].includes(acao)) { G.audio.tocar('menu'); focarArena(); }
       if (acao === 'ok') confirmarArena();
       if (acao === 'voltar') M.voltar();

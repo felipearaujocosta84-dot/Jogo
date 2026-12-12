@@ -24,19 +24,43 @@
 
   <!-- Título -->
   <section id="tela-titulo" class="tela">
-    <div class="titulo-fundo" id="titulo-fundo"></div>
-    <div class="logo">LÂMINAS<span>do</span>ECLIPSE</div>
-    <p class="subtitulo">Jogo de luta 2D</p>
-    <nav class="menu" id="menu-principal">
-      <button class="opcao" data-acao="historia">Modo História</button>
-      <button class="opcao" data-acao="arcade">Arcade</button>
-      <button class="opcao" data-acao="versus-cpu">Jogador × CPU</button>
-      <button class="opcao" data-acao="versus-2p">2 Jogadores</button>
-      <button class="opcao" data-acao="treino">Treino</button>
-      <button class="opcao" data-acao="comandos">Comandos</button>
-      <button class="opcao" data-acao="config">Configurações</button>
-    </nav>
-    <p class="rodape" id="dica-titulo">Toque ou pressione ENTER</p>
+    <div class="titulo-herois" id="titulo-fundo"></div>
+    <div class="titulo-esquerda">
+      <h1 class="logo-titulo" aria-label="Lâminas do Eclipse">
+        <svg viewBox="0 0 420 158" role="img">
+          <defs>
+            <linearGradient id="lg-vermelho" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff5a5f"/><stop offset=".55" stop-color="#e2283a"/><stop offset="1" stop-color="#9a0f22"/>
+            </linearGradient>
+            <radialGradient id="lg-brilho"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".35" stop-color="#ffb43a" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+            <linearGradient id="lg-ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#ffd166"/><stop offset="1" stop-color="#e08a1a"/></linearGradient>
+          </defs>
+          <g class="logo-letras" fill="url(#lg-vermelho)" stroke="#2a0308" stroke-width="3" paint-order="stroke" font-family="Georgia, 'Times New Roman', 'DejaVu Serif', serif" font-weight="700">
+            <text x="8" y="72" font-size="78" textLength="404" lengthAdjust="spacingAndGlyphs">LÂMINAS</text>
+            <text x="10" y="132" font-size="46">D</text>
+            <text x="92" y="132" font-size="46" textLength="318" lengthAdjust="spacingAndGlyphs">ECLIPSE</text>
+          </g>
+          <circle cx="62" cy="116" r="30" fill="url(#lg-brilho)" class="logo-brilho"/>
+          <circle cx="62" cy="116" r="17" fill="none" stroke="#2a0308" stroke-width="9"/>
+          <circle cx="62" cy="116" r="17" fill="none" stroke="url(#lg-vermelho)" stroke-width="6"/>
+          <path class="logo-estrela" fill="url(#lg-ouro)" stroke="#7a3a06" stroke-width="1"
+                d="M62 80 L67 111 L90 116 L67 121 L62 152 L57 121 L34 116 L57 111 Z"/>
+          <path d="M6 146 Q120 138 210 142 T414 140 L414 143 Q300 147 210 147 T6 149 Z" fill="#c21c30" opacity=".85"/>
+        </svg>
+      </h1>
+      <nav class="menu-titulo" id="menu-principal">
+        <button class="opcao opcao-titulo" data-acao="historia">Modo História</button>
+        <button class="opcao opcao-titulo" data-acao="arcade">Arcade</button>
+        <button class="opcao opcao-titulo" data-acao="versus-cpu">Jogador × CPU</button>
+        <button class="opcao opcao-titulo" data-acao="versus-2p">2 Jogadores</button>
+        <button class="opcao opcao-titulo" data-acao="treino">Treino</button>
+        <button class="opcao opcao-titulo" data-acao="comandos">Comandos</button>
+        <button class="opcao opcao-titulo" data-acao="config">Configurações</button>
+        <button class="opcao opcao-titulo" data-acao="sair" id="opcao-sair" hidden>Sair do jogo</button>
+      </nav>
+    </div>
+    <div class="titulo-versao" id="titulo-versao">v1.2</div>
+    <div class="titulo-dica" id="dica-titulo"><span class="botao-a">A</span> Selecionar</div>
   </section>
 
   <!-- Seleção de personagens -->
@@ -156,8 +180,9 @@
 </div>
 
 <script src="js/data/sprites-data.js"></script>
-  <script src="js/data/sprites-data-2.js"></script>
+<script src="js/data/sprites-data-2.js"></script>
 <script src="js/data/personagens.js"></script>
+<script src="js/data/arenas-imagens.js"></script>
 <script src="js/data/arenas.js"></script>
 <script src="js/data/historia.js"></script>
 <script src="js/core/base.js"></script>

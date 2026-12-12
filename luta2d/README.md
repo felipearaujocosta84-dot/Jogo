@@ -67,7 +67,17 @@ leve, ataque pesado, combo, habilidade especial, dano, derrota e vitória). As o
 - **Jogador × CPU** — escolha seu lutador, o da CPU e a arena.
 - **2 Jogadores** — no mesmo teclado, com dois controles ou no mesmo celular (cada um usa metade da tela).
 - **Treino** — boneco parado ou defendendo, vida e ki se recuperam sozinhos.
-- 9 personagens e 6 arenas: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida.
+- 9 personagens e 12 arenas:
+  - desenhadas por código: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida;
+  - feitas com os cenários enviados: Cascata do Outono, Planalto dos Titãs, Cemitério Estelar, Dojo das Lanternas,
+    Mercado do Dragão e Castelo da Lua Verde. Os GIFs mantêm a animação original (cachoeira, nuvens, lua), e cada
+    arena tem partículas próprias (folhas, poeira, estrelas, luz, vaga-lumes) e paralaxe com a câmera.
+
+## Menu principal
+
+Logo à esquerda, opções em lista com marcador em losango, e o grupo de heróis (retratos originais com contorno
+vermelho) à direita, sobre fumaça vermelha animada com brasas. Navega com setas/W S, mouse, toque ou controle.
+No app Android aparece também "Sair do jogo".
 
 ## Controles
 
@@ -98,6 +108,9 @@ luta2d/
 │   ├── personagens/<id>/    sprites.png (atlas de quadros) e retrato.png de cada personagem
 │   └── icones/              ícones do app
 ├── tools/extrair_sprites.py recorta a primeira folha e gera os atlas + js/data/sprites-data.js
+├── tools/converter_arenas.py  converte os cenários enviados (assets/source/arenas) para assets/arenas
+│                            e gera js/data/arenas-imagens.js (GIF animado vira grade de quadros)
+├── tools/montar_titulo.py   monta assets/titulo/herois.png (arte do menu principal) a partir dos retratos
 ├── tools/extrair_sprites_folha2.py  recorta Elfa, Cavaleiro Sombrio e Guerreiro Lendário da folha rotulada
 │                            (sheet_d) e gera os atlas + js/data/sprites-data-2.js
 └── js/

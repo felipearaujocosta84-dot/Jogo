@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -61,10 +62,19 @@ public class MainActivity extends Activity {
                 return !url.startsWith("file:///android_asset/");
             }
         });
+        web.addJavascriptInterface(new Ponte(), "LaminasApp");
         setContentView(web);
         imersivo();
         if (estado != null) web.restoreState(estado);
         else web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    /** Funções do app chamadas pelo jogo (opção "Sair do jogo" do menu principal). */
+    public class Ponte {
+        @JavascriptInterface
+        public void sair() {
+            runOnUiThread(new Runnable() { @Override public void run() { finish(); } });
+        }
     }
 
     private void imersivo() {

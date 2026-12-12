@@ -117,7 +117,7 @@ button { font-family: inherit; }
 .carta.travada-p1 { filter: brightness(1.25); }
 
 /* ---------- Arenas ---------- */
-.grade-arenas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vh 1.4vw; width: min(96%, 980px); flex: 1; align-content: center; }
+.grade-arenas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vh 1.4vw; width: min(96%, 980px); flex: 1; align-content: center; }
 .carta-arena { position: relative; border: 2px solid #3a2f4d; cursor: pointer; overflow: hidden; border-radius: 3px; background: #000; }
 .carta-arena canvas { display: block; width: 100%; aspect-ratio: 16 / 7; image-rendering: pixelated; }
 .carta-arena .rotulo { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: clamp(9px, 1.9vh, 13px); background: linear-gradient(90deg, rgba(0,0,0,.85), transparent); letter-spacing: .1em; text-transform: uppercase; }
@@ -210,6 +210,42 @@ kbd { background: #2b2140; border: 1px solid #5a4a78; border-bottom-width: 2px; 
 .icone-giro { font-size: 64px; color: var(--ouro); animation: gira 2s infinite; }
 @keyframes gira { 50% { transform: rotate(90deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotacione { display: flex; } }
+
+/* ---------- Tela de título ---------- */
+#tela-titulo { background: transparent; align-items: stretch; justify-content: flex-start; flex-direction: row; overflow: hidden; }
+.titulo-esquerda { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center;
+  padding-left: max(3vw, env(safe-area-inset-left)); width: min(52vw, 520px); height: 100%; }
+.logo-titulo { margin: 0 0 4vh; width: min(46vw, 64vh, 470px); filter: drop-shadow(0 4px 0 rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(226,40,58,.35)); }
+.logo-titulo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.logo-estrela { transform-origin: 62px 116px; animation: estrela 3.2s ease-in-out infinite; }
+.logo-brilho { transform-origin: 62px 116px; animation: brilhoEstrela 3.2s ease-in-out infinite; }
+@keyframes estrela { 50% { transform: scale(1.08) rotate(4deg); } }
+@keyframes brilhoEstrela { 50% { transform: scale(1.25); opacity: .7; } }
+.menu-titulo { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(0px, .6vh, 8px); padding-left: 2.2em; }
+.opcao.opcao-titulo {
+  background: none; border: 0; clip-path: none; box-shadow: none; padding: clamp(2px, .7vh, 6px) 0;
+  font: 700 clamp(15px, 4.4vh, 30px)/1.15 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: .02em; text-transform: none; color: #a3a0d4; text-shadow: 0 2px 0 rgba(0,0,0,.7);
+  transition: color .12s, transform .12s;
+}
+.opcao.opcao-titulo:hover, .opcao.opcao-titulo.foco { background: none; border: 0; box-shadow: none; color: #fff; transform: translateX(4px); }
+.opcao.opcao-titulo.foco::before {
+  content: ""; position: absolute; left: -1.55em; top: 50%; width: .62em; height: .62em; transform: translateY(-50%) rotate(45deg);
+  border: 2px solid #e2283a; background: radial-gradient(circle, #ffd6d6 0 18%, #e2283a 22% 40%, transparent 44%);
+  box-shadow: 0 0 10px rgba(226,40,58,.8);
+}
+.titulo-herois { position: absolute; right: 0; bottom: 0; width: 62vw; height: 100%; z-index: 2; pointer-events: none; }
+.titulo-herois img { position: absolute; right: -2vw; bottom: 0; height: 100%; max-width: 72vw; object-fit: contain; object-position: right bottom;
+  image-rendering: pixelated; transform-origin: 70% 100%; animation: respira 5s ease-in-out infinite; }
+@keyframes respira { 50% { transform: translateY(-.8%) scale(1.008); } }
+@media (max-aspect-ratio: 2/1) { .titulo-herois img { max-width: 62vw; } }
+@media (max-aspect-ratio: 3/2) { .titulo-herois img { max-width: 56vw; opacity: .8; } }
+.titulo-versao { position: absolute; left: max(8px, env(safe-area-inset-left)); bottom: max(6px, env(safe-area-inset-bottom)); z-index: 3;
+  font: 11px/1.2 monospace; color: rgba(200,190,220,.45); }
+.titulo-dica { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3;
+  display: flex; align-items: center; gap: 8px; font: 700 clamp(12px, 2.6vh, 17px) "Trebuchet MS", sans-serif; color: #fff; text-shadow: 0 2px 0 #000; }
+.botao-a { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #3fbf4a; color: #0b2a0e;
+  font-size: .9em; box-shadow: inset 0 -2px 0 rgba(0,0,0,.3), 0 0 0 2px rgba(0,0,0,.5); }
 
 @media (max-height: 480px) {
   .resultado-retrato { height: 76vh; }

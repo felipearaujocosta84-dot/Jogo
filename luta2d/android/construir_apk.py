@@ -26,8 +26,8 @@ SENHA = os.environ.get('LAMINAS_SENHA', 'laminas-eclipse')
 ALIAS = 'laminas'
 
 PACOTE = 'com.laminas.eclipse'
-VERSAO_CODIGO = 2
-VERSAO_NOME = '1.1'
+VERSAO_CODIGO = 3
+VERSAO_NOME = '1.2'
 MIN_SDK, ALVO_SDK = 24, 34   # Android 7.0+ (assinatura v2)
 
 MAVEN = 'https://repo1.maven.org/maven2/'
@@ -37,7 +37,7 @@ ARTEFATOS = {
     'apksig.jar': 'com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar',
 }
 # arquivos do jogo que vão para dentro do APK
-CONTEUDO = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets/personagens', 'assets/icones']
+CONTEUDO = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets/personagens', 'assets/icones', 'assets/arenas', 'assets/titulo']
 
 # IDs de atributos do framework (android.R.attr)
 ATTR = {

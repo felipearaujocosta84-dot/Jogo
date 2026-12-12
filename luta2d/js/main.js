@@ -48,7 +48,39 @@
   /* Fundo dos menus: arena com câmera passeando lentamente */
   const camMenu = new G.Camera();
   let climaMenu = null, arenaMenu = null, tMenu = 0;
+  /* Fundo da tela de título: escuridão com nuvens de fumaça vermelha e brasas */
+  const brasas = [];
+  function desenharTitulo() {
+    tMenu++;
+    const W = canvas.width, H = canvas.height, t = tMenu;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#070306'; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const nuvens = [[0.72, 0.42, 0.5], [0.9, 0.2, 0.42], [0.62, 0.85, 0.55], [0.98, 0.75, 0.45], [0.5, 0.15, 0.32], [0.82, 0.58, 0.4]];
+    nuvens.forEach(([cx, cy, r], i) => {
+      const x = (cx + Math.sin(t * 0.004 + i * 1.7) * 0.03) * W, y = (cy + Math.cos(t * 0.003 + i) * 0.03) * H;
+      const raio = r * H * (1 + 0.06 * Math.sin(t * 0.006 + i * 2.3));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, raio);
+      g.addColorStop(0, 'rgba(150,18,34,0.42)'); g.addColorStop(0.55, 'rgba(96,10,24,0.22)'); g.addColorStop(1, 'rgba(40,0,10,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - raio, y - raio, raio * 2, raio * 2);
+    });
+    // brasas subindo
+    if (brasas.length < 40 && Math.random() < 0.4) brasas.push({ x: (0.35 + Math.random() * 0.65) * W, y: H + 10, v: (0.4 + Math.random()) * H / 500, f: Math.random() * 6, r: (1 + Math.random() * 2) * H / 500 });
+    for (let i = brasas.length - 1; i >= 0; i--) {
+      const b = brasas[i]; b.y -= b.v; b.f += 0.03; b.x += Math.sin(b.f) * H / 1500;
+      if (b.y < -10) { brasas.splice(i, 1); continue; }
+      ctx.fillStyle = 'rgba(255,' + (90 + 60 * Math.sin(b.f * 3)) + ',60,' + Math.min(1, b.y / H + 0.2) + ')';
+      ctx.fillRect(b.x, b.y, b.r, b.r);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // escurece o lado esquerdo, onde ficam o logo e o menu
+    const v = ctx.createLinearGradient(0, 0, W * 0.6, 0);
+    v.addColorStop(0, 'rgba(5,2,4,0.85)'); v.addColorStop(1, 'rgba(5,2,4,0)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+
   function desenharMenu() {
+    if (G.menus.tela === 'titulo') { desenharTitulo(); return; }
     const f = G.fundoMenu;
     if (arenaMenu !== f.arena) { arenaMenu = f.arena; climaMenu = new G.cenarios.Clima(G.cenarios.obter(f.arena).clima); }
     tMenu++;
@@ -99,6 +131,7 @@
     }
     document.getElementById('carga-texto').textContent = 'Forjando arenas...';
     await new Promise((r) => setTimeout(r, 30));
+    await G.cenarios.carregarImagens();
     window.ARENAS.forEach((a) => G.cenarios.obter(a.id));
     G.menus.iniciar();
     requestAnimationFrame(laco);
