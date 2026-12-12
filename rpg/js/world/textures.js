@@ -245,6 +245,24 @@ RPG.Textures = (() => {
       for (let i = 0; i < nWin + 1; i++) { const wx = x0 + (i + 0.5) * (x1 - x0) / (nWin + 1); if (Math.abs(wx - W / 2) < 34 && opts.door !== false) continue; const wy = wallTop + wallH * 0.28; g.fillStyle = '#f2f7fd'; rrect(g, wx - 14, wy + 21, 28, 5, 2); g.fill(); }
     });
   }
+  // ---------------- VEGETACAO DA FOLHA (js/data/natureArt.js) ----------------
+  // cada desenho vira a textura 'n_<nome>' ampliada nitida (3x sem suavizar e depois reduzida suave),
+  // com sombra suave embaixo (as arvores tiveram a base isometrica removida no recorte)
+  const NAT_SCALE = { tree: 1.38, bush: 0.95, fern: 0.9, rock_1: 0.72, rock_2: 0.72, rock_3: 0.82, rock_5: 0.82, rock_4: 1, rock_6: 1, rock_7: 1, stump: 0.85, log: 0.95, log_hollow: 0.95, mushroom_red: 0.8, grass_tall: 0.62 };
+  function makeNature() {
+    for (const name in (RPG.NATURE_ART || {})) {
+      if (!scene.textures.exists('natsrc_' + name)) continue;
+      const A = RPG.NATURE_ART[name], src = scene.textures.get('natsrc_' + name).getSourceImage();
+      const s = NAT_SCALE[name] || NAT_SCALE[name.split('_')[0]] || 0.9, tree = name.startsWith('tree');
+      const w = Math.round(A.w * s), h = Math.round(A.h * s), W = w + 16, H = h + 8;
+      const big = canvas(A.w * 3, A.h * 3), bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(src, 0, 0, A.w * 3, A.h * 3);
+      reg('n_' + name, W, H, (g) => {
+        if (tree) shadow(g, W / 2 + 4, H - 6, w * 0.3, 8, 0.3); else shadow(g, W / 2 + 2, H - 6, w * 0.38, Math.max(4, h * 0.1), 0.22);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(big, 8, H - 4 - h, w, h);
+      });
+    }
+  }
   function makeBuildings() {
     house('house_red', 5, 3, '#c8513f', '#efe2c4', { timber: true, flowers: true, chimney: true });
     house('house_blue', 5, 3, '#3f6fc8', '#f0e8d6', { timber: true, chimney: true });
@@ -717,7 +735,7 @@ RPG.Textures = (() => {
 
   function generate(sc) {
     scene = sc;
-    makeTrees(); makeFlora(); makeBuildings(); makeFurniture(); makeEnemies(); makeCritters(); makeFx();
+    makeTrees(); makeFlora(); makeNature(); makeBuildings(); makeFurniture(); makeEnemies(); makeCritters(); makeFx();
     for (const id in RPG.NPCS) if (RPG.NPCS[id].look) makeVillager('npc_' + id, RPG.NPCS[id].look);
   }
   return { generate, itemIcon, npcPortrait, villagerDraw, canvas };

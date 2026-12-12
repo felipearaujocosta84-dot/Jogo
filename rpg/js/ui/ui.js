@@ -193,11 +193,24 @@ RPG.UI = (() => {
   }
 
   // ================= HUD =================
+  // barra de vida de pedra com coracao (arte de assets/reference/barra_vida.jpg): a barra cheia e recortada
+  // da esquerda ate a vida atual; atras dela aparece a moldura quebrada; o coracao racha conforme a vida cai
+  let hpHeart = -1;
+  function hpBar(r) {
+    const A = RPG.UI_ART && RPG.UI_ART.hpbar; if (!A) return;
+    if (!$('hpE').src) { $('hpE').src = A.empty; $('hpF').src = A.full; $('hpL').src = A.full; const t = $('hpt').style; t.left = (A.barX0 / A.w * 100) + '%'; t.right = ((A.w - A.barX1) / A.w * 100) + '%'; $('hpstone').style.setProperty('--ar', A.w / A.h); }
+    r = Math.max(0, Math.min(1, r));
+    const x = A.barX0 + r * (A.barX1 - A.barX0), cut = r >= 0.999 ? 0 : (A.w - x) / A.w * 100;
+    $('hp').style.clipPath = `inset(0 ${cut}% 0 0)`; $('hplag').style.clipPath = `inset(0 ${cut}% 0 0)`;
+    const h = r > 0.66 ? 0 : r > 0.33 ? 1 : r > 0 ? 2 : 3;
+    if (h !== hpHeart) { hpHeart = h; $('hpH').src = A.hearts[h]; }
+    $('hpstone').classList.toggle('low', r > 0 && r < 0.25);
+  }
   function hudUpdate(scene) {
     const now = performance.now();
     if (now - hudT < 90) return; hudT = now;
     const s = RPG.state, st = scene.player.stats;
-    $('hp').style.width = (s.hp / st.maxHp * 100) + '%'; $('hplag').style.width = (s.hp / st.maxHp * 100) + '%';
+    hpBar(s.hp / st.maxHp);
     $('hpt').textContent = `${Math.ceil(s.hp)} / ${st.maxHp}`;
     $('en').style.width = (s.energy / st.maxEnergy * 100) + '%'; $('ent').textContent = `${Math.floor(s.energy)} / ${st.maxEnergy}`;
     $('xp').style.width = (s.xp / RPG.Prog.xpFor(s.level) * 100) + '%';
@@ -289,9 +302,9 @@ RPG.UI = (() => {
   // sem missao escolhida: a principal tem prioridade
   function defaultTracked() { const a = RPG.Quests.activeList(), ord = ['main', 'npc', 'side', 'special', 'explore']; return a.sort((x, y) => ord.indexOf(RPG.QUESTS[x].cat) - ord.indexOf(RPG.QUESTS[y].cat))[0]; }
   // posicao (tiles) do objetivo atual, para setas no mapa
-  function questTarget() {
-    const rt = RPG.Romance && RPG.Romance.target(); if (rt) return rt;
-    const s = RPG.state, id = s.tracked && RPG.Quests.isActive(s.tracked) ? s.tracked : defaultTracked();
+  function questTarget(qid) {
+    const rt = !qid && RPG.Romance && RPG.Romance.target(); if (rt) return rt;
+    const s = RPG.state, id = qid || (s.tracked && RPG.Quests.isActive(s.tracked) ? s.tracked : defaultTracked());
     if (!id) return null; const step = RPG.Quests.curStep(id); if (!step) return null;
     for (let i = 0; i < step.obj.length; i++) {
       const o = step.obj[i]; if (RPG.Quests.st(id).prog[i] && o.type !== 'collect') continue;
@@ -310,17 +323,17 @@ RPG.UI = (() => {
   function toWorldPos(x, y) { const a = RPG.world.areaAt(Math.floor(x), Math.floor(y)); if (a === 'world' || a === 'void') return [x, y]; const I = RPG.world.interiors[a]; return I && I.door ? [I.door.x, I.door.y] : [x, y]; }
 
   // ================= MENUS =================
-  const TABS = [['inv', 'Inventário'], ['equip', 'Equipamento'], ['skills', 'Atributos e Habilidades'], ['quests', 'Diário de Missões'], ['rel', 'Relações'], ['map', 'Mapa'], ['system', 'Sistema']];
+  const TABS = [['quests', 'Missões'], ['skills', 'Habilidades'], ['inv', 'Itens'], ['equip', 'Equipar'], ['status', 'Status'], ['rel', 'Relações'], ['map', 'Mapa'], ['system', 'Sistema']];
   let selItem = null;
   function openMenu(tab = 'inv') {
     if (dialogOpen || deathOpen) return;
     menuOpen = tab; RPG.Audio.sfx('open');
     const ov = $('menu'); ov.classList.remove('hidden');
-    ov.innerHTML = `<div class="win"><div class="head">${TABS.map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}<button class="x">✕</button></div><div class="body" id="mbody"></div></div>`;
+    ov.innerHTML = `<div class="win parch t-${tab}"><i class="vine v1"></i><i class="vine v2"></i><div class="head">${TABS.map(([k, n]) => `<button class="tab tab-${k} ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}<button class="x" aria-label="Fechar">✕</button></div><div class="body" id="mbody"></div></div>`;
     ov.querySelectorAll('.tab').forEach((b) => b.onclick = () => { RPG.Audio.sfx('click'); openMenu(b.dataset.t); });
     ov.querySelector('.x').onclick = closeMenu;
     ov.onclick = (e) => { if (e.target === ov) closeMenu(); };
-    ({ inv: tabInv, equip: tabEquip, skills: tabSkills, quests: tabQuests, rel: (el) => RPG.Romance.renderTab(el), map: tabMap, system: tabSystem })[tab]($('mbody'));
+    ({ inv: tabInv, equip: tabEquip, status: tabStatus, skills: tabSkills, quests: tabQuests, rel: (el) => RPG.Romance.renderTab(el), map: tabMap, system: tabSystem })[tab]($('mbody'));
   }
   function closeMenu() { if (!menuOpen) return; menuOpen = null; $('menu').classList.add('hidden'); RPG.Audio.sfx('close'); RPG.Input.clear(); }
   function toggleMenu() { if (menuOpen) closeMenu(); else openMenu('inv'); }
@@ -359,28 +372,104 @@ RPG.UI = (() => {
       <p style="font-size:12px;opacity:.7">Aprimoramentos são feitos com Bruno, o ferreiro de Aurélia.</p></div></div>`;
     b.querySelectorAll('button[data-id]').forEach((el) => el.onclick = () => { RPG.Inv.equip(el.dataset.id); tabEquip(b); });
   }
+  // ---- cabecalho ornamentado (estilo pergaminho) ----
+  const ph = (t) => `<div class="ph"><i>❦</i><span>${t}</span><i>❦</i></div>`;
+  const SKILL_ICON = { l1: '🗡️', l2: '⚔️', l3: '🌀', l4: '🎯', g1: '🛡️', g2: '🔰', g3: '📯', g4: '💪', a1: '💧', a2: '🔮', a3: '✨', a4: '🌟', c1: '🌙', c2: '🔥', c3: '👑' };
+  const ACT_ICON = { whirl: '🌀', warcry: '📯', spiritwave: '✨' };
+  let selNode = null, selQuest = null, statusTimer = null;
   function tabSkills(b) {
     const s = RPG.state, ch = RPG.CHARACTERS[s.charId];
-    const A = [['str', 'Força', 'Aumenta o dano dos ataques.'], ['def', 'Defesa', 'Reduz dano e aumenta a vida.'], ['spd', 'Velocidade', 'Movimento mais rápido e mais crítico.'], ['energy', 'Energia', 'Mais energia e regeneração.']];
-    b.innerHTML = `<div class="cols" style="grid-template-columns:280px 1fr"><div class="attrs"><h4 style="margin:0 0 8px;color:var(--gold)">Atributos — ${s.statPoints} ponto(s)</h4>${A.map(([k, n, d]) => `<div class="a"><span>${n}<small>${d}</small></span><b>${s.attrs[k]}</b><button class="btn small gold" data-a="${k}" ${s.statPoints ? '' : 'disabled'}>+</button></div>`).join('')}
-      <p style="font-size:12px;opacity:.7">Cada nível dá 3 pontos de atributo e 1 ponto de habilidade.</p></div>
-      <div><h4 style="margin:0 0 8px;color:var(--gold)">Árvore de Habilidades — ${s.skillPoints} ponto(s)</h4><div class="tree">${RPG.SKILL_TREE.map((br) => `<div class="branch"><h5 style="color:${br.color}">${br.own ? ch.special.name : br.branch}</h5>${br.nodes.map((n) => { const c = RPG.Prog.canLearn(n); return `<div class="node ${c === 'learned' ? 'on' : c === true ? 'can' : ''}" data-n="${n.id}"><span class="lv">Nv ${n.lvl}</span><b>${n.name}</b>${br.own && n.id === 'c2' ? RPG.SPECIAL_PLUS[s.charId] : n.desc}${c !== true && c !== 'learned' ? `<div style="opacity:.6;font-size:11px">${c}</div>` : ''}</div>`; }).join('')}</div>`).join('')}</div>
-      <p style="font-size:12px;opacity:.7">Habilidades ativas aparecem nos botões 1 e 2 (teclas 1/2).</p></div></div>`;
+    const A = [['str', 'Força', '⚔️', 'Aumenta o dano dos ataques.'], ['def', 'Defesa', '🛡️', 'Reduz dano e aumenta a vida.'], ['spd', 'Velocidade', '👟', 'Movimento mais rápido e mais crítico.'], ['energy', 'Energia', '✦', 'Mais energia e regeneração.']];
+    const all = RPG.SKILL_TREE.flatMap((br) => br.nodes.map((n) => [br, n]));
+    if (!selNode || !all.find(([, n]) => n.id === selNode)) selNode = (all.find(([, n]) => RPG.Prog.canLearn(n) === true) || all[0])[1].id;
+    const [sbr, sn] = all.find(([, n]) => n.id === selNode), sc = RPG.Prog.canLearn(sn);
+    const desc = (br, n) => (br.own && n.id === 'c2' ? RPG.SPECIAL_PLUS[s.charId] : n.desc);
+    b.innerHTML = `<div class="pcols">
+      <div class="pcard">${ph('Atributos')}<div class="pts">${s.statPoints} ponto(s) para distribuir</div>
+        ${A.map(([k, n, ic, d]) => `<div class="attr"><span class="ic">${ic}</span><span class="nm">${n}<small>${d}</small></span><b>${s.attrs[k]}</b><button class="pbtn plus" data-a="${k}" ${s.statPoints ? '' : 'disabled'}>+</button></div>`).join('')}
+        <p class="note">Cada nível dá 3 pontos de atributo e 1 ponto de habilidade.</p></div>
+      <div class="pcard">${ph('Habilidades')}<div class="pts">${s.skillPoints} ponto(s) de habilidade</div>
+        <div class="stree">${RPG.SKILL_TREE.map((br) => `<div class="sbr"><h5 style="--bc:${br.color}">${br.own ? ch.special.name : br.branch}</h5><div class="tiles">${br.nodes.map((n) => { const c = RPG.Prog.canLearn(n); return `<button class="stile ${c === 'learned' ? 'on' : c === true ? 'can' : 'lock'} ${n.id === selNode ? 'sel' : ''}" data-n="${n.id}" title="${n.name}"><span class="ic">${SKILL_ICON[n.id] || '✦'}</span><small>${n.name}</small></button>`; }).join('')}</div></div>`).join('')}</div>
+        <div class="sdetail"><span class="ic big">${SKILL_ICON[sn.id] || '✦'}</span><div><h4>${sn.name} <em style="--bc:${sbr.color}">${sbr.own ? ch.special.name : sbr.branch}</em></h4><p>${desc(sbr, sn)}</p>
+          <div class="meta">Nível ${sn.lvl}${sn.active ? ` • Ativa (${RPG.ACTIVE_SKILLS[sn.active].cost} energia)` : ' • Passiva'}</div></div>
+          <div class="act">${sc === 'learned' ? '<span class="tag ok">Aprendida</span>' : sc === true ? '<button class="pbtn gold" id="learn">Aprender</button>' : `<span class="tag">${sc}</span>`}</div></div>
+        <p class="note">Habilidades ativas ficam nos botões 1 e 2 (teclas 1/2).</p></div></div>`;
     b.querySelectorAll('[data-a]').forEach((el) => el.onclick = () => { if (RPG.Prog.addAttr(el.dataset.a)) RPG.Audio.sfx('click'); tabSkills(b); });
-    b.querySelectorAll('[data-n]').forEach((el) => el.onclick = () => { if (!RPG.Prog.learn(el.dataset.n)) RPG.Audio.sfx('error'); tabSkills(b); });
+    b.querySelectorAll('[data-n]').forEach((el) => el.onclick = () => { selNode = el.dataset.n; RPG.Audio.sfx('click'); tabSkills(b); });
+    const lb = b.querySelector('#learn'); if (lb) lb.onclick = () => { if (!RPG.Prog.learn(selNode)) RPG.Audio.sfx('error'); tabSkills(b); };
   }
+  // ---- ficha do personagem: retrato animado, radar de atributos, barras, habilidades ----
+  function tabStatus(b) {
+    const s = RPG.state, st = RPG.Prog.stats(), ch = RPG.CHARACTERS[s.charId], L = s.level;
+    const AX = [['Força', '⚔️', st.atk, 12 + L * 5, st.atk], ['Defesa', '🛡️', st.def, 8 + L * 3.2, st.def], ['Velocidade', '👟', st.spd, 150, st.spd], ['Energia', '✦', st.maxEnergy, 120 + L * 10, st.maxEnergy], ['Vida', '❤️', st.maxHp, 110 + L * 28, st.maxHp], ['Crítico', '🎯', st.crit, 0.45, Math.round(st.crit * 100) + '%']];
+    const xpN = RPG.Prog.xpFor(L), learned = RPG.SKILL_TREE.flatMap((br) => br.nodes.filter((n) => s.skills[n.id]));
+    const act = RPG.Prog.activeSkills();
+    const bar = (cls, v, m, label) => `<div class="pbar ${cls}"><span>${label}</span><div><i style="width:${Math.max(0, Math.min(100, v / m * 100))}%"></i></div><b>${typeof v === 'number' ? Math.floor(v) : v} / ${m}</b></div>`;
+    b.innerHTML = `<div class="status">
+      <div class="hero"><canvas id="stfig"></canvas><div class="plate"><b>${ch.name}</b><small>${ch.title}</small></div></div>
+      <div class="pcard sheet"><h3 class="stt">Ficha de ${ch.name}</h3>${ph('Atributos')}
+        <div class="radarrow"><canvas id="radar" width="220" height="220"></canvas>
+          <div class="alist">${AX.map(([n, ic, , , show]) => `<div><span>${ic}</span><em>${n}</em><b>${show}</b></div>`).join('')}</div></div>
+        ${bar('xp', s.xp, xpN, 'EXP')}${bar('hp', s.hp, st.maxHp, 'Vida')}${bar('en', s.energy, st.maxEnergy, 'Energia')}
+        <div class="kv"><span>Nível <b>${L}</b></span><span>Moedas <b>${s.gold}</b></span><span>Pontos <b>${s.statPoints} / ${s.skillPoints}</b></span><span>Dia <b>${s.day}</b></span></div>
+        ${ph('Habilidades')}<div class="lgrid">${learned.map((n) => `<div class="lt"><span class="ic">${SKILL_ICON[n.id] || '✦'}</span><small>${n.name}</small></div>`).join('') || '<p class="note">Nenhuma habilidade aprendida ainda. Use os pontos na aba Habilidades.</p>'}</div>
+        ${ph('Habilidades equipadas')}<div class="equipped">
+          ${[0, 1].map((i) => `<div class="eqa"><span class="k">${i + 1}</span><span class="ic">${act[i] ? ACT_ICON[act[i]] || '✦' : '·'}</span><small>${act[i] ? RPG.ACTIVE_SKILLS[act[i]].name : 'Vazio'}</small></div>`).join('')}
+          <div class="eqa sp"><span class="k">K</span><span class="ic">💫</span><small>${ch.special.name}<br><em>${st.specialCost} energia</em></small></div></div>
+        <p class="note">${ch.passive}</p></div></div>`;
+    // radar hexagonal
+    const cv = b.querySelector('#radar'), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = 220 * dpr; cv.height = 220 * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); const cx = 110, cy = 112, R = 78;
+    const pt = (i, r) => [cx + Math.sin(i / 6 * Math.PI * 2) * r, cy - Math.cos(i / 6 * Math.PI * 2) * r];
+    g.lineJoin = 'round';
+    for (let k = 4; k >= 1; k--) { g.beginPath(); for (let i = 0; i < 6; i++) { const [x, y] = pt(i, R * k / 4); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fillStyle = k % 2 ? 'rgba(140,110,60,0.10)' : 'rgba(140,110,60,0.18)'; g.fill(); g.strokeStyle = 'rgba(90,60,30,0.35)'; g.lineWidth = 1; g.stroke(); }
+    for (let i = 0; i < 6; i++) { const [x, y] = pt(i, R); g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); }
+    g.beginPath(); AX.forEach(([, , v, m], i) => { const [x, y] = pt(i, R * Math.max(0.08, Math.min(1, v / m))); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+    g.fillStyle = 'rgba(96,120,58,0.55)'; g.fill(); g.strokeStyle = '#4f6a2a'; g.lineWidth = 2; g.stroke();
+    g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    AX.forEach(([, ic], i) => { const [x, y] = pt(i, R + 17); g.fillText(ic, x, y); });
+    // personagem parado (animado) em tamanho grande
+    const fig = b.querySelector('#stfig'), sc = Math.max(0.7, Math.min(1.6, window.innerHeight / 430));
+    let f = 0; const tick = () => { if (!fig.isConnected) { clearInterval(statusTimer); return; } const seq = animSeq(s.charId, 'idle', 'f'); spriteCss(fig, s.charId, seq[Math.floor(f++ / 2) % seq.length], sc); };
+    clearInterval(statusTimer); tick(); statusTimer = setInterval(tick, 90);
+  }
+  const QICON = { main: '⭐', side: '📜', explore: '🧭', npc: '💬', special: '⚔️' };
   function tabQuests(b) {
     const s = RPG.state, act = RPG.Quests.activeList(), done = Object.keys(s.quests).filter((id) => s.quests[id].st === 'done');
+    if (!selQuest || (!act.includes(selQuest) && !done.includes(selQuest))) selQuest = (s.tracked && act.includes(s.tracked)) ? s.tracked : act[0] || done[0] || null;
+    const short = (t) => { const x = String(t).split(/(?<=[.!?])\s/)[0]; return x.length > 70 ? x.slice(0, 68) + '…' : x; };
+    const row = (id, isDone) => { const d = RPG.QUESTS[id], step = isDone ? null : RPG.Quests.curStep(id); let prog = '';
+      if (step) step.obj.forEach((o, i) => { const t = RPG.Quests.objText(id, i); const m = t && t.match(/(\d+)\s*\/\s*(\d+)/); if (m && !prog) prog = `${m[1]}/${m[2]}`; });
+      return `<button class="qrow ${id === selQuest ? 'sel' : ''} ${isDone ? 'done' : ''}" data-q="${id}"><span class="ic">${isDone ? '✔️' : QICON[d.cat] || '📜'}</span><span class="tx"><b>${RPG.Quests.title(id)}</b><small>${short(RPG.Quests.fmt(d.summary, id))}</small></span><span class="mk">${s.tracked === id ? '★' : prog || (isDone ? '' : '✦')}</span></button>`; };
+    let det = '<p class="note">Nenhuma missão ainda. Converse com os moradores do vale.</p>';
+    if (selQuest) {
+      const id = selQuest, d = RPG.QUESTS[id], isDone = done.includes(id), step = isDone ? null : RPG.Quests.curStep(id);
+      let objs = ''; if (step) step.obj.forEach((o, i) => { const t = RPG.Quests.objText(id, i); if (t) objs += `<li class="${RPG.Quests.st(id).prog[i] ? 'ok' : ''}">${t}</li>`; });
+      det = `<div class="qdet"><span class="ic big">${isDone ? '✔️' : QICON[d.cat] || '📜'}</span><div><h4>${RPG.Quests.title(id)}</h4><div class="meta">${RPG.QUEST_CATS[d.cat]} • ${RPG.npcName(RPG.Quests.giverOf(id))}${isDone ? ' • Concluída' : ''}</div><p>${RPG.Quests.fmt(d.summary, id)}</p>${step ? `<p><b>Objetivo:</b> ${RPG.Quests.fmt(step.desc || "", id)}</p><ul>${objs}</ul>` : ''}</div>
+        ${!isDone ? `<div class="act">${s.tracked === id ? '<span class="tag ok">★ Rastreada</span>' : '<button class="pbtn gold" id="track">Rastrear</button>'}</div>` : ''}</div>`;
+    }
     const impl = {}; for (const id in RPG.QUESTS) impl[RPG.QUESTS[id].cat] = (impl[RPG.QUESTS[id].cat] || 0) + 1;
-    const qhtml = (id, isDone) => {
-      const d = RPG.QUESTS[id], step = isDone ? null : RPG.Quests.curStep(id);
-      let objs = ''; if (step) step.obj.forEach((o, i) => { const t = RPG.Quests.objText(id, i); if (t) objs += `<li>${t}</li>`; });
-      const giver = RPG.npcName(RPG.Quests.giverOf(id));
-      return `<div class="q ${isDone ? 'done' : ''} ${s.tracked === id ? 'tr' : ''}" data-q="${id}"><div class="c">${RPG.QUEST_CATS[d.cat]} • ${giver}${s.tracked === id ? ' • ★ rastreada' : ''}</div><h4>${RPG.Quests.title(id)} ${isDone ? '✔' : ''}</h4><p>${RPG.Quests.fmt(d.summary, id)}</p>${step ? `<p><b>Objetivo:</b> ${RPG.Quests.fmt(step.desc, id)}</p><ul>${objs}</ul>` : ''}${!isDone && d.rewards ? `<p style="font-size:12px;color:#9be86b">Recompensa: ${d.rewards.xp || 0} XP${d.rewards.gold ? ` • ${d.rewards.gold} moedas` : ''}${(d.rewards.items || []).map(([it, n]) => ` • ${RPG.ITEMS[it].name} x${n}`).join('')}</p>` : ''}</div>`;
-    };
-    b.innerHTML = `<div class="progress-note">Missões concluídas: <b>${done.length}</b> • Ativas: <b>${act.length}</b><br>${Object.keys(RPG.QUEST_CATS).map((c) => `${RPG.QUEST_CATS[c]}: ${impl[c] || 0}/${RPG.QUEST_TARGET[c]}`).join(' • ')}<br><span style="opacity:.7">Esta versão contém ${Object.keys(RPG.QUESTS).length} das 70 missões planejadas (Capítulo 1 — Vale de Aurora). Fale com NPCs marcados com <b style="color:var(--gold)">!</b> para receber novas missões.</span></div>
-      <div class="quests"><h4 style="color:var(--gold);margin:4px 0 8px">Em andamento (toque para rastrear)</h4>${act.map((id) => qhtml(id)).join('') || '<i>Nenhuma missão ativa.</i>'}<h4 style="color:var(--gold);margin:14px 0 8px">Concluídas</h4>${done.map((id) => qhtml(id, true)).join('') || '<i>Nenhuma ainda.</i>'}</div>`;
-    b.querySelectorAll('[data-q]').forEach((el) => el.onclick = () => { if (RPG.Quests.isActive(el.dataset.q)) { s.tracked = el.dataset.q; RPG.Audio.sfx('click'); tabQuests(b); } });
+    b.innerHTML = `<div class="pcols q">
+      <div class="pcard">${ph('Missões')}<div class="qlist">${act.map((id) => row(id)).join('') || '<p class="note">Nenhuma missão ativa.</p>'}
+        ${done.length ? `<div class="sub">Concluídas (${done.length})</div>${done.map((id) => row(id, true)).join('')}` : ''}</div>
+        <p class="note">${Object.keys(RPG.QUEST_CATS).map((c) => `${QICON[c]} ${RPG.QUEST_CATS[c]} ${impl[c] || 0}`).join(' • ')}</p></div>
+      <div class="pcard">${ph('Detalhes')}${det}${selQuest && !done.includes(selQuest) ? `${ph('Mapa da área')}<canvas id="qmap" width="360" height="170"></canvas>` : ''}</div></div>`;
+    b.querySelectorAll('[data-q]').forEach((el) => el.onclick = () => { selQuest = el.dataset.q; RPG.Audio.sfx('click'); tabQuests(b); });
+    const tb = b.querySelector('#track'); if (tb) tb.onclick = () => { s.tracked = selQuest; RPG.Audio.sfx('click'); tabQuests(b); };
+    const qm = b.querySelector('#qmap');
+    if (qm && mmBase) {
+      const w = RPG.world, t = questTarget(selQuest), p = RPG.scene.player, [px, py] = toWorldPos(p.x / 48, p.y / 48);
+      const cx = t ? t[0] : px, cy = t ? t[1] : py, vw = 44, vh = vw * 170 / 360;
+      const x0 = Math.max(0, Math.min(w.W - vw, cx - vw / 2)), y0 = Math.max(0, Math.min(w.H - vh, cy - vh / 2));
+      const dpr = Math.min(2, window.devicePixelRatio || 1); qm.width = 360 * dpr; qm.height = 170 * dpr;
+      const g = qm.getContext('2d'), k = 360 / vw, mw = mmBase.width / w.W, mh = mmBase.height / w.H; g.scale(dpr, dpr);
+      g.imageSmoothingEnabled = false; g.drawImage(mmBase, x0 * mw, y0 * mh, vw * mw, vh * mh, 0, 0, 360, 170);
+      g.fillStyle = 'rgba(234,215,174,0.18)'; g.fillRect(0, 0, 360, 170);
+      g.font = 'bold 11px Trebuchet MS'; g.textAlign = 'center';
+      for (const key in w.LOC) { const Lc = w.LOC[key]; if (!Lc.label || Lc.x < x0 || Lc.x > x0 + vw || Lc.y < y0 || Lc.y > y0 + vh) continue; g.fillStyle = '#2a1a0c'; g.fillText(Lc.label, (Lc.x - x0) * k + 1, (Lc.y - y0) * k - 5); g.fillStyle = '#fff6e0'; g.fillText(Lc.label, (Lc.x - x0) * k, (Lc.y - y0) * k - 6); }
+      if (t) { const x = (t[0] - x0) * k, y = (t[1] - y0) * k; g.fillStyle = '#ffd24d'; g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + 7, y); g.lineTo(x, y + 10); g.lineTo(x - 7, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#3a2410'; g.font = 'bold 14px sans-serif'; g.fillText('!', x, y + 5); }
+      if (px >= x0 && px <= x0 + vw && py >= y0 && py <= y0 + vh) { g.fillStyle = '#fff'; g.strokeStyle = '#2a1a0c'; g.beginPath(); g.arc((px - x0) * k, (py - y0) * k, 5, 0, 7); g.fill(); g.stroke(); }
+    }
   }
   function tabMap(b) {
     b.innerHTML = `<canvas id="bigmap" width="600" height="480"></canvas><div style="font-size:12px;opacity:.8;margin-top:6px">◆ amarelo: objetivo rastreado • ● branco: você • ● rosa: personagens • ! missões • Regiões descobertas: ${Object.keys(RPG.state.discovered).length}/7</div>`;

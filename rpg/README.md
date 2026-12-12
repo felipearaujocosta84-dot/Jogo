@@ -112,6 +112,33 @@ Roda no navegador do PC e do celular Android (toque e teclado).
   - **Efeitos do clima:** completo, reduzido ou desligado (reduzido usa menos partículas).
 - **Testes rápidos** (menu → Sistema): escolher o clima (chuva 1–3, tempestade, neve, nevasca…) e pular para uma estação.
 
+## Novidades da versão 0.3.3: menu pergaminho, ficha de status, natureza e barra de vida
+
+- **Menu em pergaminho:**
+  - papel com textura, moldura de madeira, vinhas nos cantos e abas coloridas em forma de pasta: Missões, Habilidades, Itens, Equipar, Status, Relações, Mapa e Sistema;
+  - as abas antigas (itens, equipamentos, relações, mapa, sistema) continuam com o mesmo conteúdo, agora no estilo papel.
+- **Aba Missões:**
+  - lista com ícone por categoria, resumo, progresso (ex.: 3/5) e ★ na missão rastreada;
+  - painel de detalhes com objetivos e botão **Rastrear**;
+  - **mapa da área**: recorte do mapa centrado no objetivo, com nomes dos lugares, o objetivo (◆ !) e você (●).
+- **Aba Habilidades:**
+  - atributos com ícones e botão **+**;
+  - árvore em grade de ícones: dourado = aprendida, verde pulsando = pode aprender, cinza = bloqueada;
+  - ao tocar num ícone, um cartão mostra os detalhes e o botão **Aprender**.
+- **Aba Status (nova)**, uma ficha do personagem:
+  - personagem grande e animado;
+  - **radar hexagonal** de Força, Defesa, Velocidade, Energia, Vida e Crítico;
+  - barras de EXP, Vida e Energia; nível, moedas, pontos e dia;
+  - habilidades aprendidas e habilidades equipadas (1, 2 e o especial K).
+- **Barra de vida nova** (`tools/import_hpbar.py` → `js/data/uiArt.js`):
+  - coração com moldura de pedra recortados da imagem enviada (`assets/reference/barra_vida.jpg`);
+  - o preenchimento vermelho diminui, e à direita aparece a moldura rachada;
+  - o coração racha em 4 estágios (acima de 66%, 33%, acima de 0, zero) e pulsa com vida baixa.
+- **Natureza nova** (`tools/import_nature.py` → `assets/nature/` e `js/data/natureArt.js`):
+  - 55 recortes da folha enviada (`assets/reference/vegetacao.jpg`): 12 árvores (carvalho, outono, pinheiro, salgueiro, bonsai, cerejeira, frutífera, florida…), arbustos, samambaias, plantas, 7 pedras, toco, troncos, cogumelos e cercas;
+  - o mapa usa as árvores, arbustos, pedras, tocos e cogumelos novos, sorteados para variar;
+  - no outono e no inverno, as árvores mudam de cor e ganham neve automaticamente.
+
 ## O que ainda NÃO está pronto (honestamente)
 
 - **Moradia do jogador:** ainda não existe casa própria, então o cônjuge não "muda para a sua casa": ele mantém a casa dele, com a rotina de casado. O código já tem o gancho (`RPG.PLAYER_HOME` em `js/systems/romance.js`): quando houver casa, a rotina passa a usá-la.
@@ -127,6 +154,11 @@ Roda no navegador do PC e do celular Android (toque e teclado).
   - **Duelo:** o Lucas (missão "Duelo ao Entardecer") não tem quadros de ataque na folha. No duelo ele usa a pose de "interagir" para preparar e golpear, mais o efeito de corte do jogo.
 - **Limites das animações:** elas são feitas animando partes recortadas de um único desenho de frente de cada personagem. A **vista de lado** é esse desenho de frente levemente virado (não existe arte de perfil na referência) e a **vista de costas** foi gerada cobrindo o rosto com a cor do cabelo. As armas são desenhos originais provisórios. Tudo pode ser trocado por quadros desenhados à mão no mesmo formato de atlas.
 - **Arte do cenário, inimigos e moradores** é original e procedural (desenhada por código), feita para ser substituída por arte final. **Exceção: as casas** usam os desenhos da imagem enviada (`assets/reference/casas_referencia.jpg`). Os 6 modelos (casa de palha grande, casa de palha, casa em ruínas, casa azul grande, casa azul e galpão) foram recortados por `tools/import_buildings.py` para `assets/buildings/` e embutidos em `js/data/buildingArt.js`. `js/data/buildings.js` diz qual modelo cada construção usa: taverna = casa azul grande; forja e estábulo = galpão; quartel = casa azul com telhado de ardósia; casa do Barnabé = casa de palha grande; uma casa da Vila Trigal virou a casa abandonada (ruína). A porta de cada desenho fica sobre a porta de verdade. Algumas portas mudaram 1 ou 2 tiles para o lado; interiores, colisões e caminhos continuam iguais. No inverno, os telhados ganham neve automaticamente. A imagem é JPEG e pequena, então as casas ficam um pouco suaves quando ampliadas: com os arquivos PNG originais, é só rodar o script de novo.
+- **Limites da arte nova (v0.3.3):**
+  - os pisos isométricos da folha de natureza não foram usados, porque o mapa do jogo é visto de cima (top-down) e eles não encaixam na grade;
+  - a base de grama isométrica embaixo de cada árvore foi apagada no recorte;
+  - as imagens enviadas são JPEG pequenos, então a arte fica um pouco suave quando ampliada; com PNGs originais, é só rodar os scripts de novo;
+  - verifique se você tem direito de usar essas artes num jogo publicado.
 - **Áudio** é sintetizado; ainda não há arquivos de música gravados.
 
 ## APK para Android

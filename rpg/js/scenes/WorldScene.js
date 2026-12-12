@@ -39,12 +39,24 @@ RPG.WorldScene = class WorldScene extends Phaser.Scene {
     this.events.on('shutdown', () => this.unbind());
   }
   // ---------------- objetos do mapa ----------------
+  nat(list, h, fallback) { const k = 'n_' + list[(h >>> 3) % list.length]; return this.textures.exists(k) ? k : fallback; }
   texFor(o, i) {
     const h = (i * 2654435761) >>> 0;
     switch (o.type) {
-      case 'tree_oak': return 'tree_oak' + (h % 3);
-      case 'tree_autumn': return 'tree_autumn' + (h % 3);
-      case 'tree_pine': return 'tree_pine' + (h % 2);
+      // vegetacao desenhada (folha de vegetacao); se a arte nao existir, cai no desenho procedural
+      case 'tree_oak': return this.nat(['tree_a', 'tree_b', 'tree_big', 'tree_teal', 'tree_a', 'tree_b', 'tree_big', 'tree_cherry', 'tree_fruit', 'tree_bloom'], h, 'tree_oak' + (h % 3));
+      case 'tree_autumn': return this.nat(['tree_autumn'], h, 'tree_autumn' + (h % 3));
+      case 'tree_pine': return this.nat(['tree_pine'], h, 'tree_pine' + (h % 2));
+      case 'tree_birch': return this.nat(['tree_willow'], h, 'tree_birch');
+      case 'tree_round': return this.nat(['tree_bonsai'], h, 'tree_round');
+      case 'bush': return this.nat(['bush_leafy', 'bush_small', 'bush_pink', 'bush_white', 'bush_cream', 'fern_b'], h, 'bush');
+      case 'bush_berry': return this.nat(['bush_berry'], h, 'bush_berry');
+      case 'rock_s': return this.nat(['rock_1', 'rock_2'], h, 'rock_s');
+      case 'rock_m': return this.nat(['rock_3', 'rock_5'], h, 'rock_m');
+      case 'boulder': return this.nat(['rock_6', 'rock_7', 'rock_4'], h, 'boulder');
+      case 'stump': return this.nat(['stump'], h, 'stump');
+      case 'mushroom': return this.nat(['mushroom_red'], h, 'mushroom');
+      case 'grass_tuft': return this.nat(['grass_tall'], h, 'grass_tuft');
       case 'fountain': return 'fountain_0';
       case 'campfire': return 'campfire_0';
       case 'waterfall': return 'waterfall_0';

@@ -491,7 +491,7 @@ RPG.WeatherFX = class WeatherFX {
     // arvores e construcoes: cada uma troca num momento diferente (mudanca gradual)
     for (const rec of s.objs) {
       const o = rec.def, type = o.type; if (!rec.baseKey) rec.baseKey = rec.img.texture.key;
-      const tree = type === 'tree_oak' || type === 'tree_pine' || type === 'tree_autumn';
+      const tree = type.startsWith('tree');
       const bld = /^(house|tavern|smithy|stable|barracks|castle|tower|wall_h|wall_v|gate)/.test(type);
       if (!tree && !bld) continue;
       const h = U.hash2(o.x * 7 | 0, o.y * 7 | 0, 5), cov = W.coverAt(Math.floor(o.x), Math.floor(o.y - 1));
