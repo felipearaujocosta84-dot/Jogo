@@ -119,3 +119,21 @@ ajustado ali. As outras duas folhas (rotulada e com nomes) ficam em `assets/sour
 - Limite de partículas ajustável (qualidade Alta / Média / Baixa).
 - Áudio 100 % sintetizado: nenhum arquivo de som para baixar.
 - Pausa automática ao trocar de app, tela cheia e trava na horizontal no primeiro toque, vibração nos impactos.
+
+## APK para Android
+
+```bash
+python3 android/construir_apk.py     # gera dist/LaminasDoEclipse.apk
+```
+
+O app (`android/src/.../MainActivity.java`) abre o jogo em uma WebView em tela cheia, na horizontal,
+com a tela sempre acesa. O botão "voltar" do Android pausa a luta, volta nos menus e fecha o jogo na tela inicial.
+Requer Android 7.0 ou mais novo.
+
+O script não precisa do Android SDK: baixa do Maven Central as classes do Android (Robolectric `android-all`),
+o compilador DEX (`dalvik-dx`) e a biblioteca oficial de assinatura (`apksig`), escreve o manifesto binário e o
+`resources.arsc` por conta própria e assina o APK (esquema v2). Precisa de JDK 11+ e Python 3.
+
+A chave de assinatura é criada em `android/chave/laminas.p12` (fora do git). Guarde esse arquivo: para instalar
+uma versão nova por cima da antiga, o APK precisa ser assinado com a mesma chave. Com outra chave,
+é preciso desinstalar o jogo antes. Para lançar uma versão nova, aumente `VERSAO_CODIGO` no script.
