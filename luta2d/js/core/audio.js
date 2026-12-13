@@ -1,8 +1,20 @@
-/* Áudio sintetizado com Web Audio: efeitos sonoros e trilha procedural (nenhum arquivo externo). */
+/* Áudio: efeitos sonoros sintetizados (Web Audio), trilha procedural por arena e o tema em arquivo
+   (assets/musica/tema.mp3), tocado no título/menus e nas arenas que pedem { arquivo }. */
 (function () {
   const A = G.audio = {};
   let ctx = null, mestre, busMusica, busEfeitos, ruido;
   let seq = null;
+  let faixa = null, faixaAtiva = false; // tema em arquivo (HTMLAudioElement: funciona também em file:// no APK)
+  G.MUSICA_TEMA = { arquivo: 'assets/musica/tema.mp3' };
+  const volFaixa = () => Math.max(0, Math.min(1, (G.config.volumeMusica / 10) * 0.6));
+  function tocarArquivo(src) {
+    if (!faixa) { faixa = new Audio(); faixa.loop = true; faixa.preload = 'auto'; }
+    faixa.volume = volFaixa();
+    const mesma = faixa.getAttribute('src') === src;
+    if (!mesma) faixa.src = src;
+    faixaAtiva = true;
+    if (faixa.paused) { const p = faixa.play(); if (p && p.catch) p.catch(() => {}); }
+  }
 
   A.iniciar = function () {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -26,9 +38,13 @@
     if (!ctx) return;
     busMusica.gain.value = (G.config.volumeMusica / 10) * 0.32;
     busEfeitos.gain.value = (G.config.volumeEfeitos / 10) * 0.75;
+    if (faixa) faixa.volume = volFaixa();
   };
 
-  A.pausar = function (p) { if (ctx) { if (p) ctx.suspend(); else ctx.resume(); } };
+  A.pausar = function (p) {
+    if (ctx) { if (p) ctx.suspend(); else ctx.resume(); }
+    if (faixa && faixaAtiva) { if (p) faixa.pause(); else { const r = faixa.play(); if (r && r.catch) r.catch(() => {}); } }
+  };
 
   function env(g, t, a, pico, dur) {
     g.gain.setValueAtTime(0.0001, t);
@@ -122,6 +138,11 @@
   }
 
   A.musica = function (def) {
+    if (def && def.arquivo) { // tema em arquivo: se já está tocando, continua de onde estava
+      if (seq) { clearTimeout(seq.timer); seq = null; }
+      tocarArquivo(def.arquivo);
+      return;
+    }
     A.pararMusica();
     if (!ctx || !def) return;
     const esc = ESCALAS[def.escala] || ESCALAS.menor;
@@ -157,5 +178,8 @@
     }
     agendar();
   };
-  A.pararMusica = function () { if (seq) { clearTimeout(seq.timer); seq = null; } };
+  A.pararMusica = function () {
+    if (seq) { clearTimeout(seq.timer); seq = null; }
+    if (faixa && faixaAtiva) { faixa.pause(); faixaAtiva = false; }
+  };
 })();

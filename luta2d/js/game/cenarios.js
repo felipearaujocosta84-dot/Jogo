@@ -251,13 +251,40 @@
   const IMGS = {};  // id -> HTMLImageElement carregada
   const PARALAXE_IMG = 0.3;  // fração do movimento da câmera que a imagem acompanha
 
+  // Os cenários com imagem carregam só quando são usados (luta ou fundo do menu); ficam no máximo 3 na memória.
+  // A tela de arenas usa miniaturas leves (assets/arenas/<id>_mini.jpg).
+  const CARREGANDO = {}, ORDEM_USO = [], MAX_IMGS = 3, MINIS = {};
+  C.garantirImagem = function (id) {
+    const info = window.ARENA_IMAGENS && window.ARENA_IMAGENS[id];
+    if (!info) return Promise.resolve();
+    const i = ORDEM_USO.indexOf(id); if (i >= 0) ORDEM_USO.splice(i, 1);
+    ORDEM_USO.push(id);
+    const emUso = (x) => x === id || (G.batalha && G.batalha.cen && G.batalha.cen.idArena === x);
+    while (ORDEM_USO.length > MAX_IMGS) {
+      const k = ORDEM_USO.findIndex((x) => !emUso(x));
+      if (k < 0) break;
+      const velho = ORDEM_USO.splice(k, 1)[0];
+      delete IMGS[velho]; delete CARREGANDO[velho];
+    }
+    if (IMGS[id]) return Promise.resolve();
+    if (!CARREGANDO[id]) {
+      CARREGANDO[id] = new Promise((ok) => {
+        const im = new Image();
+        im.onload = () => { if (CARREGANDO[id]) IMGS[id] = im; ok(); };
+        im.onerror = () => { console.warn('Cenário não carregou: ' + id); ok(); };
+        im.src = info.src;
+      });
+    }
+    return CARREGANDO[id];
+  };
   C.carregarImagens = function () {
-    const lista = window.ARENAS.filter((a) => a.imagem);
+    // só as miniaturas e o cenário do fundo do menu
+    const lista = window.ARENAS.filter((a) => a.imagem && window.ARENA_IMAGENS[a.id].mini);
     return Promise.all(lista.map((a) => new Promise((ok) => {
       const im = new Image();
-      im.onload = () => { IMGS[a.id] = im; ok(); };
-      im.onerror = () => { console.warn('Cenário não carregou: ' + a.id); ok(); };
-      im.src = window.ARENA_IMAGENS[a.id].src;
+      im.onload = () => { MINIS[a.id] = im; ok(); };
+      im.onerror = ok;
+      im.src = window.ARENA_IMAGENS[a.id].mini;
     })));
   };
 
@@ -278,7 +305,7 @@
 
   function desenharImagem(ctx, cen, id, x0, t) {
     const I = cen.imagem, im = IMGS[id];
-    if (!im) { ctx.fillStyle = '#000'; ctx.fillRect(x0 - 100, -200, I.w * I.s + 200, 700); return; }
+    if (!im) { C.garantirImagem(id); ctx.fillStyle = '#000'; ctx.fillRect(x0 - 100, -200, I.w * I.s + 200, 700); return; }
     const [qx, qy] = quadroImagem(I, t);
     const s = I.s, W = I.w * s, H = I.h * s;
     const topo = G.CHAO - I.chao * s;
@@ -411,8 +438,14 @@
     x.imageSmoothingEnabled = false;
     if (cen.imagem) {
       // recorte central da imagem, terminando um pouco abaixo da linha do chão
-      const I = cen.imagem, im = IMGS[id];
+      const I = cen.imagem, im = MINIS[id] || IMGS[id];
       if (!im) return;
+      if (im === MINIS[id]) { // miniatura já é só o 1º quadro, reduzida
+        const k = im.width / I.w, alt = Math.min(im.height, im.width * 140 / 320);
+        const y0 = Math.max(0, Math.min(im.height - alt, (I.chao + 20) * k - alt));
+        x.drawImage(im, 0, y0, im.width, alt, 0, 0, 320, 140 * Math.min(1, alt / (im.width * 140 / 320)));
+        return;
+      }
       const alt = Math.min(I.h, I.w * 140 / 320), y0 = Math.max(0, Math.min(I.h - alt, I.chao + 20 - alt));
       x.drawImage(im, 0, y0, I.w, alt, 0, 0, 320, 140 * Math.min(1, alt / (I.w * 140 / 320)));
       return;

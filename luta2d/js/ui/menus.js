@@ -263,7 +263,7 @@
 
   function iniciarLuta(op, aoTerminar, titulo) {
     const nomeP2 = op.chefe && op.chefe[1] ? { id: op.p2, nome: window.HISTORIA.chefe.nome } : op.p2;
-    const carga = G.sprites.garantir([op.p1, op.p2]);
+    const carga = Promise.all([G.sprites.garantir([op.p1, op.p2]), G.cenarios.garantirImagem(op.arena)]);
     telaVS(op.p1, nomeP2, op.arena, titulo, () => carga.then(() => {
       M.mostrar(null);
       G.fundoMenu.ativo = false;
@@ -313,13 +313,13 @@
     });
     M.pilha = [];
     M.mostrar('resultado', true);
-    G.audio.musica({ bpm: 90, tom: 52, escala: 'menor', calmo: true });
+    G.audio.musica(G.MUSICA_TEMA);
   }
   function estatHTML(r, i) {
     const e = r.est[i];
     return `Golpes acertados: <b>${e.golpes}</b> · Maior combo: <b>${e.maiorCombo}</b> · Especiais: <b>${e.especiais}</b> · Perfeitos: <b>${e.perfeitos}</b>`;
   }
-  function voltarTitulo() { M.pilha = []; M.mostrar('titulo', true); G.audio.musica({ bpm: 84, tom: 45, escala: 'menor', calmo: true }); }
+  function voltarTitulo() { M.pilha = []; M.mostrar('titulo', true); G.audio.musica(G.MUSICA_TEMA); }
 
   function resultadoVersus(r) {
     const f = M.fluxo;
@@ -629,7 +629,7 @@
       return;
     }
     if (M.tela === 'arena') {
-      const n = window.ARENAS.length, COLS = 4;
+      const n = window.ARENAS.length, COLS = 5;
       if (acao === 'esquerda') arenaFoco = (arenaFoco + n - 1) % n;
       if (acao === 'direita') arenaFoco = (arenaFoco + 1) % n;
       if (acao === 'cima') arenaFoco = (arenaFoco + n - COLS) % n;
@@ -661,7 +661,7 @@
     });
     M.mostrar('titulo', true);
     // a música só começa após o primeiro toque/tecla (regra dos navegadores)
-    const primeiro = () => { G.audio.iniciar(); if (!G.batalha) G.audio.musica({ bpm: 84, tom: 45, escala: 'menor', calmo: true }); window.removeEventListener('pointerdown', primeiro); window.removeEventListener('keydown', primeiro); };
+    const primeiro = () => { G.audio.iniciar(); if (!G.batalha) G.audio.musica(G.MUSICA_TEMA); window.removeEventListener('pointerdown', primeiro); window.removeEventListener('keydown', primeiro); };
     window.addEventListener('pointerdown', primeiro); window.addEventListener('keydown', primeiro);
   };
 })();

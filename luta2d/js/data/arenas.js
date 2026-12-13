@@ -1,6 +1,7 @@
 /* Arenas. As seis primeiras são desenhadas por código em js/game/cenarios.js (pixel art procedural).
  * As com "imagem" usam os cenários enviados (assets/arenas, ver tools/converter_arenas.py):
  * chao = linha da imagem (em pixels da imagem original) onde ficam os pés dos lutadores. */
+const G_TEMA = { arquivo: 'assets/musica/tema.mp3' };
 window.ARENAS = [
   { id: 'cidadela', nome: 'Cidadela do Eclipse', descricao: 'Ruínas góticas sob a lua azul.', clima: 'neve',
     musica: { bpm: 112, tom: 45, escala: 'menor' } },
@@ -25,5 +26,20 @@ window.ARENAS = [
   { id: 'mercado', nome: 'Mercado do Dragão', descricao: 'Uma rua de barracas, letreiros e curiosos.', clima: 'nenhum',
     imagem: { chao: 364 }, neblina: '#ffe8c0', musica: { bpm: 132, tom: 48, escala: 'pentatonica' } },
   { id: 'castelo', nome: 'Castelo da Lua Verde', descricao: 'Andaimes em ruínas diante da lua esmeralda.', clima: 'vagalumes',
-    imagem: { chao: 405 }, neblina: '#b8d870', musica: { bpm: 100, tom: 41, escala: 'frigio' } }
+    imagem: { chao: 405 }, neblina: '#b8d870', musica: { bpm: 100, tom: 41, escala: 'frigio' } },
+  // cenários do pacote de dezembro (tema em arquivo como trilha)
+  { id: 'clareira', nome: 'Clareira da Espada', descricao: 'Uma espada cravada na pedra sob raios de sol.', clima: 'vagalumes',
+    imagem: { chao: 372 }, neblina: '#b8f0a0', musica: G_TEMA },
+  { id: 'ponte', nome: 'Ponte do Dragão', descricao: 'O dragão carmesim vigia a ponte da vila.', clima: 'nenhum',
+    imagem: { chao: 156 }, neblina: '#dfe8f0', musica: G_TEMA },
+  { id: 'abismo', nome: 'Trono do Abismo', descricao: 'Uma criatura de sombra guarda o portal esmeralda.', clima: 'nenhum',
+    imagem: { chao: 386 }, neblina: '#7af0e0', musica: G_TEMA },
+  { id: 'geleira', nome: 'Geleira Silenciosa', descricao: 'Torres esquecidas sob a nevasca.', clima: 'neve',
+    imagem: { chao: 156 }, neblina: '#f0f4ff', musica: G_TEMA },
+  { id: 'ruinas', nome: 'Cidade Afundada', descricao: 'Arranha-céus tombados na névoa de dois sóis.', clima: 'nenhum',
+    imagem: { chao: 177 }, neblina: '#e8ecf0', musica: G_TEMA },
+  { id: 'ermo', nome: 'Ermo Cinzento', descricao: 'Arcos em ruínas diante do castelo sem cor.', clima: 'nenhum',
+    imagem: { chao: 290 }, neblina: '#d0d0d0', musica: G_TEMA },
+  { id: 'portao', nome: 'Portão da Chuva', descricao: 'O cemitério da colina sob a tempestade.', clima: 'nenhum',
+    imagem: { chao: 165 }, neblina: '#a8c0e0', musica: G_TEMA }
 ];

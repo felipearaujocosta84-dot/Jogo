@@ -129,7 +129,7 @@ button { font-family: inherit; }
 .carta.travada-p1 { filter: brightness(1.25); }
 
 /* ---------- Arenas ---------- */
-.grade-arenas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vh 1.4vw; width: min(96%, 980px); flex: 1; align-content: center; }
+.grade-arenas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.4vh 1.4vw; width: min(96%, 980px); flex: 1; align-content: center; }
 .carta-arena { position: relative; border: 2px solid #3a2f4d; cursor: pointer; overflow: hidden; border-radius: 3px; background: #000; }
 .carta-arena canvas { display: block; width: 100%; aspect-ratio: 16 / 7; image-rendering: pixelated; }
 .carta-arena .rotulo { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 6px; font-size: clamp(9px, 1.9vh, 13px); background: linear-gradient(90deg, rgba(0,0,0,.85), transparent); letter-spacing: .1em; text-transform: uppercase; }

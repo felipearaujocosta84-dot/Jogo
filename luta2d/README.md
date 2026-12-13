@@ -79,11 +79,20 @@ leve, ataque pesado, combo, habilidade especial, dano, derrota e vitória). As o
 - **Wi-Fi Local** — dois aparelhos na mesma rede Wi-Fi, sem internet: um cria a sala, o outro entra pelo código/IP
   (veja "Multiplayer na Wi-Fi" abaixo).
 - **Treino** — boneco parado ou defendendo, vida e ki se recuperam sozinhos.
-- 9 personagens e 12 arenas:
+- 20 personagens e 19 arenas:
   - desenhadas por código: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida;
   - feitas com os cenários enviados: Cascata do Outono, Planalto dos Titãs, Cemitério Estelar, Dojo das Lanternas,
     Mercado do Dragão e Castelo da Lua Verde. Os GIFs mantêm a animação original (cachoeira, nuvens, lua), e cada
     arena tem partículas próprias (folhas, poeira, estrelas, luz, vaga-lumes) e paralaxe com a câmera.
+  - pacote de dezembro (7 cenários enviados): Clareira da Espada, Ponte do Dragão, Trono do Abismo, Geleira
+    Silenciosa, Cidade Afundada, Ermo Cinzento e Portão da Chuva. Os GIFs em pixel art ampliada voltam ao tamanho
+    original (vizinho mais próximo, sem perder pixels) e as faixas pretas de "cinema" são cortadas
+    (`AJUSTES` em `tools/converter_arenas.py`); o Portão da Chuva (GIF reamostrado) é reduzido pela metade, com 1 a cada
+    3 quadros. A arte da Ponte do Dragão é assinada por Kirokaze (a assinatura ficava na faixa preta cortada).
+  - Os cenários com imagem carregam só quando são usados (no máximo 3 na memória); a tela de arenas usa miniaturas.
+- **Música:** o tema enviado (`assets/musica/tema.mp3`) toca no título, nos menus e no resultado, e é a trilha das
+  7 arenas novas (continua de onde estava ao entrar na luta). As outras arenas mantêm a trilha sintetizada.
+  O volume segue "Volume da música" nas Configurações.
 
 ## Menu principal
 
