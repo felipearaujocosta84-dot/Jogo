@@ -53,3 +53,14 @@ window.HISTORIA = {
     guerreira: 'A Guerreira recuperou o leque vermelho e o abriu diante da Coroa. Com um único giro, o eclipse se partiu.'
   }
 };
+
+// falas dos lutadores do elenco Android (definidas em personagens.js, que carrega antes)
+(function () {
+  const H = window.HISTORIA, P = window.PERSONAGENS;
+  for (const id in P) {
+    const h = P[id].historia; if (!h) continue;
+    if (h.motivacao && !H.motivacao[id]) H.motivacao[id] = h.motivacao;
+    if (h.confronto && !H.confronto[id]) H.confronto[id] = h.confronto;
+    if (h.final && !H.final[id]) H.final[id] = h.final;
+  }
+})();

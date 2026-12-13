@@ -36,11 +36,12 @@
       this.tempoChao = 0; this.semKiAviso = 0; this.textoTimer = 0; this.superAtivo = 0;
       // transformação (personagens com def.transformacao): volta à forma normal a cada round
       this.despertada = false; this.st = this.def.stats;
+      this.pocoes = 1; this.ocioso = 0;
     }
     get noChao() { return this.y >= G.CHAO - 0.01; }
     get rival() { return this.batalha.lutadores[1 - this.indice]; }
 
-    mudar(estado) { this.estado = estado; this.t = 0; }
+    mudar(estado) { if (estado !== 'idle' && estado !== 'descanso') this.ocioso = 0; this.estado = estado; this.t = 0; }
 
     podeAgir() { return ['idle', 'andar', 'recuar', 'correr', 'correrTras', 'defesa', 'carregar'].includes(this.estado); }
 
@@ -50,6 +51,17 @@
       return { x: this.x - 17, y: this.y - h, w: 34, h };
     }
     caixaGolpe(g) {
+      if (g.caixaQuadro) {
+        // área de acerto = o que o quadro atual desenha à frente do lutador (golpe/efeito da folha)
+        const f = G.sprites.quadro(this.id, this.quadroAtual().q);
+        if (f) {
+          const k = G.sprites.escala(this.id) * (f[6] || 1);
+          const frente = Math.max(g.cx + g.w, (f[2] - f[4]) * k - 4);
+          const y0 = Math.min(this.y - g.cy - g.h / 2, this.y - f[5] * k), y1 = Math.max(this.y - g.cy + g.h / 2, this.y + (f[3] - f[5]) * k);
+          const x0 = this.x + this.lado * g.cx, x1 = this.x + this.lado * frente;
+          return { x: Math.min(x0, x1), y: y0, w: Math.abs(x1 - x0), h: y1 - y0 };
+        }
+      }
       const x0 = this.x + this.lado * g.cx;
       const x1 = this.x + this.lado * (g.cx + g.w);
       return { x: Math.min(x0, x1), y: this.y - g.cy - g.h / 2, w: g.w, h: g.h };
@@ -91,6 +103,7 @@
       }
       for (let i = this.rastro.length - 1; i >= 0; i--) if (--this.rastro[i].vida <= 0) this.rastro.splice(i, 1);
 
+      if (this.st.regenMP && this.batalha.estado === 'luta') this.ki = Math.min(KI_MAX, this.ki + this.st.regenMP);
       // partículas de aura
       if (this.despertada && this.quadroTotal % 7 === 0) G.particulas.aura(this.x, this.y, this.def.corClara, 70);
       if (this.estado === 'carregar' || this.estado === 'superPose' || this.estado === 'transformar' || (this.chefe && this.t % 5 === 0)) {
@@ -129,7 +142,41 @@
     e_vitoria() { this.vx *= 0.8; if (this.t % 6 === 0) G.particulas.aura(this.x, this.y, this.def.corClara, 100); }
     e_derrota() { this.vx *= 0.9; }
 
-    e_idle(c, r) { this.controleChao(c, r); }
+    e_idle(c, r) {
+      this.controleChao(c, r);
+      // parado por um tempo (sem apertar nada): senta e depois cochila (animações de "vida" do elenco)
+      if (this.estado === 'idle' && !this.cpu && this.batalha.estado === 'luta') {
+        this.ocioso++;
+        const a = this.def.anim;
+        if (this.ocioso > 360 && ((a.sentar && a.sentar.length) || (a.dormir && a.dormir.length))) this.mudar('descanso');
+      }
+    }
+    e_descanso(c) {
+      this.vx *= 0.8;
+      const acordou = ['atq', 'arma', 'esp', 'def', 'desv', 'sup', 'cima'].some((k) => c.apertou(k, 2)) ||
+        ['direita', 'esquerda', 'baixo', 'def'].some((k) => c.seg(k)) || this.batalha.travado;
+      if (acordou) { this.mudar('idle'); this.ocioso = 0; }
+    }
+    // provocação (acenar): parado e vulnerável; ao terminar ganha MP
+    e_provocar() {
+      this.vx *= 0.8;
+      const fim = this.def.anim.provocar.length * ((this.def.velAnim || {}).provocar || 8);
+      if (this.t >= fim) { this.ki = Math.min(KI_MAX, this.ki + 30); G.particulas.texto(this.x, this.y - 110, '+MP', this.def.corClara, 9); this.mudar('idle'); }
+    }
+    // poção: pega (interagir_pegar) e bebe (beber_pocao); cura ao terminar. Uma por round.
+    e_pocao() {
+      this.vx *= 0.8;
+      const a = this.def.anim, VA = this.def.velAnim || {};
+      const fim = a.pegar.length * (VA.pegar || 8) + (a.pocao ? a.pocao.length : 0) * (VA.pocao || 8);
+      if (this.t % 8 === 0) G.particulas.aura(this.x, this.y, '#7dff9a', 80);
+      if (this.t >= fim) {
+        const cura = Math.round(this.vidaMax * 0.2);
+        this.vida = Math.min(this.vidaMax, this.vida + cura);
+        G.particulas.texto(this.x, this.y - 112, '+' + cura + ' HP', '#7dff9a', 10);
+        G.audio.tocar('perfeito');
+        this.mudar('idle');
+      }
+    }
     e_andar(c, r) { this.controleChao(c, r); }
     e_recuar(c, r) { this.controleChao(c, r); }
     e_correr(c, r) {
@@ -162,6 +209,15 @@
         this.teleporteContra(); return;
       }
       if (c.apertou('sup', B)) { c.consumir('sup'); if (this.tentarSuper()) return; }
+      const a = this.def.anim;
+      if (c.seg('baixo') && c.apertou('esp', B) && a.pegar && a.pegar.length) {
+        c.consumir('esp');
+        if (this.pocoes > 0) { this.pocoes--; this.mudar('pocao'); this.vx = 0; this.batalha.anunciarGolpe(this, 'Poção'); return; }
+        if (!this.cpu) G.particulas.texto(this.x, this.y - 108, 'SEM POÇÃO', '#9ab8ff', 9);
+      }
+      if (c.seg('baixo') && c.apertou('arma', B) && a.provocar && a.provocar.length && this.def.tardio) {
+        c.consumir('arma'); this.mudar('provocar'); this.vx = 0; return;
+      }
       if (c.apertou('esp', B)) {
         c.consumir('esp');
         if (c.seg(frente) || c.correndo) { if (this.iniciarGolpe('investida')) return; }
@@ -262,20 +318,28 @@
     }
 
     iniciarGolpe(nome, gratis) {
-      const g = GOLPES[nome];
+      // propriedades/durações por personagem (e da forma despertada: chave "<golpe>Despertada")
+      const chave = this.despertada && this.def.golpes[nome + 'Despertada'] ? nome + 'Despertada' : nome;
+      const pg = this.def.propsGolpes && this.def.propsGolpes[chave];
+      const g = pg ? Object.assign({}, GOLPES[nome], pg) : GOLPES[nome];
+      const dg = this.def.durGolpes && this.def.durGolpes[chave];
       const custo = gratis ? 0 : this.custoKi(nome);
       if (this.ki < custo) { this.avisoSemKi(); return false; }
       this.ki -= custo;
       const rapido = this.st.rapido ? 1 : 0;
       const forca = this.st.forca * (this.chefe ? 1.12 : 1);
-      this.atk = { nome, g, fase: 's', t: 0, acertos: 0, acertou: false, ultimoAcerto: -99, forca, dur: { s: Math.max(2, g.s - rapido), a: g.a, r: Math.max(4, g.r - rapido) } };
+      const d0 = dg || g;
+      this.atk = { nome, g, fase: 's', t: 0, acertos: 0, acertou: false, ultimoAcerto: -99, forca, dur: { s: Math.max(2, d0.s - rapido), a: d0.a, r: Math.max(4, d0.r - rapido) } };
       this.mudar('ataque');
       if (nome === 'especial' || nome === 'investida') { this.est.especiais++; G.audio.tocar('energia'); }
       if (nome === 'investida') {
         const nomeInv = this.def.investida.nome;
         this.batalha.anunciarGolpe(this, nomeInv);
       }
-      if (nome === 'especial') this.batalha.anunciarGolpe(this, this.projetilAtual().nome);
+      if (nome === 'especial') {
+        const tr = this.def.transformacao;
+        this.batalha.anunciarGolpe(this, (this.despertada && tr && tr.nomeMagia) || this.projetilAtual().nome);
+      }
       return true;
     }
 
@@ -467,9 +531,24 @@
         case 'caido': case 'derrota':
           q = a.caido[0]; if (this.def.caidoGirado) op.deitado = true; break;
         case 'levantar': q = ciclo(a.levantar, 12); op.alfa = this.invuln > 0 && t % 4 < 2 ? 0.6 : 1; break;
+        case 'descanso': {
+          // senta (uma vez) e depois cochila em ciclo
+          const sen = a.sentar || [], dor = a.dormir || [], vs = VA.sentar || 10, vd = VA.dormir || 10;
+          const k = Math.floor(t / vs);
+          if (sen.length && (k < sen.length + 24 || !dor.length)) q = sen[Math.min(k, sen.length - 1)];
+          else q = dor[Math.floor((t - (sen.length + 24) * vs) / vd) % dor.length];
+          if (!q) q = a.idle[0];
+          break;
+        }
+        case 'provocar': q = ciclo(a.provocar, 8); break;
+        case 'pocao': {
+          const vp = VA.pegar || 8, lp = a.pegar.length * vp, k = t < lp ? Math.floor(t / vp) : Math.floor((t - lp) / (VA.pocao || 8));
+          q = t < lp || !a.pocao || !a.pocao.length ? a.pegar[Math.min(k, a.pegar.length - 1)] : a.pocao[Math.min(k, a.pocao.length - 1)];
+          break;
+        }
         case 'transformar': q = a.transformar[Math.min(a.transformar.length - 1, Math.floor(t / this.def.transformacao.vel))]; break;
         case 'vitoria': q = ciclo(a.vitoria, 20); op.dy = -Math.max(0, Math.sin(Math.min(t, 40) * 0.08)) * 6; break;
-        case 'entrada': q = ciclo(a.entrada, 30); break;
+        case 'entrada': q = ciclo(this.indice === 1 && a.entradaRival ? a.entradaRival : a.entrada, 30); break;
         case 'superPose': q = this.def.golpes.superPose[0]; op.dx = U.rand(-1, 1); break;
         case 'superExec': {
           const sq = this.def.super.quadros;

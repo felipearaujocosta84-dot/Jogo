@@ -1,0 +1,151 @@
+{
+  "frame_largura": 224,
+  "frame_altura": 256,
+  "pes_y": 246,
+  "animacoes": {
+    "acenar": {
+      "arquivo": "acenar.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "ataque_supremo": {
+      "arquivo": "ataque_supremo.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "beber_pocao": {
+      "arquivo": "beber_pocao.png",
+      "frames": 7,
+      "fps": 8,
+      "loop": false
+    },
+    "caminhar_costas": {
+      "arquivo": "caminhar_costas.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "caminhar_frente": {
+      "arquivo": "caminhar_frente.png",
+      "frames": 8,
+      "fps": 9,
+      "loop": true
+    },
+    "caminhar_lado": {
+      "arquivo": "caminhar_lado.png",
+      "frames": 7,
+      "fps": 10,
+      "loop": true
+    },
+    "combo1_maos": {
+      "arquivo": "combo1_maos.png",
+      "frames": 7,
+      "fps": 12,
+      "loop": false
+    },
+    "combo2_chutes": {
+      "arquivo": "combo2_chutes.png",
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    "combo3_magia": {
+      "arquivo": "combo3_magia.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "combo_espada_fogo": {
+      "arquivo": "combo_espada_fogo.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "conjurar_magia": {
+      "arquivo": "conjurar_magia.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "correr": {
+      "arquivo": "correr.png",
+      "frames": 5,
+      "fps": 12,
+      "loop": true
+    },
+    "dano_queda": {
+      "arquivo": "dano_queda.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "defesa_esquiva": {
+      "arquivo": "defesa_esquiva.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "dormir_acordar": {
+      "arquivo": "dormir_acordar.png",
+      "frames": 8,
+      "fps": 6,
+      "loop": false
+    },
+    "erupcao_chamas": {
+      "arquivo": "erupcao_chamas.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "espada_giratoria": {
+      "arquivo": "espada_giratoria.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "forma_despertada": {
+      "arquivo": "forma_despertada.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "idle": {
+      "arquivo": "idle.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "interagir_pegar": {
+      "arquivo": "interagir_pegar.png",
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "pulo": {
+      "arquivo": "pulo.png",
+      "frames": 7,
+      "fps": 10,
+      "loop": false
+    },
+    "sentar_descansar": {
+      "arquivo": "sentar_descansar.png",
+      "frames": 8,
+      "fps": 6,
+      "loop": false
+    },
+    "transformacao": {
+      "arquivo": "transformacao.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "vitoria": {
+      "arquivo": "vitoria.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    }
+  }
+}

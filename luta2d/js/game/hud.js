@@ -119,7 +119,7 @@
       const nivel = Math.floor(ki / por);
       const total = seg * w + (seg - 1) * gap;
       const x0 = inverso ? x - total : x;
-      texto(ctx, 'KI', inverso ? x - total - 6 : x + total + 6, y + 3, 8, f.def.corClara, inverso ? 'right' : 'left');
+      texto(ctx, f.def.transformacao ? 'MP' : 'KI', inverso ? x - total - 6 : x + total + 6, y + 3, 8, f.def.corClara, inverso ? 'right' : 'left');
       for (let i = 0; i < seg; i++) {
         const sx = x0 + (inverso ? (seg - 1 - i) : i) * (w + gap);
         ctx.fillStyle = '#120a1c'; ctx.fillRect(sx - 1, y - 1, w + 2, h + 2);

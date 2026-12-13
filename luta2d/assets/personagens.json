@@ -1,0 +1,107 @@
+{
+  "frame_largura": 224,
+  "frame_altura": 256,
+  "pes_y": 246,
+  "personagens": [
+    {
+      "id": "personagem",
+      "nome": "GUERREIRA",
+      "titulo": "A Lâmina de Leque Vermelho",
+      "cor_apresentacao": "#a01e2d",
+      "pasta": "assets/personagem",
+      "prefixo_drawable": "guerreira_",
+      "combo_arma": "combo_leque.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem2",
+      "nome": "ELFA AZUL",
+      "titulo": "A Feiticeira do Gelo",
+      "cor_apresentacao": "#1e3c96",
+      "pasta": "assets/personagem2",
+      "prefixo_drawable": "elfa_",
+      "combo_arma": "combo_cajado.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem3",
+      "nome": "LOIRA DE FOGO",
+      "titulo": "A Chama Dourada",
+      "cor_apresentacao": "#e8641e",
+      "pasta": "assets/personagem3",
+      "prefixo_drawable": "fogo_",
+      "combo_arma": "combo_espada_fogo.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem4",
+      "nome": "COELHINHA",
+      "titulo": "A Pata Vermelha",
+      "cor_apresentacao": "#c81e3c",
+      "pasta": "assets/personagem4",
+      "prefixo_drawable": "coelha_",
+      "combo_arma": "combo_adagas.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem5",
+      "nome": "CEIFADOR",
+      "titulo": "O Coletor de Almas",
+      "cor_apresentacao": "#14666e",
+      "pasta": "assets/personagem5",
+      "prefixo_drawable": "ceifador_",
+      "combo_arma": "combo_foice.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem6",
+      "nome": "GUERREIRA LARANJA",
+      "titulo": "A Espada em Chamas",
+      "cor_apresentacao": "#f07814",
+      "pasta": "assets/personagem6",
+      "prefixo_drawable": "laranja_",
+      "combo_arma": "combo_espada.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem7",
+      "nome": "PEREGRINO",
+      "titulo": "O Portador da Luz",
+      "cor_apresentacao": "#2e6e46",
+      "pasta": "assets/personagem7",
+      "prefixo_drawable": "peregrino_",
+      "combo_arma": "combo_cajado.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem8",
+      "nome": "ENTIDADE ROXA",
+      "titulo": "A Sombra Viva",
+      "cor_apresentacao": "#5a1e96",
+      "pasta": "assets/personagem8",
+      "prefixo_drawable": "sombra_",
+      "combo_arma": "combo_esmagamento.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem9",
+      "nome": "SAMURAI VENDADA",
+      "titulo": "A Lâmina Silenciosa",
+      "cor_apresentacao": "#8a1420",
+      "pasta": "assets/personagem9",
+      "prefixo_drawable": "samurai_",
+      "combo_arma": "combo_katana_avancado.png",
+      "total_animacoes": 24
+    },
+    {
+      "id": "personagem10",
+      "nome": "SENHOR DE TERNO",
+      "titulo": "O Cavalheiro das Sombras",
+      "cor_apresentacao": "#2a2a34",
+      "pasta": "assets/personagem10",
+      "prefixo_drawable": "senhor_",
+      "combo_arma": "combo_lamina_bengala.png",
+      "total_animacoes": 24
+    }
+  ]
+}

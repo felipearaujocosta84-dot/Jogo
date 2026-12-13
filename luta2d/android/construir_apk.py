@@ -26,8 +26,8 @@ SENHA = os.environ.get('LAMINAS_SENHA', 'laminas-eclipse')
 ALIAS = 'laminas'
 
 PACOTE = 'com.laminas.eclipse'
-VERSAO_CODIGO = 4
-VERSAO_NOME = '1.3'
+VERSAO_CODIGO = 5
+VERSAO_NOME = '1.4'
 MIN_SDK, ALVO_SDK = 24, 34   # Android 7.0+ (assinatura v2)
 
 MAVEN = 'https://repo1.maven.org/maven2/'
@@ -37,7 +37,7 @@ ARTEFATOS = {
     'apksig.jar': 'com/android/tools/build/apksig/2.3.0/apksig-2.3.0.jar',
 }
 # arquivos do jogo que vão para dentro do APK
-CONTEUDO = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets/personagens', 'assets/icones', 'assets/arenas', 'assets/titulo']
+CONTEUDO = ['index.html', 'manifest.webmanifest', 'css', 'js', 'assets/personagens', 'assets/icones', 'assets/arenas', 'assets/titulo', 'assets/personagens.json']
 
 # IDs de atributos do framework (android.R.attr)
 ATTR = {
@@ -244,6 +244,10 @@ def checar_alinhamento(apk):
 
 
 def main():
+    # nomes/títulos/cores do elenco: assets/personagens.json -> js/data/elenco-config.js
+    sys.path.insert(0, os.path.join(JOGO, 'tools'))
+    import importar_elenco
+    importar_elenco.gerar_config_js()
     baixar()
     os.makedirs(OBRA, exist_ok=True); os.makedirs(DIST, exist_ok=True)
     dex = compilar_dex()

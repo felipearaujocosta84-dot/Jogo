@@ -29,6 +29,15 @@ Também abre com dois cliques no `index.html`, sem servidor. No Android, use o m
 | Cavaleiro Sombrio (Morvane) | Tanque, golpes pesados | Espinhos do Vazio (surgem sob o rival) | Meia-Lua do Juramento | Coroa de Chamas Negras |
 | Guerreiro Lendário (Aldren) | Equilibrado, muito poder | Esfera Celeste | Mil Lâminas | Maré das Mil Lâminas |
 | Guerreira (A Lâmina de Leque Vermelho) | Rápida, transforma-se | Leque Vermelho / Magia Azul (despertada) | Leque Giratório | Ataque Supremo (só despertada) |
+| Elfa Azul (A Feiticeira do Gelo) | Magia de gelo | Estilhaços de Gelo | Cajado Giratório | Nevasca Suprema |
+| Loira de Fogo (A Chama Dourada) | Equilibrada | Erupção de Chamas (sob o rival) | Espada Giratória | Chama Dourada Suprema |
+| Coelhinha (A Pata Vermelha) | A mais rápida | Adagas Arremessadas | Adagas Giratórias | Dança das Adagas Vermelhas |
+| Ceifador (O Coletor de Almas) | Alcance, pesado | Foice Arremessada | Foice Giratória | Colheita Espectral |
+| Guerreira Laranja (A Espada em Chamas) | Força | Erupção de Chamas (sob o rival) | Espada Giratória | Espada em Chamas Suprema |
+| Peregrino (O Portador da Luz) | Poder | Pilares de Luz | Cajado Giratório | Luz do Peregrino |
+| Entidade Roxa (A Sombra Viva) | Tanque, lenta | Pilares Roxos (sob o rival) | Giro Sombrio | Sombra Viva Suprema |
+| Samurai Vendada (A Lâmina Silenciosa) | Velocidade | Lâminas do Chão | Katana Giratória | Lâmina Silenciosa |
+| Senhor de Terno (O Cavalheiro das Sombras) | Equilibrado | Lâminas de Sombra (sob o rival) | Giro da Capa | Cavalheiro das Sombras |
 
 Os três últimos vêm da folha rotulada `sheet_d_rotulada_7.png` (idle, caminhada, corrida, pulo, defesa, ataque
 leve, ataque pesado, combo, habilidade especial, dano, derrota e vitória). As outras linhas dessa folha
@@ -91,7 +100,31 @@ quadros 224×256, pés em y=246) e do `animacoes.json`; nenhum sprite foi redese
   troca o idle por `forma_despertada.png` e o especial pela magia azul (`combo3_magia.png`);
 - já despertada, SUPER = Ataque Supremo (`ataque_supremo.png`), gastando 200 de ki (a barra de MP do jogo);
 - vitória (`vitoria.png`) no fim do round, queda/levantar com `dano_queda.png`, revanche pelo menu de resultado;
-- nome e título ficam em `js/data/guerreira-config.js` (hoje: GUERREIRA / A Lâmina de Leque Vermelho).
+- nome, título e cor vêm de `assets/personagens.json` (veja "Elenco Android" abaixo).
+
+### Elenco Android (pacote `elenco-android`: 10 lutadores, 24 animações cada)
+
+`tools/importar_elenco.py` importa os outros 9 lutadores das folhas originais (`assets/source/elenco/personagemN/`,
+quadros 224×256, pés em y=246) e dos `animacoes.json` (fps/quadros); nenhum sprite foi redesenhado. Para cada um
+ele gera o atlas com as 24 animações e calcula as fases dos golpes (a fase ativa são os quadros em que o golpe/efeito
+mais avança). Algumas folhas desenham o lutador menor (raio do supremo/magia): essas animações ganham escala extra
+e a âncora vai para as botas; quadros quebrados (lutador ausente ou duplicado) ficam fora da luta (lista `excluir`).
+
+- **Nomes, títulos e cores:** edite `assets/personagens.json` (campos `nome`, `titulo`, `cor_apresentacao`) e gere
+  o APK: o `construir_apk.py` regenera `js/data/elenco-config.js` a partir dele.
+- **Luta:** ATQ ×3 = combo de mãos/garras → chutes → combo de arma (o do JSON); ARMA = fim do combo de mãos;
+  ESP = golpe especial da folha (estilhaços, adagas, foice, pilares, lâminas; os de fogo/pilares roxos/lâminas de
+  sombra surgem sob o rival); frente+ESP = golpe giratório; SUPER = transformação (dano ×1,25, ESP vira o combo de
+  magia) e, já despertado, Ataque Supremo (200 de MP); ↓+ESP = poção (pega e bebe, +20% HP, 1 por round);
+  ↓+ARMA = provocação (acenar, +30 MP); parado ~6 s = senta e cochila. A área de acerto vem do próprio quadro
+  (o golpe desenhado), só nos quadros de impacto e à frente do lutador. O MP regenera devagar.
+- **Arena:** antes de cada round um lutador faz a transformação e o outro a vitória; depois READY... e FIGHT!.
+- **Seleção:** grade de 5 colunas com os 19 lutadores; a prévia do lutador do elenco passa pelas 24 animações.
+- **Memória:** os atlas do elenco carregam só quando a luta é escolhida (durante a apresentação) e os que
+  saem de uso são liberados (`G.sprites.garantir`).
+- **Não usados na luta (só na prévia da seleção):** `caminhar_frente` e `caminhar_costas` (o jogo é de visão
+  lateral) e as folhas de "vida" que estão em close-up ou com quadros duplicados em alguns lutadores
+  (acenar, beber poção, sentar, dormir — nesses casos a provocação usa a vitória e a poção usa só o "pegar").
 
 ### Apresentação de luta (estilo Dragon Ball Legends)
 
@@ -132,6 +165,8 @@ luta2d/
 ├── tools/converter_arenas.py  converte os cenários enviados (assets/source/arenas) para assets/arenas
 │                            e gera js/data/arenas-imagens.js (GIF animado vira grade de quadros)
 ├── tools/montar_titulo.py   monta assets/titulo/herois.png (arte do menu principal) a partir dos retratos
+├── tools/importar_elenco.py    importa os 9 lutadores do elenco Android e gera js/data/sprites-elenco.js
+│                            e js/data/elenco-config.js (de assets/personagens.json)
 ├── tools/importar_guerreira.py  importa a Guerreira (folhas + animacoes.json) e gera js/data/sprites-data-guerreira.js
 ├── tools/extrair_sprites_folha2.py  recorta Elfa, Cavaleiro Sombrio e Guerreiro Lendário da folha rotulada
 │                            (sheet_d) e gera os atlas + js/data/sprites-data-2.js

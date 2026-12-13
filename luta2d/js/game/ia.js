@@ -68,6 +68,10 @@
         if (eu.ki < 260 && Math.random() < 0.6) this.segurar('baixo', 26); else this.segurar(frente, 20);
         return;
       }
+      // poção (elenco): com pouca vida e longe do rival
+      if (eu.def.anim.pegar && eu.def.anim.pegar.length && eu.pocoes > 0 && eu.vida < eu.vidaMax * 0.35 && dist > 170 && Math.random() < 0.5) {
+        this.segurar('baixo', 8); this.apertar('esp'); return;
+      }
       // transformação (personagens que despertam): longe do rival, de vez em quando
       if (eu.def.transformacao && !eu.despertada && eu.noChao && dist > 150 && Math.random() < 0.08 + N.super * 0.3) { this.apertar('sup'); return; }
       // super

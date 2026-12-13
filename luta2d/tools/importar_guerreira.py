@@ -22,9 +22,8 @@ SRC = os.path.join(ROOT, 'assets/source/guerreira')
 OUT = os.path.join(ROOT, 'assets/personagens/guerreira')
 REDUCAO = 0.5
 # animações usadas na luta (as de exploração — sentar, dormir, beber poção... — ficam de fora)
-USADAS = ['idle', 'caminhar_lado', 'correr', 'pulo', 'combo1_maos', 'combo2_chutes', 'combo_leque',
-          'leque_giratorio', 'arremessar_leque', 'combo3_magia', 'conjurar_magia', 'transformacao',
-          'forma_despertada', 'ataque_supremo', 'defesa_esquiva', 'dano_queda', 'vitoria', 'acenar']
+# todas as 24 animações (as de "vida" e as de frente/costas aparecem na prévia da seleção e na luta)
+USADAS = None
 # nessas folhas a personagem foi desenhada menor (para caber o raio): o jogo a amplia para o tamanho normal
 # (no supremo a "câmera" se afasta a cada quadro, então cada quadro tem a sua escala)
 ESCALA_QUADRO = {'combo3_magia': [1.85] * 8, 'ataque_supremo': [1.35, 1.35, 1.35, 1.4, 1.9, 2.05]}
@@ -41,7 +40,7 @@ def main():
     J = json.load(open(os.path.join(SRC, 'animacoes.json')))
     FW, FH, PES = J['frame_largura'], J['frame_altura'], J['pes_y']
     quadros = []
-    for nome in USADAS:
+    for nome in (USADAS or sorted(J['animacoes'])):
         a = J['animacoes'][nome]
         folha = Image.open(os.path.join(SRC, a['arquivo'])).convert('RGBA')
         n = folha.width // FW
@@ -85,7 +84,7 @@ def main():
         atlas.paste(im, (px, py))
         fm[fid] = [px, py, im.width, im.height, ax, ay] + ([extra] if extra else [])
     os.makedirs(os.path.join(OUT, 'apresentacao'), exist_ok=True)
-    atlas.save(os.path.join(OUT, 'sprites.png'), optimize=True)
+    atlas.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(OUT, 'sprites.png'), optimize=True)
     idle = Image.open(os.path.join(SRC, 'idle.png')).convert('RGBA').crop((0, 0, FW, FH))
     idle.crop(idle.getbbox()).save(os.path.join(OUT, 'retrato.png'), optimize=True)
     for nome in APRESENTACAO:

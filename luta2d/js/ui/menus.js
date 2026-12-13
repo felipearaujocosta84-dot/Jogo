@@ -66,6 +66,7 @@
 
   /* ---------- Seleção de personagens ---------- */
   const SEL = { cursor: [0, 8], travado: [false, false], etapa: 0 };
+  const colunasSelecao = () => (ORDEM().length > 12 ? 5 : 3);
   function abrirSelecao() {
     const modo = M.fluxo.modo;
     SEL.cursor = [0, ORDEM().length - 1]; SEL.travado = [false, false]; SEL.etapa = 0;
@@ -73,6 +74,7 @@
     SEL.precisaP2 = modo === 'versus-cpu' || modo === 'versus-2p' || modo === 'treino';
     const grade = $('#grade-personagens');
     grade.innerHTML = '';
+    grade.classList.toggle('grande', colunasSelecao() === 5);
     ORDEM().forEach((id, i) => {
       const c = document.createElement('div');
       c.className = 'carta'; c.dataset.i = i;
@@ -101,9 +103,9 @@
   function moverCursor(j, dx, dy) {
     if (SEL.travado[j]) return;
     let c = SEL.cursor[j];
-    const n = ORDEM().length, linhas = Math.ceil(n / 3);
-    const col = c % 3, lin = Math.floor(c / 3);
-    c = ((lin + dy + linhas) % linhas) * 3 + (col + dx + 3) % 3;
+    const n = ORDEM().length, C = colunasSelecao(), linhas = Math.ceil(n / C);
+    const col = c % C, lin = Math.floor(c / C);
+    c = ((lin + dy + linhas) % linhas) * C + (col + dx + C) % C;
     if (c >= n) c = n - 1;
     SEL.cursor[j] = c; G.audio.tocar('menu'); atualizarSelecao();
   }
@@ -148,7 +150,54 @@
     $('#selecao-dica').textContent = G.ehToque ? 'Toque duas vezes para confirmar' :
       (SEL.doisJogadores ? 'J1: WASD + J · J2: setas + Num1 (ou Delete)' : 'Setas/WASD para escolher · ENTER confirma · ESC volta');
   }
+  /* prévia animada na seleção: lutadores com galeria passam por todas as animações das folhas */
+  const PREVIA = new Map();
+  function galeriaDe(id) {
+    const p = P()[id];
+    if (p.galeria) return p.galeria;
+    // sem galeria pronta: agrupa os quadros "<animacao>_<n>" do atlas
+    const grupos = {};
+    for (const k of Object.keys(window.SPRITE_DATA[id].frames)) {
+      const m = k.match(/^(.*)_(\d+)$/); if (!m) continue;
+      (grupos[m[1]] = grupos[m[1]] || []).push([+m[2], k]);
+    }
+    return (p.galeria = Object.keys(grupos).sort().map((n) => [n, grupos[n].sort((a, b) => a[0] - b[0]).map((x) => x[1]), 7]));
+  }
+  function previa(el, id) {
+    const ant = PREVIA.get(el);
+    if (ant && ant.id === id) return;
+    if (ant) cancelAnimationFrame(ant.raf);
+    el.classList.remove('com-previa');
+    PREVIA.delete(el);
+    if (!id || !P()[id].tardio) return;
+    const cv = $('.previa-anim', el), rot = $('.previa-nome', el), ctx = cv.getContext('2d');
+    const est = { id, raf: 0, t0: performance.now() };
+    PREVIA.set(el, est);
+    G.sprites.garantir([id]).then(() => {
+      if (PREVIA.get(el) !== est) return;
+      el.classList.add('com-previa');
+      const gal = galeriaDe(id);
+      const durDe = (g) => Math.max(1300, g[1].length * g[2] * 16.7 * 2);
+      const passo = (agora) => {
+        if (PREVIA.get(el) !== est || M.tela !== 'selecao') { el.classList.remove('com-previa'); PREVIA.delete(el); return; }
+        let ms = agora - est.t0, i = 0;
+        const total = gal.reduce((s, g) => s + durDe(g), 0);
+        ms %= total;
+        while (ms >= durDe(gal[i])) { ms -= durDe(gal[i]); i++; }
+        const [nome, qs, vel] = gal[i];
+        const q = qs[Math.floor(ms / (vel * 16.7)) % qs.length];
+        rot.textContent = nome.replace(/_/g, ' ');
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.imageSmoothingEnabled = false;
+        if (G.sprites.pronto(id)) G.sprites.desenhar(ctx, id, q, 112, 234, { escala: 1.3 });
+        est.raf = requestAnimationFrame(passo);
+      };
+      est.raf = requestAnimationFrame(passo);
+    }).catch(() => {});
+  }
+
   function preencherPainel(el, id, travado) {
+    previa(el, id);
     const img = $('.retrato-grande', el);
     if (!id) { img.src = ''; $('.nome', el).textContent = '?'; $('.titulo-personagem', el).textContent = ''; $('.atributos', el).innerHTML = ''; return; }
     const p = P()[id];
@@ -213,7 +262,8 @@
 
   function iniciarLuta(op, aoTerminar, titulo) {
     const nomeP2 = op.chefe && op.chefe[1] ? { id: op.p2, nome: window.HISTORIA.chefe.nome } : op.p2;
-    telaVS(op.p1, nomeP2, op.arena, titulo, () => {
+    const carga = G.sprites.garantir([op.p1, op.p2]);
+    telaVS(op.p1, nomeP2, op.arena, titulo, () => carga.then(() => {
       M.mostrar(null);
       G.fundoMenu.ativo = false;
       M.ultimaLuta = { op, aoTerminar, titulo };
@@ -225,7 +275,7 @@
       };
       G.batalha = new G.Batalha(op);
       G.toque.mostrar(true, op.cpu[0] === null && op.cpu[1] === null);
-    }, op.rotulos);
+    }).catch((e) => { console.error(e); M.mostrar('titulo'); }), op.rotulos);
   }
   M.reiniciarLuta = function () {
     const u = M.ultimaLuta; if (!u) return;
@@ -233,8 +283,10 @@
     const op = Object.assign({}, u.op);
     M.mostrar(null);
     op.aoTerminar = u.op.aoTerminar;
-    G.batalha = new G.Batalha(op);
-    G.toque.mostrar(true, op.cpu[0] === null && op.cpu[1] === null);
+    G.sprites.garantir([op.p1, op.p2]).then(() => {
+      G.batalha = new G.Batalha(op);
+      G.toque.mostrar(true, op.cpu[0] === null && op.cpu[1] === null);
+    });
   };
 
   /* ---------- Resultado ---------- */
@@ -494,11 +546,14 @@
         <tr><td>ESQ ao cair no chão</td><td>Recuperação rápida</td></tr>
         <tr><td>Segurar ↓</td><td>Carregar ki (aura)</td></tr></table></section>
       <section><h4>KI</h4><p>Barra de 3 níveis. Especial custa 50 (Bruxa: 35, Elfa: 40), Investida custa 100 e o Golpe Supremo custa 200. Ganhe ki acertando, sendo atingido ou carregando.</p></section>
-      <section><h4>GUERREIRA</h4><table>
-        <tr><td>ATQ, ATQ, ATQ</td><td>Mãos → chutes → leque</td></tr>
-        <tr><td>ESP · frente + ESP</td><td>Leque arremessado · Leque giratório</td></tr>
-        <tr><td>SUPER (normal)</td><td>Transformação na Forma Despertada (grátis): dano +25%, especial vira a Magia Azul</td></tr>
-        <tr><td>SUPER (despertada)</td><td>Ataque Supremo (200 de ki/MP)</td></tr></table></section>`;
+      <section><h4>GUERREIRA E ELENCO (10 LUTADORES)</h4><table>
+        <tr><td>ATQ, ATQ, ATQ</td><td>Mãos/garras → chutes → combo de arma</td></tr>
+        <tr><td>ARMA (K)</td><td>Golpe pesado (fim do combo de mãos)</td></tr>
+        <tr><td>ESP · frente + ESP</td><td>Golpe especial da folha · golpe giratório</td></tr>
+        <tr><td>SUPER (normal)</td><td>Transformação na Forma Despertada (grátis): dano +25%, ESP vira o combo de magia</td></tr>
+        <tr><td>SUPER (despertada)</td><td>Ataque Supremo (200 de MP)</td></tr>
+        <tr><td>↓ + ESP · ↓ + ARMA</td><td>Poção (+20% de HP, 1 por round) · Provocar (+30 MP)</td></tr>
+        <tr><td>Ficar parado</td><td>Depois de 6 s ela(e) senta e cochila; qualquer botão acorda</td></tr></table></section>`;
   }
 
   /* ---------- Pausa ---------- */
