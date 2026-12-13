@@ -60,6 +60,7 @@
     if (a === 'sair') { if (window.LaminasApp) window.LaminasApp.sair(); return; }
     if (a === 'config') { montarConfig(); M.mostrar('config'); return; }
     if (a === 'comandos') { montarComandos(); M.mostrar('comandos'); return; }
+    if (a === 'rede') { G.lobby.abrir(); return; }
     M.fluxo = { modo: a };
     abrirSelecao();
   }
@@ -274,7 +275,7 @@
         }, 400);
       };
       G.batalha = new G.Batalha(op);
-      G.toque.mostrar(true, op.cpu[0] === null && op.cpu[1] === null);
+      G.toque.mostrar(true, op.cpu[0] === null && op.cpu[1] === null && !op.rede);
     }).catch((e) => { console.error(e); M.mostrar('titulo'); }), op.rotulos);
   }
   M.reiniciarLuta = function () {
@@ -289,7 +290,14 @@
     });
   };
 
+  // usados pelo lobby da Wi-Fi (js/ui/lobby.js)
+  M.iniciarLuta = iniciarLuta;
+  M.voltarTitulo = function () { voltarTitulo(); };
+  M.focaveis = focaveis;
+
   /* ---------- Resultado ---------- */
+  M.telaResultado = function () { return telaResultado.apply(null, arguments); };
+  M.estatHTML = function (r, i) { return estatHTML(r, i); };
   function telaResultado(vencedorId, titulo, frase, estat, opcoes) {
     const t = $('#tela-resultado');
     $('.resultado-retrato', t).src = G.sprites.retratoSrc(vencedorId);
@@ -536,6 +544,8 @@
         <tr><td>Analógico / direcional</td><td>Mover, pular, carregar ki</td></tr>
         <tr><td>A · X · B · Y</td><td>Ataque · Pesado · Especial · Super</td></tr>
         <tr><td>LB/RB · LT/RT</td><td>Defesa · Esquiva</td></tr>
+        <tr><td>Start · Select/Back</td><td>Pausa (Start confirma nos menus) · Voltar</td></tr>
+        <tr><td>Menus</td><td>Direcional/analógico navega, A confirma, B volta. O 1º controle é o Jogador 1 e o 2º é o Jogador 2; o controle vibra quando o seu lutador toma dano.</td></tr>
         <tr><td>Tela de toque</td><td>Joystick à esquerda (empurre até o fim para correr, para frente ou para trás — o lutador recua sem dar as costas); botões ATQ, ARMA, ESP, DEF, ESQ e SUPER à direita. Em 2 jogadores, cada um usa uma metade da tela.</td></tr></table></section>
       <section><h4>COMBOS E TÉCNICAS</h4><table>
         <tr><td>ATQ, ATQ, ATQ</td><td>Combo básico de 3 golpes</td></tr>
@@ -553,7 +563,14 @@
         <tr><td>SUPER (normal)</td><td>Transformação na Forma Despertada (grátis): dano +25%, ESP vira o combo de magia</td></tr>
         <tr><td>SUPER (despertada)</td><td>Ataque Supremo (200 de MP)</td></tr>
         <tr><td>↓ + ESP · ↓ + ARMA</td><td>Poção (+20% de HP, 1 por round) · Provocar (+30 MP)</td></tr>
-        <tr><td>Ficar parado</td><td>Depois de 6 s ela(e) senta e cochila; qualquer botão acorda</td></tr></table></section>`;
+        <tr><td>Ficar parado</td><td>Depois de 6 s ela(e) senta e cochila; qualquer botão acorda</td></tr></table></section>
+      <section><h4>LÂMINA LUNAR</h4><table>
+        <tr><td>ATQ, ATQ, ATQ</td><td>Dança das Lâminas (corta dos dois lados) → Lâminas Orbitais (bumerangue: acerta na ida e na volta) → Lança Lunar</td></tr>
+        <tr><td>ARMA (K)</td><td>Chuva de Lâminas: lâminas caem do céu à frente</td></tr>
+        <tr><td>ESP · frente + ESP</td><td>Onda Lunar (crescente) · Tornado Rosa</td></tr>
+        <tr><td>frente + ESQ perto do rival</td><td>Some em pétalas e reaparece nas costas dele</td></tr>
+        <tr><td>SUPER</td><td>Forma Despertada (ESP vira Lua Cheia) · depois, Raio Lunar (200 de MP)</td></tr></table></section>
+      <section><h4>WI-FI LOCAL</h4><p>Menu principal → Wi-Fi Local. Um aparelho toca em <b>Criar sala</b> e mostra um código; o outro digita esse código (ou o IP) em <b>Entrar</b>. Os dois precisam estar na mesma Wi-Fi (ou um no ponto de acesso do outro); não usa internet. Cada um escolhe o lutador, o host escolhe a arena e a luta começa quando os dois apertam <b>Pronto</b>.</p></section>`;
   }
 
   /* ---------- Pausa ---------- */
@@ -566,6 +583,9 @@
       t = document.createElement('button'); t.className = 'opcao'; t.dataset.acao = 'treino';
       menu.insertBefore(t, menu.children[2]);
     } else if (G.batalha.modo !== 'treino' && t) { t.remove(); t = null; }
+    // na luta pela Wi-Fi não dá para reiniciar sozinho (os dois aparelhos precisam estar no mesmo quadro)
+    menu.querySelector('[data-acao="reiniciar"]').hidden = !!G.batalha.rede;
+    if (G.batalha.rede) G.rede.avisarPausa(true);
     if (t) t.textContent = 'Boneco: ' + (G.batalha.treinoDefesa ? 'defendendo' : 'parado');
     $$('#menu-pausa .opcao').forEach((b) => b.onclick = () => acaoPausa(b.dataset.acao));
     $('#controles-toque').classList.add('oculto');
@@ -574,6 +594,7 @@
   };
   M.continuar = function () {
     G.pausado = false; G.audio.pausar(false);
+    if (G.batalha && G.batalha.rede) G.rede.avisarPausa(false);
     M.mostrar(null, true);
     if (G.toque.ativo) $('#controles-toque').classList.remove('oculto');
     G.entrada.controles.forEach((c) => c.limpar());
@@ -585,6 +606,7 @@
     else if (a === 'comandos') { montarComandos(); M.retornoPausa = true; M.mostrar('comandos', true); }
     else if (a === 'config') { montarConfig(); M.retornoPausa = true; M.mostrar('config', true); }
     else if (a === 'treino') { G.batalha.treinoDefesa = !G.batalha.treinoDefesa; M.continuar(); }
+    else if (a === 'sair' && G.batalha && G.batalha.rede) { G.pausado = false; G.lobby.sairDaLuta(); }
     else if (a === 'sair') { G.pausado = false; G.batalha = null; G.toque.mostrar(false); G.fundoMenu.ativo = true; voltarTitulo(); }
   }
 
@@ -595,6 +617,7 @@
     if (M.tela === 'cena') { if (acao === 'ok') M.cenaAtiva && M.cenaAtiva.proxima(); if (acao === 'voltar') M.cenaAtiva && M.cenaAtiva.fim(); return; }
     if (M.tela === 'vs') { if (acao === 'ok' || acao === 'voltar') $('#tela-vs').click(); return; }
     if (M.tela === 'pausa' && acao === 'pausa') { M.continuar(); return; }
+    if (M.tela === 'rede') { G.lobby.acaoMenu(acao); return; }
     if (M.tela === 'selecao') {
       const j = SEL.doisJogadores ? jogador : jogadorAtual();
       if (acao === 'esquerda') moverCursor(j, -1, 0);

@@ -27,7 +27,8 @@ ESCALA_SPRITE = 1.18          # G.ESCALA_SPRITE (js/core/base.js)
 # id do personagens.json -> id no jogo. "personagem" é a Guerreira, já importada por tools/importar_guerreira.py.
 IDS = {'personagem': 'guerreira', 'personagem2': 'elfa_azul', 'personagem3': 'loira_fogo', 'personagem4': 'coelhinha',
        'personagem5': 'ceifador', 'personagem6': 'guerreira_laranja', 'personagem7': 'peregrino',
-       'personagem8': 'entidade_roxa', 'personagem9': 'samurai_vendada', 'personagem10': 'senhor_terno'}
+       'personagem8': 'entidade_roxa', 'personagem9': 'samurai_vendada', 'personagem10': 'senhor_terno',
+       'personagem12': 'lamina_lunar'}
 
 # Configuração de luta de cada lutador: quais folhas fazem cada golpe e correções de enquadramento.
 #  soco/chute/arma: combo encadeado (ATQ ×3); invest: frente+ESP; esp: ESP (tipo 'quadro' = o efeito
@@ -65,6 +66,16 @@ CFG = {
                          escalas={'ataque_supremo': 1.75},
                          excluir={'beber_pocao': [4], 'laminas_sombra': [4, 5, 6]},
                          faisca='sombra', atributos=[4, 4, 4, 4], nomeEsp='Lâminas de Sombra'),
+    # Lâmina Lunar (pacote "dois-lutadores"): combos próprios. ATQ = dança das lâminas (ao redor do corpo) →
+    # lâminas orbitais (bumerangue) → lança lunar; ARMA = chuva de lâminas; ESP = onda lunar; frente+ESP = tornado rosa;
+    # esquiva = some em pétalas e reaparece atrás do rival (o comportamento fica em js/data/personagens.js)
+    'personagem12': dict(vida=(0, 0, 1, 1), soco='combo1_danca_laminas', socoInteiro=True, chute='combo2_laminas_orbitais',
+                         arma='combo3_lanca_lunar', pesado='chuva_laminas', invest='tornado_rosa', esp='onda_lunar',
+                         defesa=[3], esquiva=[1, 2], magia='onda_lunar',
+                         escalas={'combo1_danca_laminas': 1.3, 'combo2_laminas_orbitais': 1.3, 'combo3_lanca_lunar': 1.25,
+                                  'ataque_supremo': 2.6, 'interagir_pegar': 1.8, 'defesa_esquiva': [1.6, 1.3, 1.3, 1.3]},
+                         excluir={'dano_queda': [3], 'vitoria': [3, 4]},
+                         faisca='luz', atributos=[3, 5, 3, 5], nomeEsp='Onda Lunar'),
 }
 # animações cujo lutador pode estar fora do centro do quadro (âncora nas botas)
 SEM_REANCORAR = {'idle', 'caminhar_lado', 'caminhar_frente', 'caminhar_costas', 'correr', 'pulo', 'dano_queda',
@@ -180,11 +191,17 @@ def montar(pid, cfg, J, PES, FW, FH, preview):
         dur[nome] = {'s': max(2, len(s) * tpf), 'a': max(3, len(a) * tpf), 'r': max(4, len(r) * tpf)}
         return a
     n1 = len(metas[cfg['soco']])
-    golpe('soco', cfg['soco'], list(range(0, (n1 + 1) // 2)))
-    golpe('pesado', cfg['soco'], list(range(n1 // 2, n1)))
+    if cfg.get('socoInteiro'):
+        golpe('soco', cfg['soco'])
+    else:
+        golpe('soco', cfg['soco'], list(range(0, (n1 + 1) // 2)))
+    if cfg.get('pesado'):
+        golpe('pesado', cfg['pesado'])
+    else:
+        golpe('pesado', cfg['soco'], list(range(n1 // 2, n1)))
     golpe('chute', cfg['chute'])
     golpe('arma', cfg['arma'])
-    golpe('especialDespertada', 'combo3_magia')
+    golpe('especialDespertada', cfg.get('magia', 'combo3_magia'))
     tipo = cfg.get('espTipo', 'quadro')
     if tipo == 'erupcao':
         anim, idx = cfg['espLutador']
@@ -213,7 +230,7 @@ def montar(pid, cfg, J, PES, FW, FH, preview):
         'idle': q('idle', lista('idle')), 'idleDespertada': q('forma_despertada', lista('forma_despertada')),
         'andar': q('caminhar_lado', lista('caminhar_lado')), 'correr': q('correr', lista('correr')),
         'pulo': q('pulo', list(range(max(1, round(np_ * .25)), max(2, round(np_ * .5)) + 1))), 'queda': q('pulo', [round(np_ * .625)]),
-        'defesa': q('defesa_esquiva', [0]), 'esquiva': q('defesa_esquiva', list(range(nde // 2, min(nde, nde // 2 + 2)))),
+        'defesa': q('defesa_esquiva', cfg.get('defesa', [0])), 'esquiva': q('defesa_esquiva', cfg.get('esquiva', list(range(nde // 2, min(nde, nde // 2 + 2))))),
         'carregar': q('conjurar_magia', list(range(nc // 4, max(nc // 4 + 1, 3 * nc // 4)))),
         'dano': q('dano_queda', [0, 1]), 'danoAr': q('dano_queda', [max(1, caido - 1)]), 'caido': q('dano_queda', [caido]),
         'derrota': q('dano_queda', [caido]), 'levantar': q('dano_queda', list(range(caido + 1, nd)) or [caido]),

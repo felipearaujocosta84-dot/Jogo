@@ -59,5 +59,11 @@ window.ELENCO_CONFIG = {
   "titulo": "O Cavalheiro das Sombras",
   "cor": "#2a2a34",
   "origem": "personagem10"
+ },
+ "lamina_lunar": {
+  "nome": "LÂMINA LUNAR",
+  "titulo": "A Dançarina da Lua Rosa",
+  "cor": "#a01e6e",
+  "origem": "personagem12"
  }
 };

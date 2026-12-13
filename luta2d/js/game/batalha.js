@@ -5,10 +5,13 @@
   class Batalha {
     constructor(op) {
       this.op = op;
+      this.rede = !!op.rede; // partida pela Wi-Fi (lockstep: js/core/rede.js)
+      this.rand = U.semeado(op.semente !== undefined ? op.semente : Math.floor(Math.random() * 1e9));
       this.modo = op.modo || 'versus';
       this.camera = new G.Camera();
       this.ias = [];
       const ctrls = [0, 1].map((i) => {
+        if (op.controles) return op.controles[i];
         if (op.cpu && op.cpu[i] !== null && op.cpu[i] !== undefined) {
           const ia = new G.IA(op.cpu[i], this.modo === 'treino' && i === 1);
           this.ias.push(ia); return ia;
@@ -16,12 +19,12 @@
         return G.entrada.controles[i];
       });
       const humanos = ctrls.filter((c) => !(c instanceof G.IA)).length;
-      G.entrada.modoUnico = humanos <= 1;
+      G.entrada.modoUnico = humanos <= 1 || this.rede;
       G.entrada.controles.forEach((c) => c.limpar());
       const mesmo = op.p1 === op.p2;
       this.lutadores = [
-        new G.Lutador(op.p1, 0, ctrls[0], { cpu: ctrls[0] instanceof G.IA, chefe: op.chefe && op.chefe[0] }),
-        new G.Lutador(op.p2, 1, ctrls[1], { cpu: ctrls[1] instanceof G.IA, chefe: op.chefe && op.chefe[1], paleta: mesmo ? 'hue-rotate(160deg) saturate(1.3)' : null })
+        new G.Lutador(op.p1, 0, ctrls[0], { cpu: ctrls[0] instanceof G.IA, chefe: op.chefe && op.chefe[0], remoto: !!op.rede && op.rede.eu !== 0 }),
+        new G.Lutador(op.p2, 1, ctrls[1], { cpu: ctrls[1] instanceof G.IA, chefe: op.chefe && op.chefe[1], remoto: !!op.rede && op.rede.eu !== 1, paleta: mesmo ? 'hue-rotate(160deg) saturate(1.3)' : null })
       ];
       this.lutadores.forEach((l, i) => { l.batalha = this; if (ctrls[i] instanceof G.IA) ctrls[i].lutador = l; l.comboMostrar = 0; l.comboPulso = 0; });
       this.cen = G.cenarios.obter(op.arena);
@@ -43,7 +46,8 @@
       const [a, b] = this.lutadores;
       a.reset(G.LARGURA_ARENA / 2 - 110); b.reset(G.LARGURA_ARENA / 2 + 110);
       this.projeteis = []; G.particulas.limpar();
-      this.tempo = this.modo === 'treino' || G.config.tempoRound === 0 ? Infinity : G.config.tempoRound;
+      const tempoCfg = this.op.tempoRound !== undefined ? this.op.tempoRound : G.config.tempoRound;
+      this.tempo = this.modo === 'treino' || tempoCfg === 0 ? Infinity : tempoCfg;
       this.camera.reset(); this.camera.x = G.LARGURA_ARENA / 2;
       this.estado = 'intro'; this.t = 0; this.travado = true;
       this.hitstop = 0; this.lento = 0; this.cinematica = null; this.anuncio = null; this.flashTela = 0;
@@ -57,8 +61,8 @@
     }
     anunciarGolpe(l, nome) { this.nomesGolpe[l.indice] = { txt: nome, t: 70 }; }
 
-    dispararProjetil(l) {
-      this.projeteis.push(...G.criarEspecial(l));
+    dispararProjetil(l, p) {
+      this.projeteis.push(...G.criarEspecial(l, p));
       const tema = l.def.faisca;
       G.audio.tocar(tema === 'fogo' ? 'fogo' : tema === 'gelo' ? 'gelo' : tema === 'agua' ? 'agua' : tema === 'luz' ? 'luz' : 'sombra');
       G.particulas.anel(l.x + l.lado * 30, l.y - 56, l.def.corClara, 2.5, 12, 2);
@@ -157,6 +161,7 @@
       G.audio.tocar(dano > 75 ? 'acertoForte' : 'acerto');
       if (txt) G.particulas.texto(alvo.x, alvo.y - 110, txt, '#ff7a5a', 10);
       if (!atk.cpu || !alvo.cpu) G.vibrar(dano > 75 ? 35 : 12);
+      if (!alvo.cpu && !alvo.remoto) G.entrada.vibrarJogador(alvo.indice, dano > 75 ? 260 : 120, dano > 75 ? 1 : 0.5);
       return 'acertou';
     }
 
@@ -195,6 +200,14 @@
 
       L.forEach((l) => l.atualizar());
       if (L[0].noChao && L[1].noChao) L[0].empurrar(L[1]);
+      // distância máxima entre os dois (senão, recuando até as paredes, os dois saem da câmera)
+      const sep = L[1].x - L[0].x, SEP_MAX = 520;
+      if (Math.abs(sep) > SEP_MAX) {
+        const s = Math.sign(sep), exc = Math.abs(sep) - SEP_MAX;
+        const fog0 = -s * L[0].vx > 0, fog1 = s * L[1].vx > 0;
+        const p0 = fog0 && !fog1 ? 1 : (!fog0 && fog1 ? 0 : 0.5);
+        L[0].x += s * exc * p0; L[1].x -= s * exc * (1 - p0);
+      }
       for (const p of this.projeteis) p.atualizar(this);
       // choque de projéteis
       for (let i = 0; i < this.projeteis.length; i++) for (let j = i + 1; j < this.projeteis.length; j++) {
@@ -288,6 +301,7 @@
         G.audio.tocar('ko');
         this.camera.tremer(10);
         G.vibrar(120);
+        mortos.forEach((m) => { if (!m.cpu && !m.remoto) G.entrada.vibrarJogador(m.indice, 600, 1); });
         mortos.forEach((m) => G.particulas.faisca(m.x, m.y - 50, m.rival.def.faisca, 2));
       }
       if (this.vencedor >= 0) this.lutadores[this.vencedor].vitorias++;

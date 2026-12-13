@@ -76,6 +76,8 @@ leve, ataque pesado, combo, habilidade especial, dano, derrota e vitória). As o
 - **Arcade** — 7 lutas com dificuldade crescente, pontuação e recorde salvo.
 - **Jogador × CPU** — escolha seu lutador, o da CPU e a arena.
 - **2 Jogadores** — no mesmo teclado, com dois controles ou no mesmo celular (cada um usa metade da tela).
+- **Wi-Fi Local** — dois aparelhos na mesma rede Wi-Fi, sem internet: um cria a sala, o outro entra pelo código/IP
+  (veja "Multiplayer na Wi-Fi" abaixo).
 - **Treino** — boneco parado ou defendendo, vida e ki se recuperam sozinhos.
 - 9 personagens e 12 arenas:
   - desenhadas por código: Cidadela do Eclipse, Templo Carmesim, Santuário Celeste, Bambuzal ao Luar, Círculo do Caos e Vila Esquecida;
@@ -126,6 +128,16 @@ e a âncora vai para as botas; quadros quebrados (lutador ausente ou duplicado) 
   lateral) e as folhas de "vida" que estão em close-up ou com quadros duplicados em alguns lutadores
   (acenar, beber poção, sentar, dormir — nesses casos a provocação usa a vitória e a poção usa só o "pegar").
 
+### Lâmina Lunar (pacote `dois-lutadores-android`)
+
+Importada por `tools/importar_elenco.py` (`personagem12` → `lamina_lunar`), com as 24 animações e sem sprite novo.
+Moveset próprio (lógica em `js/data/personagens.js`, `js/game/projeteis.js` e `js/game/lutador.js`):
+ATQ ×3 = Dança das Lâminas (área dos dois lados do corpo) → Lâminas Orbitais (bumerangue que acerta na ida e na
+volta) → Lança Lunar (área tirada do quadro); ARMA = Chuva de Lâminas (lâminas caem do céu à frente);
+ESP = Onda Lunar (crescente); frente+ESP = Tornado Rosa; frente+ESQ perto do rival = some em pétalas e reaparece
+nas costas dele; SUPER = Forma Despertada (dano ×1,25, ESP vira Lua Cheia) e depois Raio Lunar (200 de MP).
+O **Cavaleiro Vazio** do mesmo pacote não foi incluído: a arte e os golpes reproduzem o protagonista de outro jogo.
+
 ### Apresentação de luta (estilo Dragon Ball Legends)
 
 Antes de cada luta (`js/ui/apresentacao.js`): entrada do jogador 1 em tela cheia com faixa diagonal de título
@@ -147,6 +159,14 @@ os outros personagens usam o retrato.
 | Esquiva | I | Num5 / Home | LT / RT | ESQ |
 | Golpe Supremo | O | Num6 / PgUp | Y | SUPER |
 | Pausa | Esc / P | NumEnter | Start | ❚❚ |
+| Voltar (menus) | Esc / Backspace | — | B / Select | — |
+
+**Controle (gamepad) Bluetooth/USB:** no APK o controle é lido direto pelo Android (`MainActivity.dispatchKeyEvent`/
+`dispatchGenericMotionEvent`, inclusive direcional "HAT" e gatilhos analógicos); no navegador usa a Gamepad API.
+O 1º controle a ser usado é o Jogador 1 e o 2º é o Jogador 2 (no modo 2 Jogadores); contra a CPU qualquer controle
+comanda o Jogador 1. Nos menus: direcional/analógico navega, A confirma, B ou Select volta, Start confirma/pausa.
+Ao usar o controle, os botões de toque somem (opção "Controles de toque: automático"). O controle vibra quando o seu
+lutador toma dano (mais forte em golpes pesados e no K.O.), se tiver motor de vibração e a opção Vibração estiver ligada.
 
 Jogando sozinho, as setas e o teclado numérico também controlam o Jogador 1.
 
@@ -217,6 +237,19 @@ em `personagens.js` os ajusta à altura dos demais.
 - Áudio 100 % sintetizado: nenhum arquivo de som para baixar.
 - Pausa automática ao trocar de app, tela cheia e trava na horizontal no primeiro toque, vibração nos impactos.
 
+## Multiplayer na Wi-Fi (sem internet)
+
+- **Host:** Wi-Fi Local → Criar sala. Aparece o **código** (3º e 4º números do IP: 192.168.1.37 → 1×256+37 = `293`)
+  e o IP. O app abre um servidor TCP na porta 47777 (`android/src/.../Rede.java`).
+- **Convidado:** Wi-Fi Local → digita o código (ou o IP completo) → Entrar. O código é completado com o início do IP
+  do próprio aparelho, então os dois precisam estar na mesma rede (ou um conectado ao ponto de acesso do outro).
+- **Lobby:** cada um escolhe o lutador, o host escolhe a arena e a luta começa quando os dois apertam Pronto.
+- **Luta sincronizada (lockstep):** cada aparelho envia só os botões de cada quadro (3 quadros de atraso, ~50 ms);
+  os dois simulam a mesma luta com as mesmas entradas e a mesma semente aleatória. A cada segundo o host manda um
+  resumo do estado; se divergir, o convidado adota os valores do host. Se um pausa, o outro mostra "O OPONENTE PAUSOU".
+- Depois da luta: Revanche (os dois aceitam), Voltar ao lobby ou Sair da sala. Queda da Wi-Fi é detectada em ~12 s.
+- No navegador (PC), a sala funciona entre duas abas do mesmo navegador (BroadcastChannel), útil para testar.
+
 ## APK para Android
 
 ```bash
@@ -224,7 +257,7 @@ python3 android/construir_apk.py     # gera dist/LaminasDoEclipse.apk
 ```
 
 O app (`android/src/.../MainActivity.java`) abre o jogo em uma WebView em tela cheia, na horizontal,
-com a tela sempre acesa. O botão "voltar" do Android pausa a luta, volta nos menus e fecha o jogo na tela inicial.
+com a tela sempre acesa, lê controles Bluetooth/USB e abre a sala TCP da Wi-Fi local. O botão "voltar" do Android pausa a luta, volta nos menus e fecha o jogo na tela inicial.
 Requer Android 7.0 ou mais novo.
 
 O script não precisa do Android SDK: baixa do Maven Central as classes do Android (Robolectric `android-all`),

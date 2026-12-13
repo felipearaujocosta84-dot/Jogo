@@ -13,7 +13,7 @@
     // se a tela for larga demais, aumenta a escala para não mostrar além da arena
     if (canvas.width / tela.escala > 720) { tela.escala = canvas.width / 720; tela.largVisao = 720; }
     ctx.imageSmoothingEnabled = false;
-    if (G.toque && G.toque.ativo && G.batalha) G.toque.mostrar(true, G.batalha.ias.length === 0);
+    if (G.toque && G.toque.ativo && G.batalha) G.toque.mostrar(true, G.batalha.ias.length === 0 && !G.batalha.rede);
   }
   window.addEventListener('resize', redimensionar);
   window.addEventListener('orientationchange', () => setTimeout(redimensionar, 200));
@@ -111,10 +111,10 @@
       if (!G.pausado) {
         acumulado += dt;
         let passos = 0;
-        while (acumulado >= G.DT && passos < 5) { b.passo(); acumulado -= G.DT; passos++; if (G.batalha !== b) break; }
+        while (acumulado >= G.DT && passos < 5) { if (b.rede) G.rede.passoRede(b); else b.passo(); acumulado -= G.DT; passos++; if (G.batalha !== b) break; }
         if (passos >= 5) acumulado = 0;
       }
-      if (G.batalha === b) { b.desenhar(ctx, tela); G.toque.atualizarEstado(b); }
+      if (G.batalha === b) { b.desenhar(ctx, tela); G.toque.atualizarEstado(b); if (b.rede) G.rede.desenharAviso(ctx, tela); }
     } else {
       acumulado = 0;
       desenharMenu();

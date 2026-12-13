@@ -20,6 +20,17 @@
       for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
       return a;
     },
+    // gerador pseudoaleatório com semente (mesma sequência nos dois aparelhos numa partida pela Wi-Fi)
+    semeado(semente) {
+      let s = (semente >>> 0) || 1;
+      return function () {
+        s = (s + 0x6D2B79F5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    },
     colide(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; },
     hexRgba(hex, a) {
       const n = parseInt(hex.slice(1), 16);
@@ -45,6 +56,7 @@
   G.usarToque = function () {
     if (G.config.controlesToque === 'sim') return true;
     if (G.config.controlesToque === 'nao') return false;
+    if (G.padEmUso) return false; // jogando com controle (gamepad)
     return G.ehToque;
   };
 

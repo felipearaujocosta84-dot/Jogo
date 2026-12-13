@@ -18,7 +18,7 @@
     constructor(id, indice, ctrl, op) {
       op = op || {};
       this.id = id; this.def = window.PERSONAGENS[id]; this.st = this.def.stats;
-      this.indice = indice; this.ctrl = ctrl; this.cpu = !!op.cpu; this.chefe = !!op.chefe;
+      this.indice = indice; this.ctrl = ctrl; this.cpu = !!op.cpu; this.chefe = !!op.chefe; this.remoto = !!op.remoto;
       this.vidaMax = this.chefe ? 1300 : 1000;
       this.paleta = op.paleta || null;
       this.reset(indice === 0 ? G.LARGURA_ARENA / 2 - 110 : G.LARGURA_ARENA / 2 + 110);
@@ -51,6 +51,8 @@
       return { x: this.x - 17, y: this.y - h, w: 34, h };
     }
     caixaGolpe(g) {
+      // golpe ao redor do corpo (ex.: dança das lâminas): acerta dos dois lados
+      if (g.areaRedor) return { x: this.x - g.areaRedor, y: this.y - g.cy - g.h / 2, w: g.areaRedor * 2, h: g.h };
       if (g.caixaQuadro) {
         // área de acerto = o que o quadro atual desenha à frente do lutador (golpe/efeito da folha)
         const f = G.sprites.quadro(this.id, this.quadroAtual().q);
@@ -295,6 +297,17 @@
     }
     e_esquiva() {
       this.vx *= 0.9;
+      // esquiva em pétalas (def.esquivaAtras): some e reaparece atrás do rival, se ele estiver perto
+      if (this.def.esquivaAtras && this.t === 8 && this.noChao) {
+        const r = this.rival, d = r.x - this.x;
+        if (Math.abs(d) < 190 && this.esquivaSentido > 0) {
+          G.particulas.anel(this.x, this.y - 50, this.def.corClara, 3, 14, 2);
+          this.x = U.clamp(r.x + Math.sign(d || this.lado) * 44, 24, G.LARGURA_ARENA - 24);
+          this.vx = 0; this.virarParaRival();
+          G.particulas.anel(this.x, this.y - 50, this.def.corClara, 3, 14, 2);
+          G.audio.tocar('teleporte');
+        }
+      }
       if (this.t > 22) this.mudar(this.noChao ? 'idle' : 'queda');
     }
 
@@ -374,7 +387,7 @@
       if (A.fase === 's' && A.t >= A.dur.s) {
         A.fase = 'a'; A.t = 0;
         G.audio.tocar(g.som);
-        if (g.proj) this.batalha.dispararProjetil(this);
+        if (g.proj || g.projetil) this.batalha.dispararProjetil(this, g.projetil);
         if (g.mov) this.vx = this.lado * g.mov;
         if (this.atk.nome === 'pesado' || this.atk.nome === 'arma') this.vx = this.lado * 2.2;
         if (A.nome === 'investida' && this.def.investida.tipo === 'area') this.vx = 0;

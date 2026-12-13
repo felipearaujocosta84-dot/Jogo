@@ -26,8 +26,8 @@ SENHA = os.environ.get('LAMINAS_SENHA', 'laminas-eclipse')
 ALIAS = 'laminas'
 
 PACOTE = 'com.laminas.eclipse'
-VERSAO_CODIGO = 5
-VERSAO_NOME = '1.4'
+VERSAO_CODIGO = 6
+VERSAO_NOME = '1.5'
 MIN_SDK, ALVO_SDK = 24, 34   # Android 7.0+ (assinatura v2)
 
 MAVEN = 'https://repo1.maven.org/maven2/'
@@ -178,6 +178,9 @@ def manifesto():
     ], [
         Elem('uses-sdk', [A('minSdkVersion', T_DEC, MIN_SDK), A('targetSdkVersion', T_DEC, ALVO_SDK)]),
         Elem('uses-permission', [A('name', T_STR, 'android.permission.VIBRATE')]),
+        Elem('uses-permission', [A('name', T_STR, 'android.permission.INTERNET')]),          # sala na Wi-Fi local (TCP)
+        Elem('uses-permission', [A('name', T_STR, 'android.permission.ACCESS_NETWORK_STATE')]),
+        Elem('uses-permission', [A('name', T_STR, 'android.permission.ACCESS_WIFI_STATE')]),
         app,
     ])
 

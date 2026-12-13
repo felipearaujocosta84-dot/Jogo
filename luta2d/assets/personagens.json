@@ -102,6 +102,16 @@
       "prefixo_drawable": "senhor_",
       "combo_arma": "combo_lamina_bengala.png",
       "total_animacoes": 24
+    },
+    {
+      "id": "personagem12",
+      "nome": "LÂMINA LUNAR",
+      "titulo": "A Dançarina da Lua Rosa",
+      "cor_apresentacao": "#a01e6e",
+      "pasta": "assets/personagem12",
+      "prefixo_drawable": "lunar_",
+      "combo_arma": "combo1_danca_laminas.png",
+      "total_animacoes": 24
     }
   ]
 }

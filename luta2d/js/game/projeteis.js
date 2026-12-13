@@ -43,6 +43,16 @@
         return;
       }
       if (this.t === this.atraso) this.aoSurgir(b);
+      if (this.tipo === 'bumerangue') {
+        // vai, desacelera e volta para a dona; acerta na ida e na volta
+        this.vx -= this.lado * 0.24;
+        this.x += this.vx;
+        this.y += (this.dono.y - 60 - this.y) * 0.05;
+        const voltando = Math.sign(this.vx) !== this.lado;
+        if (voltando && !this.voltou) { this.voltou = true; this.ultimo = -99; }
+        if (voltando && Math.abs(this.x - this.dono.x) < 18) this.morto = true;
+        if (this.t % 2 === 0) G.particulas.add({ tipo: 'brilho', x: this.x, y: this.y + U.rand(-6, 6), vx: 0, vy: U.rand(-0.4, 0.4), cor: this.cor, vida: 14, tam: U.rand(2, 4) });
+      }
       if (this.tipo === 'bola' || this.tipo === 'crescente') {
         this.x += this.vx; this.y += this.vy;
         if (this.t % 2 === 0) G.particulas.add({ tipo: 'brilho', x: this.x - this.lado * 10, y: this.y + U.rand(-6, 6), vx: -this.lado * 0.5, vy: U.rand(-0.3, 0.3), cor: this.cor, vida: 16, tam: U.rand(2, 5) });
@@ -62,7 +72,7 @@
             derruba: ultimoGolpe && this.derruba, ki: 6, som: this.tipo, proj: this, super: this.super,
             x: alvo.x - this.lado * 6, y: alvo.y - 56, ladoForcado: this.tipo === 'erupcao' || this.tipo === 'lanca' ? (alvo.x >= this.dono.x ? 1 : -1) : this.lado
           });
-          if (res !== 'esquivou') { this.acertos++; this.ultimo = this.t; }
+          if (res !== 'esquivou') { this.acertos++; this.ultimo = this.t; if (this.tipo === 'bumerangue') this.ultimo = 9999; }
           if ((this.tipo === 'bola' || this.tipo === 'crescente') && res !== 'esquivou') { this.morto = true; this.explodir(); }
         }
       }
@@ -148,6 +158,19 @@
           ctx.beginPath(); ctx.ellipse(this.x, G.CHAO, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
           break;
         }
+        case 'bumerangue': {
+          // lâmina rosa girando (mesmo desenho da meia-lua, em rotação)
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.translate(this.x, this.y); ctx.rotate(lt * 0.5); ctx.scale(this.escala, this.escala);
+          for (let i = 2; i >= 0; i--) {
+            ctx.fillStyle = i === 0 ? '#ffffff' : U.hexRgba(i === 1 ? this.corClara : this.cor, 0.5);
+            ctx.beginPath();
+            ctx.arc(0, 0, 14 + i * 2, -Math.PI / 2, Math.PI / 2);
+            ctx.arc(-6, 0, 12 + i * 2, Math.PI / 2.2, -Math.PI / 2.2, true);
+            ctx.fill();
+          }
+          break;
+        }
         case 'pose': break;
       }
       ctx.restore();
@@ -157,9 +180,23 @@
   G.Projetil = Projetil;
 
   /* Cria o projétil do golpe especial de um lutador */
-  G.criarEspecial = function (dono) {
-    const p = dono.projetilAtual ? dono.projetilAtual() : dono.def.projetil;
+  G.criarEspecial = function (dono, p) { return G.criarProjetil(dono, p); };
+  G.criarProjetil = function (dono, p) {
+    p = p || (dono.projetilAtual ? dono.projetilAtual() : dono.def.projetil);
     const alvo = dono.rival;
+    if (p.tipo === 'bumerangue') {
+      return [new Projetil(dono, { tipo: 'bumerangue', x: dono.x + dono.lado * 26, y: dono.y - 60, vx: dono.lado * (p.velocidade || 7.4), lado: dono.lado,
+        escala: p.escala || 1, golpes: 2, intervalo: 1, dano: p.dano || 38, hs: 18, bs: 10, kb: 1.6, w: 34, h: 30, vida: 140, choca: false })];
+    }
+    if (p.tipo === 'chuvaFrente') {
+      // lâminas que caem do céu à frente (posição fixa, não segue o rival)
+      const lista = [];
+      for (let i = 0; i < (p.golpes || 4); i++) {
+        const x = U.clamp(dono.x + dono.lado * (70 + i * 26), 20, G.LARGURA_ARENA - 20);
+        lista.push(new Projetil(dono, { tipo: 'lanca', x, fixo: true, atraso: 6 + i * 5, duracao: 12, golpes: 1, dano: p.dano || 30, hs: 18, bs: 10, kb: 1, lev: i === (p.golpes || 4) - 1 ? -4 : 0, derruba: i === (p.golpes || 4) - 1, choca: false }));
+      }
+      return lista;
+    }
     if (p.tipo === 'erupcao') {
       return [new Projetil(dono, { tipo: 'erupcao', quadro: p.quadro, escala: p.escala, x: alvo.x, atraso: 26, duracao: 30, golpes: 1, dano: 80, hs: 24, bs: 16, kb: 2, lev: -6, derruba: true, choca: false })];
     }
@@ -181,7 +218,7 @@
     if (s.tipo === 'chuva') {
       const lista = [];
       for (let i = 0; i < s.golpes; i++) {
-        lista.push(new Projetil(dono, { tipo: 'lanca', x: alvo.x + U.rand(-40, 40), fixo: i % 2 === 1, atraso: 10 + i * 7, duracao: 14, golpes: 1, dano: porGolpe, hs: 34, bs: 10, kb: 0.6, lev: i === s.golpes - 1 ? -7 : 0, derruba: i === s.golpes - 1, super: true, choca: false }));
+        lista.push(new Projetil(dono, { tipo: 'lanca', x: alvo.x + (dono.batalha && dono.batalha.rand ? dono.batalha.rand() * 80 - 40 : U.rand(-40, 40)), fixo: i % 2 === 1, atraso: 10 + i * 7, duracao: 14, golpes: 1, dano: porGolpe, hs: 34, bs: 10, kb: 0.6, lev: i === s.golpes - 1 ? -7 : 0, derruba: i === s.golpes - 1, super: true, choca: false }));
       }
       return lista;
     }

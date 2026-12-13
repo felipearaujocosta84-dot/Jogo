@@ -366,6 +366,10 @@
       vit: 'Não precisei ver. Bastou ouvir.', ent: 'Seu coração está acelerado. Eu escuto.',
       mot: 'Vendei os olhos para não cobiçar a Coroa. Agora a ouço chamar. Vou silenciá-la.', conf: 'Um corte. Um suspiro. Fim.',
       fim: 'A Samurai Vendada partiu a Coroa ao meio sem nunca vê-la. O chamado, enfim, se calou.' },
+    lamina_lunar: { inv: 'Tornado Rosa', magia: 'Lua Cheia', sup: 'Raio Lunar', desc: 'Dançarina das lâminas rosas. Cortes ao redor do corpo, lâminas bumerangue, lança lunar e chuva de lâminas.',
+      vit: 'A lua só ilumina quem dança até o fim.', ent: 'Dance comigo. Se conseguir acompanhar.',
+      mot: 'A lua rosa sangra desde o eclipse. Vou dançar até a Coroa devolver o brilho dela.', conf: 'Cada passo meu é uma lâmina. Conte se puder.',
+      fim: 'A Lâmina Lunar ofereceu a Coroa à lua rosa. Naquela noite, as lâminas caíram do céu como pétalas, e o eclipse terminou.' },
     senhor_terno: { inv: 'Giro da Capa', magia: 'Corte das Sombras', sup: 'Cavalheiro das Sombras', desc: 'Cavalheiro elegante com lâmina na bengala. Golpes calculados e espinhos de sombra.',
       vit: 'Elegância também derruba, meu caro.', ent: 'Perdoe-me, mas isto será rápido.',
       mot: 'A Coroa é uma peça rara demais para a coleção de qualquer um. Exceto a minha.', conf: 'Vamos ser civilizados... até o primeiro golpe.',
@@ -377,7 +381,7 @@
     return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
   };
   const ED = window.ELENCO_DADOS || {}, EC = window.ELENCO_CONFIG || {};
-  const CASA = { elfa_azul: 'cascata', loira_fogo: 'templo', coelhinha: 'mercado', ceifador: 'santuario', guerreira_laranja: 'vila',
+  const CASA = { elfa_azul: 'cascata', loira_fogo: 'templo', coelhinha: 'mercado', ceifador: 'santuario', guerreira_laranja: 'vila', lamina_lunar: 'santuario',
     peregrino: 'planalto', entidade_roxa: 'castelo', samurai_vendada: 'dojo', senhor_terno: 'cidadela' };
   for (const id in ED) {
     const d = ED[id], c = EC[id] || { nome: id.toUpperCase(), titulo: '', cor: '#888888' }, tx = TEXTOS_ELENCO[id] || {};
@@ -410,6 +414,25 @@
       frases: { vitoria: tx.vit || '', entrada: tx.ent || '' },
       historia: { motivacao: tx.mot, confronto: tx.conf, final: tx.fim }
     };
+  }
+
+  // Lâmina Lunar: combos próprios (não reaproveitam a lógica dos outros lutadores do elenco)
+  if (P.lamina_lunar) {
+    const L = P.lamina_lunar;
+    Object.assign(L.propsGolpes, {
+      soco: { areaRedor: 50, cy: 54, h: 80, dano: 34 },                                   // dança das lâminas: arcos ao redor do corpo
+      chute: { dano: 0, projetil: { tipo: 'bumerangue', velocidade: 7.4, dano: 30 } },     // lâminas orbitais: vão e voltam (2 acertos)
+      arma: { caixaQuadro: true, cx: 0, w: 132, h: 40, cy: 66, dano: 62 },                 // lança lunar: estocada longa
+      pesado: { dano: 0, projetil: { tipo: 'chuvaFrente', golpes: 4, dano: 28 } },          // chuva de lâminas à frente
+      especial: {}, especialDespertada: {}                                                 // onda lunar (meia-lua) / lua cheia
+    });
+    L.projetil = { tipo: 'crescente', escala: 1.15, velocidade: 6, nome: 'Onda Lunar' };
+    L.transformacao.projetil = { tipo: 'crescente', escala: 1.7, velocidade: 7.2, nome: 'Lua Cheia' };
+    L.transformacao.nomeMagia = 'Lua Cheia';
+    L.esquivaAtras = true;   // defesa/esquiva: some em pétalas e reaparece atrás
+    L.escalaSprite = 0.64;   // a folha dela é desenhada mais de perto que a dos outros
+    // a folha de queda não tem quadro deitado inteiro (o quadro 3 está quebrado): usa o da queda, deitado
+    L.anim.caido = L.anim.derrota = ['dano_queda_2']; L.caidoGirado = true;
   }
 
   // Recuo (andar/correr para trás olhando para o rival) dos personagens que não definem

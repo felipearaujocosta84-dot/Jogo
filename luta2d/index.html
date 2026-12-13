@@ -53,13 +53,14 @@
         <button class="opcao opcao-titulo" data-acao="arcade">Arcade</button>
         <button class="opcao opcao-titulo" data-acao="versus-cpu">Jogador × CPU</button>
         <button class="opcao opcao-titulo" data-acao="versus-2p">2 Jogadores</button>
+        <button class="opcao opcao-titulo" data-acao="rede">Wi-Fi Local</button>
         <button class="opcao opcao-titulo" data-acao="treino">Treino</button>
         <button class="opcao opcao-titulo" data-acao="comandos">Comandos</button>
         <button class="opcao opcao-titulo" data-acao="config">Configurações</button>
         <button class="opcao opcao-titulo" data-acao="sair" id="opcao-sair" hidden>Sair do jogo</button>
       </nav>
     </div>
-    <div class="titulo-versao" id="titulo-versao">v1.2</div>
+    <div class="titulo-versao" id="titulo-versao">v1.5</div>
     <div class="titulo-dica" id="dica-titulo"><span class="botao-a">A</span> Selecionar</div>
   </section>
 
@@ -156,6 +157,9 @@
     </div>
   </section>
 
+  <!-- Multiplayer na Wi-Fi (js/ui/lobby.js monta o conteúdo) -->
+  <section id="tela-rede" class="tela"></section>
+
   <!-- Configurações -->
   <section id="tela-config" class="tela">
     <h2 class="cabecalho">CONFIGURAÇÕES</h2>
@@ -209,6 +213,7 @@
 <script src="js/core/base.js"></script>
 <script src="js/core/audio.js"></script>
 <script src="js/core/entrada.js"></script>
+<script src="js/core/rede.js"></script>
 <script src="js/core/sprites.js"></script>
 <script src="js/core/particulas.js"></script>
 <script src="js/core/camera.js"></script>
@@ -221,6 +226,7 @@
 <script src="js/ui/toque.js"></script>
 <script src="js/ui/apresentacao.js"></script>
 <script src="js/ui/menus.js"></script>
+<script src="js/ui/lobby.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
