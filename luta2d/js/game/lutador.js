@@ -34,6 +34,8 @@
       this.rastro = []; this.combo = 0; this.comboDano = 0; this.danoSofridoCombo = 0;
       this.contra = 0; this.defApertou = -99; this.ko = false; this.quadroTotal = 0;
       this.tempoChao = 0; this.semKiAviso = 0; this.textoTimer = 0; this.superAtivo = 0;
+      // transformação (personagens com def.transformacao): volta à forma normal a cada round
+      this.despertada = false; this.st = this.def.stats;
     }
     get noChao() { return this.y >= G.CHAO - 0.01; }
     get rival() { return this.batalha.lutadores[1 - this.indice]; }
@@ -90,7 +92,8 @@
       for (let i = this.rastro.length - 1; i >= 0; i--) if (--this.rastro[i].vida <= 0) this.rastro.splice(i, 1);
 
       // partículas de aura
-      if (this.estado === 'carregar' || this.estado === 'superPose' || (this.chefe && this.t % 5 === 0)) {
+      if (this.despertada && this.quadroTotal % 7 === 0) G.particulas.aura(this.x, this.y, this.def.corClara, 70);
+      if (this.estado === 'carregar' || this.estado === 'superPose' || this.estado === 'transformar' || (this.chefe && this.t % 5 === 0)) {
         G.particulas.aura(this.x, this.y, this.def.cor, 90);
         if (this.estado === 'carregar' && this.t % 2 === 0) G.particulas.aura(this.x, this.y, this.def.corClara, 70);
       }
@@ -272,8 +275,13 @@
         const nomeInv = this.def.investida.nome;
         this.batalha.anunciarGolpe(this, nomeInv);
       }
-      if (nome === 'especial') this.batalha.anunciarGolpe(this, this.def.projetil.nome);
+      if (nome === 'especial') this.batalha.anunciarGolpe(this, this.projetilAtual().nome);
       return true;
+    }
+
+    projetilAtual() {
+      const tr = this.def.transformacao;
+      return (this.despertada && tr && tr.projetil) || this.def.projetil;
     }
 
     avisoSemKi() {
@@ -283,6 +291,11 @@
     }
 
     tentarSuper() {
+      // personagem com transformação: o primeiro SUPER desperta (sem custo); o supremo exige a forma despertada
+      if (this.def.transformacao && !this.despertada) {
+        if (!this.noChao) return false;
+        this.iniciarTransformacao(); return true;
+      }
       if (this.ki < CUSTO_SUPER) { this.avisoSemKi(); return false; }
       this.ki -= CUSTO_SUPER;
       this.batalha.iniciarSuper(this);
@@ -379,6 +392,31 @@
     }
     e_levantar() { if (this.t > 22) this.mudar('idle'); }
     e_superPose() { this.vx = 0; }
+
+    // transformação: toca a animação inteira (invulnerável) e então desperta: dano ×bonusForca,
+    // especial vira a magia azul, idle vira a forma despertada e o SUPER passa a ser o Ataque Supremo
+    iniciarTransformacao() {
+      const tr = this.def.transformacao;
+      this.mudar('transformar'); this.vx = 0; this.atk = null;
+      this.invuln = this.def.anim.transformar.length * tr.vel + 6;
+      this.batalha.anunciarGolpe(this, tr.nome);
+      G.audio.tocar('carregar');
+      G.particulas.anel(this.x, this.y - 50, this.def.corClara, 3, 18, 3);
+    }
+    e_transformar() {
+      this.vx = 0;
+      const tr = this.def.transformacao, fim = this.def.anim.transformar.length * tr.vel;
+      if (this.t % 10 === 0) G.particulas.anel(this.x, this.y - 4, this.def.corClara, 2.4, 16, 2);
+      if (this.t >= fim) {
+        this.despertada = true;
+        this.st = Object.assign({}, this.def.stats, { forca: this.def.stats.forca * (tr.bonusForca || 1.25) });
+        G.audio.tocar('super');
+        G.particulas.anel(this.x, this.y - 50, '#ffffff', 5, 24, 4);
+        G.particulas.texto(this.x, this.y - 118, tr.nome.toUpperCase() + '!', this.def.corClara, 11);
+        this.batalha.camera.tremer(4);
+        this.mudar('idle');
+      }
+    }
     e_superExec() {
       this.vx *= 0.8;
       if (this.t > (this.superDur || 60)) { this.superAtivo = 0; this.mudar('idle'); }
@@ -387,13 +425,20 @@
     /* ---------------- Desenho ---------------- */
     quadroAtual() {
       const a = this.def.anim, t = this.t;
-      const ciclo = (lista, vel) => lista[Math.floor(t / vel) % lista.length];
+      // velocidades/animações não cíclicas opcionais por personagem (def.velAnim, def.animUmaVez)
+      const VA = this.def.velAnim || {}, umaVez = this.def.animUmaVez || [];
+      const est = this.estado;
+      const ciclo = (lista, vel) => {
+        const k = Math.floor(t / (VA[est] || vel));
+        return lista[umaVez.includes(est) ? Math.min(k, lista.length - 1) : k % lista.length];
+      };
       // ciclo por distância: cada quadro avança após 'px' pixels percorridos
       const passos = (lista, px) => lista[Math.floor((this.passo || 0) / px) % lista.length];
       const fase = (px, n) => ((this.passo || 0) / (px * n)) * Math.PI * 2;
       let q, op = {};
       switch (this.estado) {
-        case 'idle': q = ciclo(a.idle, 14); op.sy = 1 + Math.sin(this.quadroTotal * 0.09) * 0.012; break;
+        case 'idle': q = this.despertada && a.idleDespertada
+          ? a.idleDespertada[Math.floor(t / (VA.idleDespertada || 14)) % a.idleDespertada.length] : ciclo(a.idle, 14); op.sy = 1 + Math.sin(this.quadroTotal * 0.09) * 0.012; break;
         case 'andar': q = passos(a.andar, 10); op.dy = -Math.abs(Math.sin(fase(10, a.andar.length) * a.andar.length / 2)) * 1.5; break;
         case 'correr': q = passos(a.correr, 20); op.rot = 0.05; break;
         case 'recuar': {
@@ -411,24 +456,30 @@
           op.rot = -0.08; op.dx = -2; op.dy = -Math.abs(Math.sin(fase(16, lista.length) * lista.length / 2)) * 1.6;
           break;
         }
-        case 'pulo': q = a.pulo[0]; op.sy = 1.05; op.sx = 0.96; break;
+        case 'pulo': q = VA.pulo ? ciclo(a.pulo, VA.pulo) : a.pulo[0]; if (!VA.pulo) { op.sy = 1.05; op.sx = 0.96; } break;
         case 'queda': q = a.queda[0]; break;
         case 'defesa': case 'bloqueando': q = a.defesa[0]; op.dx = -2; break;
         case 'esquiva': q = ciclo(a.esquiva, 6); op.alfa = 0.55 + 0.3 * Math.sin(t); break;
         case 'carregar': q = ciclo(a.carregar, 10); op.dx = U.rand(-0.6, 0.6); break;
-        case 'dano': q = a.dano[0]; op.dx = (this.t < 8 ? Math.sin(t * 3) * 2 : 0); break;
+        case 'dano': q = VA.dano ? a.dano[Math.min(a.dano.length - 1, Math.floor(t / VA.dano))] : a.dano[0]; op.dx = (this.t < 8 ? Math.sin(t * 3) * 2 : 0); break;
         case 'atordoado': q = a.dano[0]; op.rot = Math.sin(t * 0.2) * 0.06; break;
         case 'danoAr': q = a.danoAr[0]; op.rot = -0.25; break;
         case 'caido': case 'derrota':
           q = a.caido[0]; if (this.def.caidoGirado) op.deitado = true; break;
         case 'levantar': q = ciclo(a.levantar, 12); op.alfa = this.invuln > 0 && t % 4 < 2 ? 0.6 : 1; break;
+        case 'transformar': q = a.transformar[Math.min(a.transformar.length - 1, Math.floor(t / this.def.transformacao.vel))]; break;
         case 'vitoria': q = ciclo(a.vitoria, 20); op.dy = -Math.max(0, Math.sin(Math.min(t, 40) * 0.08)) * 6; break;
         case 'entrada': q = ciclo(a.entrada, 30); break;
         case 'superPose': q = this.def.golpes.superPose[0]; op.dx = U.rand(-1, 1); break;
-        case 'superExec': q = this.superQuadro || this.def.golpes.superPose[0]; break;
+        case 'superExec': {
+          const sq = this.def.super.quadros;
+          if (sq) q = sq[Math.min(sq.length - 1, Math.floor(t / (this.def.super.velQuadro || 6)))];
+          else q = this.superQuadro || this.def.golpes.superPose[0];
+          break;
+        }
         case 'teleporte': q = a.esquiva[0]; break;
         case 'ataque': {
-          const A = this.atk, gq = this.def.golpes[A.nome];
+          const A = this.atk, gq = (this.despertada && this.def.golpes[A.nome + 'Despertada']) || this.def.golpes[A.nome];
           const lista = gq[A.fase] || gq.a;
           const dur = A.dur[A.fase];
           q = lista[Math.min(lista.length - 1, Math.floor(A.t / Math.max(1, dur) * lista.length))];
@@ -457,7 +508,7 @@
         S.desenhar(ctx, this.id, r.q, r.x, r.y, { lado: r.lado, modo: 'cor', alfa: r.vida / 14 * 0.45, sx: r.op.sx, sy: r.op.sy, deitado: r.op.deitado });
       }
       // aura (carregando ki, super, chefe)
-      if (this.estado === 'carregar' || this.estado === 'superPose' || this.estado === 'superExec' || this.chefe || this.contra > 0) {
+      if (this.estado === 'carregar' || this.estado === 'superPose' || this.estado === 'superExec' || this.estado === 'transformar' || this.chefe || this.contra > 0) {
         const pulso = 0.35 + 0.2 * Math.sin(this.quadroTotal * 0.4);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         S.desenhar(ctx, this.id, q, x, y + 2, Object.assign({}, base, { modo: 'cor', alfa: pulso * (this.chefe && this.estado !== 'carregar' ? 0.6 : 1), escala: 1.08 }));

@@ -205,19 +205,10 @@
   }
 
   /* ---------- VS e início da luta ---------- */
-  function telaVS(p1, p2, arena, titulo, depois) {
-    const t = $('#tela-vs');
-    $('.vs-lado.esquerda img', t).src = G.sprites.retratoSrc(p1);
-    $('.vs-lado.direita img', t).src = G.sprites.retratoSrc(p2.id || p2);
-    $('.vs-lado.esquerda h3', t).textContent = P()[p1].nome;
-    $('.vs-lado.direita h3', t).textContent = p2.nome || P()[p2].nome;
-    $('.vs-arena', t).textContent = (titulo ? titulo + ' · ' : '') + window.ARENAS.find((a) => a.id === arena).nome;
+  function telaVS(p1, p2, arena, titulo, depois, rotulos) {
+    // apresentação estilo Dragon Ball Legends (js/ui/apresentacao.js); pulável por toque/clique/tecla
     M.mostrar('vs');
-    G.audio.tocar('anuncio');
-    let feito = false;
-    const ir = () => { if (feito) return; feito = true; t.onclick = null; depois(); };
-    t.onclick = ir;
-    setTimeout(ir, 2300);
+    M.pularApresentacao = G.apresentacao($('#tela-vs'), p1, p2, arena, titulo, rotulos, depois);
   }
 
   function iniciarLuta(op, aoTerminar, titulo) {
@@ -234,7 +225,7 @@
       };
       G.batalha = new G.Batalha(op);
       G.toque.mostrar(true, op.cpu[0] === null && op.cpu[1] === null);
-    });
+    }, op.rotulos);
   }
   M.reiniciarLuta = function () {
     const u = M.ultimaLuta; if (!u) return;
@@ -502,7 +493,12 @@
         <tr><td>ESQ no momento exato</td><td>Esquiva perfeita: câmera lenta + contra-ataque (ATQ teleporta para as costas do rival)</td></tr>
         <tr><td>ESQ ao cair no chão</td><td>Recuperação rápida</td></tr>
         <tr><td>Segurar ↓</td><td>Carregar ki (aura)</td></tr></table></section>
-      <section><h4>KI</h4><p>Barra de 3 níveis. Especial custa 50 (Bruxa: 35, Elfa: 40), Investida custa 100 e o Golpe Supremo custa 200. Ganhe ki acertando, sendo atingido ou carregando.</p></section>`;
+      <section><h4>KI</h4><p>Barra de 3 níveis. Especial custa 50 (Bruxa: 35, Elfa: 40), Investida custa 100 e o Golpe Supremo custa 200. Ganhe ki acertando, sendo atingido ou carregando.</p></section>
+      <section><h4>GUERREIRA</h4><table>
+        <tr><td>ATQ, ATQ, ATQ</td><td>Mãos → chutes → leque</td></tr>
+        <tr><td>ESP · frente + ESP</td><td>Leque arremessado · Leque giratório</td></tr>
+        <tr><td>SUPER (normal)</td><td>Transformação na Forma Despertada (grátis): dano +25%, especial vira a Magia Azul</td></tr>
+        <tr><td>SUPER (despertada)</td><td>Ataque Supremo (200 de ki/MP)</td></tr></table></section>`;
   }
 
   /* ---------- Pausa ---------- */
@@ -542,7 +538,7 @@
     if (!M.tela) { return; }
     G.audio.iniciar();
     if (M.tela === 'cena') { if (acao === 'ok') M.cenaAtiva && M.cenaAtiva.proxima(); if (acao === 'voltar') M.cenaAtiva && M.cenaAtiva.fim(); return; }
-    if (M.tela === 'vs') { if (acao === 'ok') $('#tela-vs').click(); return; }
+    if (M.tela === 'vs') { if (acao === 'ok' || acao === 'voltar') $('#tela-vs').click(); return; }
     if (M.tela === 'pausa' && acao === 'pausa') { M.continuar(); return; }
     if (M.tela === 'selecao') {
       const j = SEL.doisJogadores ? jogador : jogadorAtual();

@@ -28,6 +28,7 @@ Também abre com dois cliques no `index.html`, sem servidor. No Android, use o m
 | Elfa da Floresta (Lyrael) | Velocidade e pulo alto | Lâmina de Folhas | Dança das Folhas | Fúria da Árvore Ancestral |
 | Cavaleiro Sombrio (Morvane) | Tanque, golpes pesados | Espinhos do Vazio (surgem sob o rival) | Meia-Lua do Juramento | Coroa de Chamas Negras |
 | Guerreiro Lendário (Aldren) | Equilibrado, muito poder | Esfera Celeste | Mil Lâminas | Maré das Mil Lâminas |
+| Guerreira (A Lâmina de Leque Vermelho) | Rápida, transforma-se | Leque Vermelho / Magia Azul (despertada) | Leque Giratório | Ataque Supremo (só despertada) |
 
 Os três últimos vêm da folha rotulada `sheet_d_rotulada_7.png` (idle, caminhada, corrida, pulo, defesa, ataque
 leve, ataque pesado, combo, habilidade especial, dano, derrota e vitória). As outras linhas dessa folha
@@ -79,6 +80,26 @@ Logo à esquerda, opções em lista com marcador em losango, e o grupo de herói
 vermelho) à direita, sobre fumaça vermelha animada com brasas. Navega com setas/W S, mouse, toque ou controle.
 No app Android aparece também "Sair do jogo".
 
+### Guerreira (pacote `adicionar-no-jogo-android`)
+
+Importada por `tools/importar_guerreira.py` a partir das 24 folhas originais (`assets/source/guerreira/`,
+quadros 224×256, pés em y=246) e do `animacoes.json`; nenhum sprite foi redesenhado. A lógica do
+`PersonagemLuta.kt` foi recriada no motor JS (o APK é um WebView):
+
+- combo encadeado mãos → chutes → leque (ATQ ×3); acerto só nos quadros de impacto (fase ativa do golpe);
+- SUPER fora da forma despertada = transformação (`transformacao.png`, invulnerável), que deixa o dano ×1,25,
+  troca o idle por `forma_despertada.png` e o especial pela magia azul (`combo3_magia.png`);
+- já despertada, SUPER = Ataque Supremo (`ataque_supremo.png`), gastando 200 de ki (a barra de MP do jogo);
+- vitória (`vitoria.png`) no fim do round, queda/levantar com `dano_queda.png`, revanche pelo menu de resultado;
+- nome e título ficam em `js/data/guerreira-config.js` (hoje: GUERREIRA / A Lâmina de Leque Vermelho).
+
+### Apresentação de luta (estilo Dragon Ball Legends)
+
+Antes de cada luta (`js/ui/apresentacao.js`): entrada do jogador 1 em tela cheia com faixa diagonal de título
+e nome, entrada do oponente, tela VS dividida na diagonal e, já na arena, READY... e FIGHT!. Toque, clique ou
+Enter/Esc pulam a apresentação. A Guerreira usa `conjurar_magia.png` grande nas entradas e `idle.png` no VS;
+os outros personagens usam o retrato.
+
 ## Controles
 
 | Ação | Jogador 1 | Jogador 2 | Controle | Toque |
@@ -111,6 +132,7 @@ luta2d/
 ├── tools/converter_arenas.py  converte os cenários enviados (assets/source/arenas) para assets/arenas
 │                            e gera js/data/arenas-imagens.js (GIF animado vira grade de quadros)
 ├── tools/montar_titulo.py   monta assets/titulo/herois.png (arte do menu principal) a partir dos retratos
+├── tools/importar_guerreira.py  importa a Guerreira (folhas + animacoes.json) e gera js/data/sprites-data-guerreira.js
 ├── tools/extrair_sprites_folha2.py  recorta Elfa, Cavaleiro Sombrio e Guerreiro Lendário da folha rotulada
 │                            (sheet_d) e gera os atlas + js/data/sprites-data-2.js
 └── js/

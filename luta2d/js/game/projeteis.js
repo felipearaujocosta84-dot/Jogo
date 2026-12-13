@@ -158,7 +158,7 @@
 
   /* Cria o projétil do golpe especial de um lutador */
   G.criarEspecial = function (dono) {
-    const p = dono.def.projetil;
+    const p = dono.projetilAtual ? dono.projetilAtual() : dono.def.projetil;
     const alvo = dono.rival;
     if (p.tipo === 'erupcao') {
       return [new Projetil(dono, { tipo: 'erupcao', quadro: p.quadro, escala: p.escala, x: alvo.x, atraso: 26, duracao: 30, golpes: 1, dano: 80, hs: 24, bs: 16, kb: 2, lev: -6, derruba: true, choca: false })];

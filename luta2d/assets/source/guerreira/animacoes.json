@@ -1,0 +1,152 @@
+{
+  "frame_largura": 224,
+  "frame_altura": 256,
+  "pes_y": 246,
+  "observacao": "frames em uma linha, esquerda para direita; espelhar para virar a esquerda",
+  "animacoes": {
+    "idle": {
+      "arquivo": "idle.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "caminhar_frente": {
+      "arquivo": "caminhar_frente.png",
+      "frames": 8,
+      "fps": 9,
+      "loop": true
+    },
+    "caminhar_costas": {
+      "arquivo": "caminhar_costas.png",
+      "frames": 8,
+      "fps": 9,
+      "loop": true
+    },
+    "caminhar_lado": {
+      "arquivo": "caminhar_lado.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "correr": {
+      "arquivo": "correr.png",
+      "frames": 6,
+      "fps": 12,
+      "loop": true
+    },
+    "pulo": {
+      "arquivo": "pulo.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "combo1_maos": {
+      "arquivo": "combo1_maos.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "combo2_chutes": {
+      "arquivo": "combo2_chutes.png",
+      "frames": 7,
+      "fps": 12,
+      "loop": false
+    },
+    "combo_leque": {
+      "arquivo": "combo_leque.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "leque_giratorio": {
+      "arquivo": "leque_giratorio.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "arremessar_leque": {
+      "arquivo": "arremessar_leque.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "combo3_magia": {
+      "arquivo": "combo3_magia.png",
+      "frames": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "conjurar_magia": {
+      "arquivo": "conjurar_magia.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "transformacao": {
+      "arquivo": "transformacao.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "forma_despertada": {
+      "arquivo": "forma_despertada.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "ataque_supremo": {
+      "arquivo": "ataque_supremo.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    "defesa_esquiva": {
+      "arquivo": "defesa_esquiva.png",
+      "frames": 7,
+      "fps": 12,
+      "loop": false
+    },
+    "dano_queda": {
+      "arquivo": "dano_queda.png",
+      "frames": 7,
+      "fps": 10,
+      "loop": false
+    },
+    "vitoria": {
+      "arquivo": "vitoria.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "acenar": {
+      "arquivo": "acenar.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "sentar_descansar": {
+      "arquivo": "sentar_descansar.png",
+      "frames": 8,
+      "fps": 6,
+      "loop": false
+    },
+    "interagir_pegar": {
+      "arquivo": "interagir_pegar.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "beber_pocao": {
+      "arquivo": "beber_pocao.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": false
+    },
+    "dormir_acordar": {
+      "arquivo": "dormir_acordar.png",
+      "frames": 8,
+      "fps": 6,
+      "loop": false
+    }
+  }
+}

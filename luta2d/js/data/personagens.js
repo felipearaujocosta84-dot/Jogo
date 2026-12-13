@@ -279,6 +279,54 @@
     frases: { vitoria: 'Lendas não nascem. São talhadas, golpe a golpe.', entrada: 'Já ouvi falar de você. Mostre se é verdade.' }
   };
 
+  // Guerreira: importada do pacote "adicionar-no-jogo-android" por tools/importar_guerreira.py.
+  // Quadros "<animacao>_<n>" das folhas originais (animacoes.json); nome/título em guerreira-config.js.
+  const CG = window.CONFIG_GUERREIRA || { nome: 'GUERREIRA', titulo: 'A Lâmina de Leque Vermelho' };
+  const gq = (anim, ...idx) => idx.map((i) => anim + '_' + i);
+  P.guerreira = {
+    id: 'guerreira', nome: CG.nome, nomeProprio: CG.nome,
+    titulo: CG.titulo, arenaCasa: 'bambuzal', escalaSprite: 0.74,
+    descricao: 'Lutadora de qipao e leques de batalha. Combos de mãos, chutes e leque; desperta para disparar a magia azul suprema.',
+    cor: '#e0303c', corClara: '#9fd8ff', corEscura: '#3a0a12', faisca: 'luz',
+    atributos: { forca: 3, velocidade: 5, defesa: 3, poder: 5 },
+    stats: { andar: 2.0, correr: 5.0, pulo: 8.0, pulosAereos: 1, forca: 1.0, defesa: 1.0, peso: 0.95 },
+    // velocidade das animações (quadros de jogo por quadro de sprite) a partir dos fps do animacoes.json
+    velAnim: { idle: 8, idleDespertada: 8, carregar: 6, esquiva: 5, levantar: 6, vitoria: 6, entrada: 6, pulo: 6, dano: 6 },
+    animUmaVez: ['vitoria', 'entrada', 'pulo', 'levantar'],
+    // apresentação de luta: folhas originais em tamanho grande (conjurar_magia na entrada, idle no VS)
+    apresentacao: { folhas: window.APRESENTACAO_GUERREIRA, entrada: 'conjurar_magia', vs: 'idle' },
+    anim: {
+      idle: gq('idle', 0, 1, 2, 3, 4, 5, 6, 7), idleDespertada: gq('forma_despertada', 0, 1, 2, 3, 4, 5, 6, 7),
+      andar: gq('caminhar_lado', 0, 1, 2, 3, 4, 5, 6, 7), recuar: gq('caminhar_lado', 7, 6, 5, 4, 3, 2, 1, 0),
+      correr: gq('correr', 0, 1, 2, 3, 4, 5), correrTras: gq('correr', 5, 4, 3, 2, 1, 0),
+      pulo: gq('pulo', 2, 3, 4), queda: gq('pulo', 5), defesa: gq('defesa_esquiva', 0), esquiva: gq('defesa_esquiva', 3, 4),
+      carregar: gq('conjurar_magia', 2, 3, 4, 5), dano: gq('dano_queda', 0, 1), danoAr: gq('dano_queda', 2),
+      caido: gq('dano_queda', 3), levantar: gq('dano_queda', 4, 5, 6), vitoria: gq('vitoria', 0, 1, 2, 3, 4, 5, 6, 7),
+      derrota: gq('dano_queda', 3), entrada: gq('conjurar_magia', 0, 1, 2, 3, 4, 5, 6, 7), provocar: gq('acenar', 0),
+      transformar: gq('transformacao', 0, 1, 2, 3, 4, 5, 6, 7)
+    },
+    golpes: {
+      soco: { s: gq('combo1_maos', 0), a: gq('combo1_maos', 1, 2), r: gq('combo1_maos', 3) },
+      chute: { s: gq('combo2_chutes', 0), a: gq('combo2_chutes', 1, 2, 3, 4), r: gq('combo2_chutes', 5, 6) },
+      arma: { s: gq('combo_leque', 0, 1), a: gq('combo_leque', 2, 3, 4, 5), r: gq('combo_leque', 6, 7) },
+      aereo: { s: gq('pulo', 4), a: gq('combo2_chutes', 1), r: gq('pulo', 5) },
+      pesado: { s: gq('combo1_maos', 3, 4), a: gq('combo1_maos', 5, 6), r: gq('combo1_maos', 7) },
+      especial: { s: gq('arremessar_leque', 0, 1, 2), a: gq('arremessar_leque', 3, 4), r: gq('arremessar_leque', 5, 6, 7) },
+      especialDespertada: { s: gq('combo3_magia', 0, 1, 2), a: gq('combo3_magia', 3), r: gq('combo3_magia', 4, 5, 6, 7) },
+      investida: { s: gq('leque_giratorio', 0), a: gq('leque_giratorio', 1, 2, 3, 4), r: gq('leque_giratorio', 5, 6, 7) },
+      superPose: gq('conjurar_magia', 4)
+    },
+    projetil: { tipo: 'bola', quadro: 'leque', escala: 1.25, velocidade: 6.4, nome: 'Leque Vermelho' },
+    investida: { nome: 'Leque Giratório' },
+    // SUPER (O) fora da forma despertada = transformação; já despertada = Ataque Supremo (gasta ki/MP)
+    transformacao: {
+      nome: 'Forma Despertada', bonusForca: 1.25, vel: 6,
+      projetil: { tipo: 'bola', quadro: 'rajada', escala: 1.5, velocidade: 7.2, nome: 'Magia Azul' }
+    },
+    super: { nome: 'Ataque Supremo', tipo: 'pose', quadros: gq('ataque_supremo', 0, 1, 2, 3, 4, 5, 4, 5, 4, 5), velQuadro: 6, golpes: 7, alcance: [10, 190] },
+    frases: { vitoria: 'O leque se fecha. A luta também.', entrada: 'Leque aberto, coração calmo. Pode vir.' }
+  };
+
   // Recuo (andar/correr para trás olhando para o rival) dos personagens que não definem
   // um ciclo próprio: a caminhada/corrida tocada ao contrário (pés recuando).
   for (const k in P) {
@@ -288,5 +336,5 @@
   }
 
   window.PERSONAGENS = P;
-  window.ORDEM_PERSONAGENS = ['cavaleiro', 'samurai', 'anjo', 'ronin', 'bruxa', 'sombra', 'elfa', 'sombrio', 'lendario'];
+  window.ORDEM_PERSONAGENS = ['cavaleiro', 'samurai', 'anjo', 'ronin', 'bruxa', 'sombra', 'elfa', 'sombrio', 'lendario', 'guerreira'];
 })();

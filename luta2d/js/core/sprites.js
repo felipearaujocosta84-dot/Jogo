@@ -55,7 +55,8 @@
     const f = a && a.quadros[q];
     if (!f) return;
     op = op || {};
-    const lado = op.lado || 1, esc = (op.escala || 1) * S.escala(id);
+    // f[6] (opcional): escala extra do quadro (folhas em que o personagem foi desenhado menor)
+    const lado = op.lado || 1, esc = (op.escala || 1) * S.escala(id) * (f[6] || 1);
     const img = op.modo === 'branco' ? a.branco : op.modo === 'cor' ? a.cor : op.modo === 'escuro' ? a.escuro : a.img;
     ctx.save();
     ctx.translate(x, y);

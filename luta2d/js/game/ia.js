@@ -68,8 +68,10 @@
         if (eu.ki < 260 && Math.random() < 0.6) this.segurar('baixo', 26); else this.segurar(frente, 20);
         return;
       }
+      // transformação (personagens que despertam): longe do rival, de vez em quando
+      if (eu.def.transformacao && !eu.despertada && eu.noChao && dist > 150 && Math.random() < 0.08 + N.super * 0.3) { this.apertar('sup'); return; }
       // super
-      if (eu.ki >= G.Lutador.CUSTO_SUPER && dist < 230 && Math.random() < N.super * 0.5) { this.apertar('sup'); return; }
+      if (eu.ki >= G.Lutador.CUSTO_SUPER && (!eu.def.transformacao || eu.despertada) && dist < 230 && Math.random() < N.super * 0.5) { this.apertar('sup'); return; }
 
       if (dist > 230) {
         const x = Math.random();

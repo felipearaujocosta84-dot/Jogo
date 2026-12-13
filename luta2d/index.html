@@ -105,10 +105,26 @@
 
   <!-- VS -->
   <section id="tela-vs" class="tela">
-    <div class="vs-lado esquerda"><img alt=""><h3></h3></div>
-    <div class="vs-centro">VS</div>
-    <div class="vs-lado direita"><img alt=""><h3></h3></div>
-    <p class="vs-arena"></p>
+    <!-- Apresentação de luta: entrada do jogador 1, entrada do oponente, VS na diagonal (js/ui/apresentacao.js) -->
+    <div class="apr-cena apr-p1">
+      <div class="apr-linhas"></div>
+      <canvas class="apr-figura"></canvas>
+      <div class="apr-faixa"><span class="apr-titulo"></span><b class="apr-nome"></b></div>
+      <span class="apr-jogador"></span>
+    </div>
+    <div class="apr-cena apr-p2">
+      <div class="apr-linhas"></div>
+      <canvas class="apr-figura"></canvas>
+      <div class="apr-faixa"><span class="apr-titulo"></span><b class="apr-nome"></b></div>
+      <span class="apr-jogador"></span>
+    </div>
+    <div class="apr-vs">
+      <div class="apr-metade esq"><canvas class="apr-figura"></canvas><h3></h3></div>
+      <div class="apr-metade dir"><canvas class="apr-figura"></canvas><h3></h3></div>
+      <div class="vs-centro">VS</div>
+      <p class="vs-arena"></p>
+    </div>
+    <p class="apr-pular">toque para pular</p>
   </section>
 
   <!-- Cena de história -->
@@ -181,6 +197,8 @@
 
 <script src="js/data/sprites-data.js"></script>
 <script src="js/data/sprites-data-2.js"></script>
+<script src="js/data/sprites-data-guerreira.js"></script>
+<script src="js/data/guerreira-config.js"></script>
 <script src="js/data/personagens.js"></script>
 <script src="js/data/arenas-imagens.js"></script>
 <script src="js/data/arenas.js"></script>
@@ -198,6 +216,7 @@
 <script src="js/game/hud.js"></script>
 <script src="js/game/batalha.js"></script>
 <script src="js/ui/toque.js"></script>
+<script src="js/ui/apresentacao.js"></script>
 <script src="js/ui/menus.js"></script>
 <script src="js/main.js"></script>
 </body>

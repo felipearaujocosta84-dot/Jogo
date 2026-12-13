@@ -14,7 +14,8 @@ window.HISTORIA = {
     sombra: 'Uma voz me chama pelo nome desde o eclipse. Preciso descobrir de quem ela é.',
     elfa: 'O eclipse está secando a floresta ancestral. Se a Coroa é a causa, eu a arranco do mundo.',
     sombrio: 'Quebrei meu juramento para salvar um rei que me traiu. Com a Coroa, nenhum juramento me prenderá.',
-    lendario: 'Dizem que só uma lenda pode carregar a Coroa sem se perder. Vim descobrir se as histórias sobre mim são verdade.'
+    lendario: 'Dizem que só uma lenda pode carregar a Coroa sem se perder. Vim descobrir se as histórias sobre mim são verdade.',
+    guerreira: 'O leque vermelho da minha mestra foi roubado na noite do eclipse. Onde estiver a Coroa, ele estará.'
   },
   // falas antes de cada luta: [desafiante, oponente]
   confronto: {
@@ -26,7 +27,8 @@ window.HISTORIA = {
     sombra: '...Você fala demais para quem vai cair em silêncio.',
     elfa: 'Cada árvore que caiu esta noite pede justiça. Comece a correr.',
     sombrio: 'Ajoelhe-se ou seja quebrado. Para mim, tanto faz.',
-    lendario: 'Sem truques, sem pressa. Só a sua lâmina e a minha.'
+    lendario: 'Sem truques, sem pressa. Só a sua lâmina e a minha.',
+    guerreira: 'Respire fundo. Quando o leque abrir, já terá acabado.'
   },
   chefe: {
     padrao: 'sombra',
@@ -47,6 +49,7 @@ window.HISTORIA = {
     sombra: 'Kagetora arrancou o Eclipse de dentro de si. A voz se calou. Pela primeira vez, a sombra era só dele.',
     elfa: 'Lyrael plantou a Coroa sob a árvore ancestral. As raízes a envolveram, e a floresta voltou a respirar.',
     sombrio: 'Morvane quebrou a Coroa sobre o joelho. Sem juramento e sem rei, ele finalmente escolheu a quem servir: ninguém.',
-    lendario: 'Aldren deixou a Coroa no altar do santuário e seguiu caminhando. A lenda ganhou mais um capítulo — e ele, um pouco de paz.'
+    lendario: 'Aldren deixou a Coroa no altar do santuário e seguiu caminhando. A lenda ganhou mais um capítulo — e ele, um pouco de paz.',
+    guerreira: 'A Guerreira recuperou o leque vermelho e o abriu diante da Coroa. Com um único giro, o eclipse se partiu.'
   }
 };

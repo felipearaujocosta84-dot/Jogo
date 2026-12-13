@@ -227,10 +227,10 @@
         case 'intro':
           if (this.t === 30) {
             const final = a.vitorias === this.roundsParaVencer - 1 && b.vitorias === this.roundsParaVencer - 1 && this.rounds > 1;
-            this.anunciar(final ? 'ROUND FINAL' : 'ROUND ' + this.round, { dur: 70, cor: '#6ab8ff' });
+            this.anunciar('READY...', { sub: final ? 'ROUND FINAL' : 'ROUND ' + this.round, dur: 70, cor: '#6ab8ff', tam: 40 });
             G.audio.tocar('anuncio');
           }
-          if (this.t === 108) { this.anunciar('LUTEM!', { dur: 40, cor: '#ff5a3a', tam: 44 }); G.audio.tocar('gongo'); }
+          if (this.t === 108) { this.anunciar('FIGHT!', { dur: 40, cor: '#ff5a3a', tam: 52 }); G.audio.tocar('gongo'); }
           if (this.t >= 120) {
             this.estado = 'luta'; this.travado = false;
             this.lutadores.forEach((l) => { if (l.estado === 'entrada') l.mudar('idle'); });
